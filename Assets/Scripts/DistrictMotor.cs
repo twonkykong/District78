@@ -10,7 +10,7 @@ namespace District78
         public DistrictActor actor;
         public DistrictTouch stick, look;
         public LayerMask obstruction = ~0;
-        public bool canMove = true, combat, guarding, preview;
+        public bool canMove = true, combat, guarding, preview, trainingView;
         public Vector3 Velocity { get; private set; }
         CharacterController controller;
         float yaw, pitch = 12, vertical;
@@ -44,6 +44,11 @@ namespace District78
                 Vector3 shot=new Vector3(5.5f+Mathf.Sin(angleTime)*1.6f,3.8f,-8.7f+Mathf.Cos(angleTime)*.7f);
                 view.transform.position=Vector3.Lerp(view.transform.position,shot,1-Mathf.Exp(-Time.unscaledDeltaTime*4));
                 view.transform.rotation=Quaternion.Slerp(view.transform.rotation,Quaternion.LookRotation(focus-view.transform.position),1-Mathf.Exp(-Time.unscaledDeltaTime*5));return;
+            }
+            if(trainingView)
+            {
+                Vector3 center=transform.position+Vector3.up*1.1f;Vector3 shot=center+transform.right*2.7f+transform.forward*2.5f+Vector3.up*.35f;
+                view.transform.position=Vector3.Lerp(view.transform.position,shot,1-Mathf.Exp(-Time.unscaledDeltaTime*8));view.transform.rotation=Quaternion.LookRotation(center-view.transform.position);return;
             }
             Vector3 target = transform.position + Vector3.up * 1.45f;
             Quaternion angle = Quaternion.Euler(pitch, yaw, 0);

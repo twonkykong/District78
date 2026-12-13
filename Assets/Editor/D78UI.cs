@@ -45,6 +45,19 @@ namespace District78.Editor
             var area=Stretch("Fill area",rt,Vector2.zero,Vector2.one);area.offsetMin=new Vector2(4,4);area.offsetMax=new Vector2(-4,-4);
             var f=Stretch("Fill",area,Vector2.zero,Vector2.one);ImageOn(f,D78Art.ButtonSprite,fill,false,true);s.fillRect=f;return s;
         }
+        static Slider Volume(Transform parent,string name,float y,out Text caption,out Text value)
+        {
+            var row=Rect(name,parent,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,y),new Vector2(785,96));
+            ImageOn(row,Panel,Ink,false,true);
+            caption=Label("Caption",row,new Vector2(0,1),new Vector2(0,1),new Vector2(20,-8),new Vector2(500,34),name,27,Paper,TextAnchor.MiddleLeft,true);
+            value=Label("Value",row,new Vector2(1,1),new Vector2(1,1),new Vector2(-20,-8),new Vector2(115,34),"",27,Paper,TextAnchor.MiddleRight,true);
+            var rt=Rect("Slider",row,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,10),new Vector2(735,35));
+            var track=Rect("Track",rt,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(710,12));ImageOn(track,ButtonSprite,C(0x59645f),false,true);
+            var fillArea=Stretch("Fill area",track,Vector2.zero,Vector2.one);var fill=Stretch("Fill",fillArea,Vector2.zero,Vector2.one);ImageOn(fill,ButtonSprite,GoldColor,false,true);
+            var handleArea=Stretch("Handle area",rt,Vector2.zero,Vector2.one);handleArea.offsetMin=new Vector2(16,0);handleArea.offsetMax=new Vector2(-16,0);
+            var handle=Rect("Handle",handleArea,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(36,36));var img=ImageOn(handle,Circle,Paper,true);
+            ImageOn(rt,null,new Color(0,0,0,0),true);var s=rt.gameObject.AddComponent<Slider>();s.minValue=0;s.maxValue=1;s.fillRect=fill;s.handleRect=handle;s.targetGraphic=img;return s;
+        }
         public static void Build(DistrictGame game)
         {
             var go=new GameObject("District78 Canvas",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
@@ -89,19 +102,22 @@ namespace District78.Editor
             var num=Label("Hero number",plate,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(280,235),"78",185,Ink,TextAnchor.MiddleCenter,true);
             game.brandCaption=Label("Brand caption",brand,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,22),new Vector2(475,55),"ДВОР • 1978 • СПОРТ",30,Paper,TextAnchor.MiddleCenter,true);game.brandCaption.gameObject.AddComponent<Shadow>().effectColor=Ink;
             brand.gameObject.SetActive(false);
-            var card=Rect("Paper modal",modal,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(950,820));ImageOn(card,Panel,Paper,true,true);game.modalCard=card;
+            var card=Rect("Paper modal",modal,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(950,820));game.cardBackground=ImageOn(card,Panel,Paper,true,true);game.modalCard=card;
             var stripe=Rect("Header accent",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-14),new Vector2(860,10));ImageOn(stripe,D78Art.ButtonSprite,Accent,false,true);
-            Label("Brand",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-33),new Vector2(700,43),"ДВОР  •  1978  •  DISTRICT",25,Accent,TextAnchor.MiddleCenter,true);
-            game.title=Label("Window title",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-83),new Vector2(845,96),"",66,Ink,TextAnchor.MiddleCenter,true);
+            game.modalHeader=Label("Brand",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-25),new Vector2(700,32),"DISTRICT  /  1978",22,Accent,TextAnchor.MiddleCenter,true).gameObject;
+            game.title=Label("Window title",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-83),new Vector2(845,96),"",76,Ink,TextAnchor.MiddleCenter,true);
             game.description=Label("Description",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-183),new Vector2(800,180),"",32,Ink);
             game.options=new Button[5];game.optionLabels=new Text[5];
             for(int i=0;i<5;i++)game.options[i]=MakeButton("Choice "+(i+1),card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-380-i*75),new Vector2(785,66),"",out game.optionLabels[i],i==0?Accent:Ink);
+            var settings=Rect("Audio settings",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-305),new Vector2(800,205));game.settingsPanel=settings;
+            game.musicSlider=Volume(settings,"Music",0,out game.musicCaption,out game.musicValue);game.sfxSlider=Volume(settings,"Effects",-100,out game.sfxCaption,out game.sfxValue);settings.gameObject.SetActive(false);
             game.aimBar=Rect("Timing minigame",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-268),new Vector2(760,84));
             var track=Rect("Track",game.aimBar,new Vector2(.5f,0),new Vector2(.5f,0),Vector2.zero,new Vector2(740,34));ImageOn(track,D78Art.ButtonSprite,Accent,false,true);
             game.greenZone=Stretch("Green zone",track,new Vector2(.38f,0),new Vector2(.62f,1));ImageOn(game.greenZone,D78Art.ButtonSprite,C(0x78a46c),false,true);
             game.marker=Rect("Pointer",track,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(40,70));ImageOn(game.marker,Mark,Ink);
             game.timingText=Label("Set count",game.aimBar,new Vector2(.5f,1),new Vector2(.5f,1),Vector2.zero,new Vector2(740,42),"",28,Ink,TextAnchor.MiddleCenter,true);
             game.aimBar.gameObject.SetActive(false);modal.gameObject.SetActive(false);combat.gameObject.SetActive(false);
+            Label("Revision",safe,new Vector2(0,0),new Vector2(0,0),new Vector2(24,14),new Vector2(200,24),"DISTRICT 78  /  v0.3",18,Paper,TextAnchor.MiddleLeft,true).gameObject.AddComponent<Shadow>().effectColor=Ink;
             // Notification layer above modal dialogs, without blocking clicks.
             game.toast.transform.SetParent(safe,false);game.toast.transform.SetAsLastSibling();
         }

@@ -6,6 +6,7 @@ namespace District78
 {
     public sealed class DistrictGame : MonoBehaviour
     {
+        public int sceneRevision;
         public DistrictMotor motor;
         public DistrictActor rival;
         public DistrictAds ads;
@@ -20,7 +21,11 @@ namespace District78
         public Button interact, attackButton, guardButton, dodgeButton, menuButton;
         public Text menuLabel, attackLabel, guardLabel, dodgeLabel;
         public RectTransform energyFill, modalCard, menuBrand, objectivePointer;
-        public Image modalBackdrop;
+        public Image modalBackdrop, cardBackground;
+        public RectTransform settingsPanel;
+        public GameObject modalHeader;
+        public Slider musicSlider, sfxSlider;
+        public Text musicValue, sfxValue, musicCaption, sfxCaption;
         public Text brandCaption, objectiveDistance;
         public RectTransform objectiveArrow;
         public Renderer[] gymUpgrades;
@@ -38,6 +43,10 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
+            if(sceneRevision!=3 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            {
+                Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
+            }
             Application.targetFrameRate = 60;
             save = DistrictSave.Load(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
             audioBus.Mix(save.music, save.effects); motor.actor.Shape(save.strength);
@@ -45,12 +54,11 @@ namespace District78
             ads.Initialized += SDKReady;
             interact.onClick.AddListener(Interact); attackButton.onClick.AddListener(Attack); guardButton.onClick.AddListener(ToggleGuard);
             dodgeButton.onClick.AddListener(Dodge); menuButton.onClick.AddListener(Menu);
-            rival.gameObject.SetActive(false); RefreshGym(); World();
+            rival.gameObject.SetActive(false); RefreshGym();
+            started=false; OpenWelcome(); RefreshHud();
         }
         void Start()
         {
-            started = false;
-            OpenWelcome();
             if (ads.Ready) SDKReady();
         }
         void SDKReady()
@@ -64,12 +72,12 @@ namespace District78
             if (mode == Mode.World && started) ads.Gameplay(true);
         }
         void OnDestroy() { if (ads) ads.Initialized -= SDKReady; }
-        void OnApplicationPause(bool paused) { if (paused) { save.Store(); ads.Gameplay(false); } else if (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight) ads.Gameplay(true); }
-        void OnApplicationFocus(bool focus) { if (!focus) { if (save != null) save.Store(); if (ads) ads.Gameplay(false); } else if (ads && !ads.Busy && (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight)) ads.Gameplay(true); }
+        void OnApplicationPause(bool paused) { if(save==null)return; if (paused) { save.Store(); ads.Gameplay(false); } else if (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight) ads.Gameplay(true); }
+        void OnApplicationFocus(bool focus) { if(save==null)return; if (!focus) { if (save != null) save.Store(); if (ads) ads.Gameplay(false); } else if (ads && !ads.Busy && (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight)) ads.Gameplay(true); }
         void Update()
         {
             if (ads.Busy || !started && mode != Mode.Menu) return;
-            if(!started && mode==Mode.Menu)LayoutMenu(true);
+            if(!started && mode==Mode.Menu && settingsPanel && !settingsPanel.gameObject.activeSelf && (layoutWidth!=Screen.width||layoutHeight!=Screen.height))LayoutMenu(true);
             if(started && mode==Mode.Menu && Input.GetKeyDown(KeyCode.Escape)){World();return;}
             if (touch == false && Input.touchCount > 0) { touch = true; ApplyControls(); }
             if (Time.unscaledTime > toastUntil && toast) toast.text = "";
@@ -85,7 +93,8 @@ namespace District78
             else if (mode == Mode.Training)
             {
                 trainingClock += Time.deltaTime;
-                phase = Mathf.PingPong(trainingClock * (activeSpot.kind == SpotKind.Rope ? .95f : .65f), 1);
+                float tempo=activeSpot.kind==SpotKind.Rope?1.12f:activeSpot.kind==SpotKind.Bag?1.35f:activeSpot.kind==SpotKind.Weights ? .48f : .72f;
+                phase = Mathf.PingPong(trainingClock*tempo,1);
                 marker.anchorMin = marker.anchorMax = new Vector2(phase,.5f); marker.anchoredPosition = Vector2.zero;
                 timingText.text = L("ПОДХОД ","SET ") + reps + "/5  •  " + L("ИДЕАЛЬНО ","PERFECT ") + perfect;
                 if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E)) Rep();
@@ -112,8 +121,9 @@ namespace District78
             prompt.text = nearest ? nearest.Name(en) + L("  •  E","  •  E") : "";
             interact.gameObject.SetActive(nearest != null);
             interactLabel.text = L("ДЕЙСТВИЕ","INTERACT");
-            DistrictSpot goal=nearest;
-            if(!goal && save.story<3){SpotKind kind=save.story==0?SpotKind.Trainer:save.story==1?SpotKind.Pullups:SpotKind.Arena;foreach(var s in spots)if(s&&s.kind==kind){goal=s;break;}}
+            DistrictSpot goal=null;
+            if(save.story<3){SpotKind kind=save.story==0?SpotKind.Trainer:save.story==1?SpotKind.Pullups:SpotKind.Arena;foreach(var s in spots)if(s&&s.kind==kind){goal=s;break;}}
+            if(!goal)goal=nearest;
             if(objectivePointer)objectivePointer.gameObject.SetActive(goal!=null);
             if(goal){Vector3 delta=goal.transform.position-motor.transform.position;float distance=delta.magnitude;if(!nearest)prompt.text=goal.Name(en)+"  •  "+Mathf.CeilToInt(distance)+" m";
                 if(objectiveDistance)objectiveDistance.text=goal.Name(en)+"  ·  "+Mathf.CeilToInt(distance)+" m";
@@ -130,7 +140,7 @@ namespace District78
         }
         void World()
         {
-            mode = Mode.World; motor.preview=false; LayoutMenu(false); hud.gameObject.SetActive(true); modal.gameObject.SetActive(false); aimBar.gameObject.SetActive(false); fightStats.gameObject.SetActive(false);
+            mode = Mode.World; motor.preview=false;motor.trainingView=false; LayoutMenu(false); hud.gameObject.SetActive(true); modal.gameObject.SetActive(false); aimBar.gameObject.SetActive(false); fightStats.gameObject.SetActive(false);
             playerHp.gameObject.SetActive(false); enemyHp.gameObject.SetActive(false);
             motor.canMove = true; motor.combat = motor.guarding = guardHeld = false;
             rival.gameObject.SetActive(false); ApplyControls(); save.Store(); if (started) ads.Gameplay(true);
@@ -138,7 +148,8 @@ namespace District78
         }
         void Window(string heading, string body, params (string,Action)[] actions)
         {
-            mode = Mode.Menu; motor.canMove = false; LayoutMenu(!started); ads.Gameplay(false); modal.gameObject.SetActive(true);
+            mode = Mode.Menu; motor.canMove = false; motor.trainingView=false; LayoutMenu(!started);
+            if(settingsPanel)settingsPanel.gameObject.SetActive(false); ads.Gameplay(false); modal.gameObject.SetActive(true);
             aimBar.gameObject.SetActive(false); title.text = heading; description.text = body; audioBus.Play(audioBus.click);
             for (int i=0;i<options.Length;i++)
             {
@@ -147,8 +158,19 @@ namespace District78
             }
             ApplyControls();
         }
+        int layoutWidth,layoutHeight;
         void LayoutMenu(bool main)
         {
+            layoutWidth=Screen.width;layoutHeight=Screen.height;
+            if(cardBackground)cardBackground.color=main?new Color(.095f,.14f,.15f,.97f):new Color(.94f,.87f,.73f,1);
+            title.color=main?new Color(1,.87f,.64f):new Color(.13f,.18f,.19f);
+            description.color=main?new Color(.91f,.86f,.76f):new Color(.13f,.18f,.19f);
+            if(modalCard){modalCard.sizeDelta=new Vector2(950,820);modalCard.pivot=new Vector2(.5f,.5f);}
+            if(modalHeader)modalHeader.SetActive(true);
+            title.rectTransform.anchoredPosition=new Vector2(0,-83);title.rectTransform.sizeDelta=new Vector2(845,96);description.rectTransform.anchoredPosition=new Vector2(0,-183);description.gameObject.SetActive(true);
+            aimBar.anchoredPosition=new Vector2(0,-268);
+            for(int i=0;i<options.Length;i++){var rt=(RectTransform)options[i].transform;rt.anchorMin=rt.anchorMax=new Vector2(.5f,1);rt.pivot=new Vector2(.5f,1);rt.sizeDelta=new Vector2(785,66);rt.anchoredPosition=new Vector2(0,-380-i*75);}
+
             if(modalBackdrop)modalBackdrop.color=main?new Color(.045f,.075f,.085f,.24f):new Color(.035f,.055f,.065f,.74f);
             if(modalCard){bool wide=main&&Screen.width>Screen.height*1.35f;modalCard.anchorMin=modalCard.anchorMax=new Vector2(wide ? .30f : .5f,.5f);modalCard.anchoredPosition=Vector2.zero;}
             if(menuBrand)menuBrand.gameObject.SetActive(main && Screen.width>Screen.height*1.35f);
@@ -170,12 +192,18 @@ namespace District78
         }
         void Settings()
         {
-            Window(L("НАСТРОЙКИ","SETTINGS"),L("Звук, язык и качество.","Audio, language and quality."),
-                (L("МУЗЫКА ","MUSIC ")+Mathf.RoundToInt(save.music*100)+"%",()=>{save.music=save.music>.9f?0:Mathf.Min(1,save.music+.25f);audioBus.Mix(save.music,save.effects);save.Store();Settings();}),
-                (L("ЭФФЕКТЫ ","SFX ")+Mathf.RoundToInt(save.effects*100)+"%",()=>{save.effects=save.effects>.9f?0:Mathf.Min(1,save.effects+.25f);audioBus.Mix(save.music,save.effects);save.Store();Settings();}),
+            Window(L("НАСТРОЙКИ","SETTINGS"),L("Настрой звук, язык и графику.","Adjust sound, language and graphics."),
                 ("RU / EN",()=>{en=!en;save.language=en?"en":"ru";save.Store();Settings();}),
-                (L("КАЧЕСТВО: ","QUALITY: ")+(QualitySettings.shadows==ShadowQuality.Disable?"LOW":"HIGH"),()=>{QualitySettings.shadows=QualitySettings.shadows==ShadowQuality.Disable?ShadowQuality.All:ShadowQuality.Disable;Settings();}),
+                (L("ГРАФИКА: ","GRAPHICS: ")+(QualitySettings.shadows==ShadowQuality.Disable?"LOW":"HIGH"),()=>{QualitySettings.shadows=QualitySettings.shadows==ShadowQuality.Disable?ShadowQuality.All:ShadowQuality.Disable;Settings();}),
                 (L("НАЗАД","BACK"),Menu));
+            settingsPanel.gameObject.SetActive(true);
+            musicCaption.text=L("МУЗЫКА","MUSIC");sfxCaption.text=L("ЭФФЕКТЫ","EFFECTS");
+            musicSlider.onValueChanged.RemoveAllListeners();sfxSlider.onValueChanged.RemoveAllListeners();
+            musicSlider.SetValueWithoutNotify(save.music);sfxSlider.SetValueWithoutNotify(save.effects);
+            musicValue.text=Mathf.RoundToInt(save.music*100)+"%";sfxValue.text=Mathf.RoundToInt(save.effects*100)+"%";
+            musicSlider.onValueChanged.AddListener(v=>{save.music=v;audioBus.Mix(save.music,save.effects);musicValue.text=Mathf.RoundToInt(v*100)+"%";save.Store();});
+            sfxSlider.onValueChanged.AddListener(v=>{save.effects=v;audioBus.Mix(save.music,save.effects);sfxValue.text=Mathf.RoundToInt(v*100)+"%";save.Store();});
+            for(int i=0;i<3;i++)((RectTransform)options[i].transform).anchoredPosition=new Vector2(0,-530-i*75);
         }
         void Statistics()
         {
@@ -215,7 +243,10 @@ namespace District78
             reps=perfect=0; stage=0; trainingClock=0; target=.5f; phase=0;
             Window(activeSpot.Name(en),L("Поймай зелёную зону!","Hit the green zone!"),(L("ПОВТОРЕНИЕ","REP"),Rep),(L("ЗАКОНЧИТЬ","LEAVE"),World));
             mode=Mode.Training; aimBar.gameObject.SetActive(true); ads.Gameplay(true);
-            if(modalBackdrop)modalBackdrop.color=new Color(.025f,.04f,.05f,.36f);
+            if(modalBackdrop)modalBackdrop.color=new Color(.025f,.04f,.05f,.10f);
+            motor.trainingView=true;modalCard.anchorMin=modalCard.anchorMax=new Vector2(.5f,0);modalCard.pivot=new Vector2(.5f,0);modalCard.anchoredPosition=new Vector2(0,25);modalCard.sizeDelta=new Vector2(950,340);
+            if(modalHeader)modalHeader.SetActive(false);title.rectTransform.anchoredPosition=new Vector2(0,-24);title.rectTransform.sizeDelta=new Vector2(845,98);description.gameObject.SetActive(false);aimBar.anchoredPosition=new Vector2(0,-142);
+            for(int i=0;i<2;i++){var rt=(RectTransform)options[i].transform;rt.sizeDelta=new Vector2(390,70);rt.anchoredPosition=new Vector2(i==0?-205:205,-248);}
             greenZone.anchorMin=new Vector2(target-.12f,0);greenZone.anchorMax=new Vector2(target+.12f,1);greenZone.offsetMin=greenZone.offsetMax=Vector2.zero;
             if(activeSpot.standPoint){motor.Teleport(activeSpot.standPoint.position);motor.transform.rotation=activeSpot.standPoint.rotation;}
         }
@@ -227,9 +258,9 @@ namespace District78
             if(Time.realtimeSinceStartup<boostUntil)gain*=2;
             if(activeSpot.kind==SpotKind.Rope || activeSpot.kind==SpotKind.Bag)save.stamina+=gain;else save.strength+=gain;
             save.energy=Mathf.Max(0,save.energy-2); reps++; motor.actor.Exercise(); motor.actor.Shape(save.strength);
-            audioBus.Play(d<.12f?audioBus.success:audioBus.hit);
+            audioBus.Play(d<.12f?audioBus.success:audioBus.hit);Notify(d<.06f?L("ИДЕАЛЬНО!","PERFECT!"):d<.12f?L("ОТЛИЧНО!","GREAT!"):L("ЕЩЁ РАЗ","KEEP GOING"));
             target=UnityEngine.Random.Range(.24f,.76f);greenZone.anchorMin=new Vector2(target-.12f,0);greenZone.anchorMax=new Vector2(target+.12f,1);greenZone.offsetMin=greenZone.offsetMax=Vector2.zero;
-            if(reps>=5){save.training++;if(save.story==1)save.story=2; Result(10+perfect*3,20+perfect*2,5,L("ПОДХОД ЗАВЕРШЁН","SET COMPLETE"),true);}
+            if(reps>=5){save.training++;if(save.story==1&&activeSpot.kind==SpotKind.Pullups)save.story=2; Result(10+perfect*3,20+perfect*2,5,L("ПОДХОД ЗАВЕРШЁН","SET COMPLETE"),true);}
         }
         void Arena()
         {
@@ -305,12 +336,13 @@ namespace District78
             mode=Mode.Result; audioBus.Play(audioBus.success);
         }
         void Notify(string message){toast.text=message;toastUntil=Time.unscaledTime+3;}
+        MaterialPropertyBlock outfitBlock;
         void RefreshHud()
         {
             stats.text=L("УР. ","LV. ")+save.Level+"   •   "+save.money+" ₽\n"+L("СИЛА ","STR ")+save.strength+"   "+L("ВЫНОСЛ. ","STA ")+save.stamina+"   "+L("РЕП. ","REP ")+save.reputation;
             objective.text=save.story==0?L("Найди тренера Михалыча","Find coach Mikhalych"):save.story==1?L("Сделай подход на турнике","Complete a pull-up set"):save.story==2?L("Выиграй первый спарринг","Win your first sparring match"):L("Тренируйся · побеждай · развивай зал","Train · win · restore the gym");
             energyFill.anchorMax=new Vector2(Mathf.Clamp01(save.energy/100),1);
-            if(motor.actor.jacket && save.outfit>0 && motor.actor.jacket.material.color!=new Color(.14f,.29f,.33f))motor.actor.jacket.material.color=new Color(.14f,.29f,.33f);
+            if(motor.actor.jacket && save.outfit>0 && outfitBlock==null){outfitBlock=new MaterialPropertyBlock();motor.actor.jacket.GetPropertyBlock(outfitBlock);outfitBlock.SetColor("_Color",new Color(.75f,.88f,.95f));motor.actor.jacket.SetPropertyBlock(outfitBlock);}
         }
     }
 }

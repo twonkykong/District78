@@ -29,6 +29,12 @@ namespace District78.Editor
             for(int i=0;i<9;i++){var fence=Imported("fence-low",root,V(-8+i*2.3f,0,24),.95f,Metal);fence.transform.rotation=Quaternion.Euler(0,90,0);}
             for(int i=0;i<5;i++){Bench(root,V(-5,0,-12+i*7));Lamp(root,V(4,0,-16+i*9));}
             DressCourtyard(root);
+            var entrance=Node("Courtyard welcome",root,V(-3.8f,0,3.8f)).transform;
+            Part("Noticeboard post",entrance,V(-.65f,.92f,0),V(.12f,1.84f,.12f),Metal);Part("Noticeboard post",entrance,V(.65f,.92f,0),V(.12f,1.84f,.12f),Metal);
+            Part("Noticeboard frame",entrance,V(0,1.7f,0),V(1.7f,1.0f,.12f),Wood);Part("Noticeboard paper",entrance,V(0,1.7f,-.08f),V(1.52f,.83f,.04f),Cream);
+            Sign(entrance,"РАЙОН 78",V(0,1.86f,-.12f),Red,.065f);Sign(entrance,"СПОРТ • ДВОР",V(0,1.55f,-.12f),Roof,.04f);
+            for(int i=0;i<5;i++){float x=9+i*2.5f;Part("Court boundary",root,V(x,.09f,22.0f),V(2.4f,.02f,.08f),Cream);}
+            for(int i=0;i<12;i++){float z=-15+i*2.7f;for(int j=0;j<3;j++){var leaf=Part("Fallen leaf",root,V(-4.4f-j*.55f,.015f,z+Mathf.Sin(i+j)*.5f),V(.12f,.013f,.18f),j%2==0?Gold:Brick);leaf.transform.localRotation=Quaternion.Euler(0,i*41+j*68,0);}}
             // Outdoor training equipment.
             var bar=Node("Pull-up station",root,V(8,0,9)).transform;
             Rod("Upright L",bar,V(-.85f,0,0),V(-.85f,2.4f,0),.13f,Metal);
@@ -128,6 +134,7 @@ namespace District78.Editor
             var b=Node("Panel apartment block",root,pos).transform;float h=floors*2.7f;
             Part("Foundation",b,V(0,.34f,0),V(width,.68f,depth),Brick,true);
             Part("Plaster structure",b,V(0,h*.5f+.45f,0),V(width,h,depth),Wall,true);
+            for(int end=-1;end<=1;end+=2){Part("End wall cladding",b,V(end*(width*.5f+.015f),h*.5f+.45f,0),V(.045f,h-.15f,depth-.18f),Brick);for(int floor=1;floor<floors;floor++)Part("End seam",b,V(end*(width*.5f+.05f),floor*2.7f+.45f,0),V(.04f,.08f,depth),Frame);}
             Part("Roof cornice",b,V(0,h+.5f,0),V(width+.4f,.35f,depth+.4f),Roof);
             int cols=Mathf.FloorToInt(width/2.5f);
             for(int side=-1;side<=1;side+=2)

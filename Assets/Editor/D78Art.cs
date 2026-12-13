@@ -10,6 +10,7 @@ namespace District78.Editor
     internal static class D78Art
     {
         public const string Root = "Assets";
+        static Shader surfaceShader;
         static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
         public static Material Wall, Brick, Roof, Glass, Frame, Asphalt, Path, Grass, Metal, Wood, Skin, Hair, Pants, Shoes, Red, Blue, Cream, Green, Gold, White;
@@ -20,6 +21,9 @@ namespace District78.Editor
         {
             foreach(string d in new[]{"Materials","Textures","Meshes","Sprites","Audio","Prefabs","Scenes"}) Directory.CreateDirectory(Root+"/"+d);
             AssetDatabase.Refresh(); materials.Clear(); meshes.Clear();
+            surfaceShader=Shader.Find("District78/Courtyard");
+            if(!surfaceShader||!surfaceShader.isSupported||ShaderUtil.ShaderHasError(surfaceShader)){surfaceShader=Shader.Find("Legacy Shaders/Diffuse");Debug.LogWarning("[District78] Using built-in diffuse fallback.");}
+            if(!surfaceShader||!surfaceShader.isSupported)throw new InvalidOperationException("No supported tinted world shader.");
             Wall=M("plaster",0xc2aa85,true); Brick=M("brick",0x945b45,true); Roof=M("roof",0x424945,true);
             Glass=M("glass",0x395b69,false); Frame=M("frame",0xe4cfaa,true); Asphalt=M("asphalt",0x666860,true); Path=M("path",0xb5ab94,true);
             Grass=M("grass",0x697b4a,true); Metal=M("metal",0x3e5555,false); Wood=M("wood",0x916345,true); Skin=M("skin",0xc58c67,false);
@@ -36,9 +40,8 @@ namespace District78.Editor
         static Material M(string name,int rgb,bool texture)
         {
             string path=Root+"/Materials/"+name+".mat";var existing=AssetDatabase.LoadAssetAtPath<Material>(path);
-            if(existing){materials[name]=existing;return existing;}
-            var shader=Shader.Find("District78/Courtyard");if(!shader)throw new InvalidOperationException("District78/Courtyard shader is missing or failed to import.");
-            var mat=new Material(shader){name=name};mat.SetColor("_Color",C(rgb));
+            var shader=surfaceShader;
+            var mat=existing?existing:new Material(shader){name=name};mat.shader=shader;mat.SetColor("_Color",C(rgb));mat.mainTexture=null;mat.mainTextureScale=Vector2.one;
             if(texture)
             {
                 string tp=Root+"/Textures/"+name+".png";var tex=new Texture2D(128,128,TextureFormat.RGB24,false);
@@ -56,12 +59,11 @@ namespace District78.Editor
                 AssetDatabase.ImportAsset(tp,ImportAssetOptions.ForceSynchronousImport);
                 mat.mainTexture=AssetDatabase.LoadAssetAtPath<Texture2D>(tp);mat.mainTextureScale=Vector2.one*(name=="grass"?36:name=="asphalt"?24:name=="path"?12:3);
             }
-            AssetDatabase.CreateAsset(mat,path);materials[name]=mat;return mat;
+            if(!existing)AssetDatabase.CreateAsset(mat,path);else EditorUtility.SetDirty(mat);materials[name]=mat;return mat;
         }
         static Sprite SpriteAsset(string name,int w,int h,int type)
         {
             string path=Root+"/Sprites/"+name+".png";
-            if(!File.Exists(path))
             {
                 var tex=new Texture2D(w,h,TextureFormat.RGBA32,false);
                 for(int y=0;y<h;y++)for(int x=0;x<w;x++)
@@ -123,8 +125,9 @@ namespace District78.Editor
         static Mesh SaveMesh(string name,Mesh mesh)
         {
             string path=Root+"/Meshes/"+name+".asset";var old=AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if(old){Object.DestroyImmediate(mesh);return old;}
-            mesh.name=name;mesh.RecalculateNormals();mesh.RecalculateBounds();AssetDatabase.CreateAsset(mesh,path);return mesh;
+            mesh.name=name;mesh.RecalculateNormals();mesh.RecalculateBounds();
+            if(old){EditorUtility.CopySerialized(mesh,old);Object.DestroyImmediate(mesh);EditorUtility.SetDirty(old);return old;}
+            AssetDatabase.CreateAsset(mesh,path);return mesh;
         }
         static Mesh BoxMesh()
         {
@@ -178,6 +181,41 @@ namespace District78.Editor
             var go=Form(name,parent,(a+b)*.5f,new Vector3(width,Vector3.Distance(a,b),width),mat,"tube");go.transform.localRotation=Quaternion.FromToRotation(Vector3.up,b-a);return go;
         }
         public static DistrictActor Person(string name,Material jacket)
+        {
+            const string modelPath="Assets/Models/Characters/kenney_skater.fbx";
+            var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            var tex=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Models/Characters/kenney_skater.png");
+            if(!prefab||!tex){Debug.LogError("[District78] Character FBX or texture missing. Using emergency character.");return ProceduralPerson(name,jacket);}
+            var root=Node(name,null,Vector3.zero);
+            var rig=Node("Character Visual",root.transform,Vector3.zero);
+            var model=(GameObject)PrefabUtility.InstantiatePrefab(prefab,rig.transform);
+            model.transform.localPosition=Vector3.zero;
+            model.transform.localRotation=Quaternion.identity;
+            var skins=model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            if(skins.Length==0){Object.DestroyImmediate(root);Debug.LogError("[District78] FBX has no skinned mesh.");return ProceduralPerson(name,jacket);}
+            var bounds=skins[0].bounds;foreach(var skin in skins)bounds.Encapsulate(skin.bounds);
+            model.transform.localScale*=1.83f/Mathf.Max(.001f,bounds.size.y);
+            bounds=skins[0].bounds;foreach(var skin in skins)bounds.Encapsulate(skin.bounds);
+            model.transform.localPosition+=new Vector3(-bounds.center.x,-bounds.min.y,-bounds.center.z);
+            string matName=jacket==Red?"player_clothing":jacket==Blue?"rival_clothing":"neighbor_clothing";
+            string matPath=Root+"/Materials/"+matName+".mat";
+            var mat=AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if(!mat){mat=new Material(surfaceShader);AssetDatabase.CreateAsset(mat,matPath);}
+            mat.shader=surfaceShader;mat.color=jacket==Red?Color.white:jacket==Blue?C(0xc5d5e0):C(0xdad1af);mat.mainTexture=tex;mat.mainTextureScale=Vector2.one;EditorUtility.SetDirty(mat);
+            foreach(var skin in skins){var slots=skin.sharedMaterials;for(int i=0;i<slots.Length;i++)slots[i]=mat;skin.sharedMaterials=slots;skin.updateWhenOffscreen=false;}
+            foreach(var anim in model.GetComponentsInChildren<Animator>(true))anim.enabled=false;
+            foreach(var anim in model.GetComponentsInChildren<Animation>(true))anim.enabled=false;
+            var actor=root.AddComponent<DistrictActor>();actor.visual=rig.transform;actor.jacket=skins[0];
+            Transform Find(string n){foreach(var bone in model.GetComponentsInChildren<Transform>(true))if(bone.name==n||bone.name.EndsWith(":"+n,StringComparison.Ordinal))return bone;return null;}
+            actor.torso=Find("Spine");actor.leftArm=Find("LeftArm");actor.rightArm=Find("RightArm");actor.leftLeg=Find("LeftUpLeg");actor.rightLeg=Find("RightUpLeg");
+            actor.leftForearm=Find("LeftForeArm");actor.rightForearm=Find("RightForeArm");actor.leftShin=Find("LeftLeg");actor.rightShin=Find("RightLeg");
+            actor.leftHand=Find("LeftHand");actor.rightHand=Find("RightHand");actor.leftFoot=Find("LeftFoot");actor.rightFoot=Find("RightFoot");
+            actor.skinnedRig=actor.leftArm&&actor.rightArm&&actor.leftLeg&&actor.rightLeg&&actor.leftForearm&&actor.rightForearm&&actor.leftShin&&actor.rightShin&&actor.leftHand&&actor.rightHand&&actor.leftFoot&&actor.rightFoot;
+            if(!actor.skinnedRig){Object.DestroyImmediate(root);Debug.LogError("[District78] Character FBX bone mapping incomplete.");return ProceduralPerson(name,jacket);}
+            actor.InitializeRig();
+            return actor;
+        }
+        static DistrictActor ProceduralPerson(string name,Material jacket)
         {
             var root=Node(name,null,Vector3.zero);var actor=root.AddComponent<DistrictActor>();actor.visual=Node("Rig",root.transform,Vector3.zero).transform;
             Transform rig=actor.visual;actor.torso=Node("Upper body",rig,new Vector3(0,1.23f,0)).transform;
@@ -233,7 +271,8 @@ namespace District78.Editor
                     if(!materials.TryGetValue(key,out var remap))
                     {
                         string path=Root+"/Materials/"+key+".mat";remap=AssetDatabase.LoadAssetAtPath<Material>(path);
-                        if(!remap){remap=new Material(Shader.Find("District78/Courtyard"));remap.color=Color.white;remap.mainTexture=palette;AssetDatabase.CreateAsset(remap,path);}
+                        if(!remap){remap=new Material(surfaceShader);AssetDatabase.CreateAsset(remap,path);}
+                        remap.shader=surfaceShader;remap.color=Color.white;remap.mainTexture=palette;EditorUtility.SetDirty(remap);
                         materials[key]=remap;
                     }
                     original[i]=remap;

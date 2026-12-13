@@ -1,0 +1,2 @@
+Kenney Animated Characters Protagonists — Skater Male A, CC0 1.0 Universal. https://kenney.nl/assets/animated-characters-protagonists
+Source mirror: https://github.com/s0ck3t/VideoIntoBlenderModel/tree/main/assets/rigs (kenney_skater.fbx and kenney_skater.png). Source provenance: assets/licences.json. Character is adapted for District78; no endorsement implied.

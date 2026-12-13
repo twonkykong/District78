@@ -10,12 +10,17 @@ namespace District78.Editor
 {
     public static class DistrictProjectBuilder
     {
-        const string ScenePath=Root+"/Scenes/Yard.unity";
+        public const string ScenePath=Root+"/Scenes/Yard.unity";
+        public const int Revision=3;
+        public static bool CurrentSceneExists()=>File.Exists(ScenePath)&&System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(ScenePath),@"(?m)^  sceneRevision: "+Revision+@"\r?$");
         [MenuItem("Tools/District 78/Setup Full Project",false,10)]
-        public static void Setup()
+        public static void Setup()=>BuildYard(false);
+        [MenuItem("Tools/District 78/Rebuild Yard (Backup)",false,11)]
+        public static void Rebuild()=>BuildYard(true);
+        static void BuildYard(bool force)
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode){Debug.LogWarning("[District78] Exit Play Mode before setup.");return;}
-            if(File.Exists(ScenePath))
+            if(!force && CurrentSceneExists())
             {
                 if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
                 if(EditorUtility.DisplayDialog("District 78","The generated scene already exists. Open it instead of overwriting manual edits?","Open existing","Cancel"))
@@ -27,12 +32,14 @@ namespace District78.Editor
                 return;
             }
             if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
+            if(Directory.Exists("Assets/Scenes")||Directory.Exists("Assets/Materials"))DistrictRevisionBackup.Copy();
             try
             {
                 EditorUtility.DisplayProgressBar("District 78","Creating original materials, sprites and audio",.1f);
-                Generate();
                 var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+                Generate();
                 ConfigureProject();
+                EditorSettings.serializationMode=SerializationMode.ForceText;
                 var world=Node("DISTRICT 78 / WORLD",null,Vector3.zero);
                 EditorUtility.DisplayProgressBar("District 78","Building courtyard, sports yard and models",.4f);
                 var spots=D78World.Build(world.transform,out var spawn,out var arenaPlayer,out var arenaRival,out var upgrades);
@@ -45,13 +52,21 @@ namespace District78.Editor
                 foreach(var t in rival.GetComponentsInChildren<Transform>())t.gameObject.layer=2;
                 PrefabUtility.SaveAsPrefabAssetAndConnect(rival.gameObject,Root+"/Prefabs/Rival.prefab",InteractionMode.AutomatedAction);
                 var cameraGo=Node("Main Camera",null,spawn.position+new Vector3(0,3,-5));cameraGo.tag="MainCamera";
-                var cam=cameraGo.AddComponent<Camera>();cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C(0xa6c2c7);cam.fieldOfView=61;cam.nearClipPlane=.1f;cam.farClipPlane=105;cam.allowHDR=false;cam.allowMSAA=true;
+                var cam=cameraGo.AddComponent<Camera>();cam.clearFlags=CameraClearFlags.Skybox;cam.backgroundColor=C(0x94b9d1);cam.fieldOfView=61;cam.nearClipPlane=.1f;cam.farClipPlane=105;cam.allowHDR=false;cam.allowMSAA=true;
                 cameraGo.AddComponent<AudioListener>();motor.view=cam;
                 var sun=Node("Late afternoon sun",null,Vector3.zero);sun.transform.rotation=Quaternion.Euler(43,-39,0);
                 var light=sun.AddComponent<Light>();light.type=LightType.Directional;light.color=C(0xffdfb3);light.intensity=.8f;light.shadows=LightShadows.Soft;light.shadowStrength=.72f;
                 RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;RenderSettings.ambientSkyColor=C(0xb3c6c6);RenderSettings.ambientEquatorColor=C(0x8d9387);RenderSettings.ambientGroundColor=C(0x6d6453);RenderSettings.ambientIntensity=.55f;RenderSettings.reflectionIntensity=0;
-                RenderSettings.fog=true;RenderSettings.fogColor=C(0xa6c2c7);RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=35;RenderSettings.fogEndDistance=95;
-                var core=Node("District game",null,Vector3.zero);var game=core.AddComponent<DistrictGame>();
+                var skyShader=Shader.Find("District78/Sky");
+                if(skyShader&&skyShader.isSupported&&!ShaderUtil.ShaderHasError(skyShader))
+                {
+                    var sky=AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/yard_sky.mat");
+                    if(!sky){sky=new Material(skyShader);AssetDatabase.CreateAsset(sky,"Assets/Materials/yard_sky.mat");}
+                    sky.shader=skyShader;EditorUtility.SetDirty(sky);RenderSettings.skybox=sky;
+                }
+                else cam.clearFlags=CameraClearFlags.SolidColor;
+                RenderSettings.fog=true;RenderSettings.fogColor=C(0xb9c7bc);RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=35;RenderSettings.fogEndDistance=95;
+                var core=Node("District game",null,Vector3.zero);var game=core.AddComponent<DistrictGame>();game.sceneRevision=Revision;
                 var platform=Node("D78_Platform",null,Vector3.zero).AddComponent<DistrictAds>();
                 var audio=Node("Audio mix",null,Vector3.zero).AddComponent<DistrictAudio>();
                 audio.music=Source(audio.transform,"Music",Music,true);audio.ambience=Source(audio.transform,"Ambience",Ambience,true);audio.sfx=Source(audio.transform,"Effects",null,false);
@@ -65,7 +80,7 @@ namespace District78.Editor
                 AssetDatabase.SaveAssets();AssetDatabase.Refresh();
                 DistrictLegacyCleanup.Archive();
                 Selection.activeGameObject=actor.gameObject;
-                Debug.Log("[District78 v0.2] Scene created: "+ScenePath+". Press Play.");
+                Debug.Log("[District78 v0.3] Scene created: "+ScenePath+". Press Play.");
             }
             finally{EditorUtility.ClearProgressBar();}
         }
@@ -75,7 +90,7 @@ namespace District78.Editor
         }
         static void ConfigureProject()
         {
-            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.2.0";
+            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.3.0";
             UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline=null;QualitySettings.renderPipeline=null;PlayerSettings.colorSpace=ColorSpace.Gamma;PlayerSettings.defaultScreenWidth=1920;PlayerSettings.defaultScreenHeight=1080;
             PlayerSettings.runInBackground=false;PlayerSettings.SetGraphicsAPIs(BuildTarget.WebGL,new[]{UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3});
             PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;PlayerSettings.WebGL.decompressionFallback=true;
@@ -85,14 +100,17 @@ namespace District78.Editor
         [MenuItem("Tools/District 78/Validate Project",false,20)]
         public static void Validate()
         {
-            if(!File.Exists(ScenePath)){Debug.LogError("Run Setup Full Project first.");return;}
+            if(!CurrentSceneExists()){Debug.LogError("Run Tools > District 78 > Setup Full Project to update Yard.");return;}
             var game=UnityEngine.Object.FindObjectOfType<DistrictGame>(true);
             if(!game || SceneManager.GetActiveScene().path!=ScenePath){Debug.LogError("Open Assets/Scenes/Yard.unity.");return;}
             int missing=0;foreach(var g in SceneManager.GetActiveScene().GetRootGameObjects())foreach(var t in g.GetComponentsInChildren<Transform>(true))missing+=GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject);
-            if(!game.motor||!game.ads||!game.audioBus||game.spots==null||game.spots.Length<8||!game.modal||!game.mobile||!game.modalCard||missing>0)Debug.LogError("[District78] Missing references/scripts: "+missing);
+            if(!game.motor||!game.ads||!game.audioBus||game.spots==null||game.spots.Length<8||!game.modal||!game.mobile||!game.modalCard||!game.settingsPanel||!game.musicSlider||!game.sfxSlider||missing>0)Debug.LogError("[District78] Missing references/scripts: "+missing);
             else Debug.Log("[District78] Required scene references present; "+game.spots.Length+" activity points. Play test still required.");
-            Shader worldShader=Shader.Find("District78/Courtyard");if(!worldShader||!worldShader.isSupported||ShaderUtil.ShaderHasError(worldShader))Debug.LogError("[District78] Courtyard shader failed to compile.");
+            Shader worldShader=Shader.Find("District78/Courtyard");if(!worldShader||!worldShader.isSupported||ShaderUtil.ShaderHasError(worldShader))Debug.LogWarning("[District78] Custom shader unavailable; check diffuse fallback.");
             else Debug.Log("[District78] Courtyard shader is supported. Verify colors in Game View.");
+            if(!game.motor||!game.motor.actor||!game.motor.actor.skinnedRig)Debug.LogError("[District78] Imported skinned character not active.");
+            int colored=0;foreach(var renderer in UnityEngine.Object.FindObjectsOfType<Renderer>())foreach(var mat in renderer.sharedMaterials)if(mat&&mat.HasProperty("_Color")&&mat.color.maxColorComponent-Mathf.Min(mat.color.r,Mathf.Min(mat.color.g,mat.color.b))>.05f)colored++;
+            if(colored<10)Debug.LogError("[District78] Expected colored materials are missing.");else Debug.Log("[District78] "+colored+" colored material slots; scene revision "+game.sceneRevision);
         }
         [MenuItem("Tools/District 78/Build Yandex WebGL",false,30)]
         public static void Yandex()=>Build("District78","Builds/Yandex");
@@ -100,7 +118,7 @@ namespace District78.Editor
         public static void Crazy()=>Build("District78Crazy","Builds/CrazyGames");
         static void Build(string template,string destination)
         {
-            if(!File.Exists(ScenePath)){Debug.LogError("Run Setup Full Project first.");return;}
+            if(!CurrentSceneExists()){Debug.LogError("Run Tools > District 78 > Setup Full Project to update Yard.");return;}
             if(!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL,BuildTarget.WebGL)){Debug.LogError("Install the WebGL build module.");return;}
             PlayerSettings.WebGL.template="PROJECT:"+template;
             Directory.CreateDirectory(destination);
