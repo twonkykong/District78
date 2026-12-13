@@ -41,6 +41,11 @@ namespace District78
         Vector3[] cargoStarts;
         Transform carried;
         int delivered;
+        int workKind;
+        Transform[] workItems;
+        Transform workDestination;
+        float workFinish,restAvailable;
+        bool workBusy;
         float hitAt, enemyHitAt, repDoneAt;
         bool pendingVictory, pendingHit, pendingEnemyHit;
         Vector3 trainingEntry, equipmentStart;
@@ -51,7 +56,7 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=5 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=6 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
@@ -247,6 +252,13 @@ namespace District78
                 case SpotKind.Home: Home(); break;
                 case SpotKind.Job: Job(); break;
                 case SpotKind.Upgrade: Upgrade(); break;
+                case SpotKind.Bench: RestBench();break;
+                case SpotKind.Board: foreach(var spot in spots)if(spot&&spot.kind==SpotKind.Job){activeSpot=spot;Job();return;}break;
+                case SpotKind.Radio: Radio();break;
+                case SpotKind.Door: if(activeSpot.door)activeSpot.door.Toggle();break;
+                case SpotKind.Water: Water();break;
+                case SpotKind.Newspaper: Newspaper();break;
+                case SpotKind.Football: if(activeSpot.ball){Vector3 direction=motor.transform.forward;activeSpot.ball.AddForce((direction+Vector3.up*.27f)*5,ForceMode.VelocityChange);motor.actor.Gesture("Kick");}break;
                 default: TrainingIntro(); break;
             }
         }
@@ -283,7 +295,7 @@ namespace District78
         void Rep()
         {
             if(mode!=Mode.Training || Time.time<nextPunch || repDoneAt>0)return;
-            nextPunch=Time.time+(activeSpot.kind==SpotKind.Pullups?1.05f:activeSpot.kind==SpotKind.Weights ? .95f : .65f); float d=Mathf.Abs(phase-target); int gain=d<.06f?5:d<.12f?3:1;
+            nextPunch=Time.time+motor.actor.RepetitionDuration; float d=Mathf.Abs(phase-target); int gain=d<.06f?5:d<.12f?3:1;
             if(d<.12f)perfect++; if(save.energy<15)gain=Mathf.Max(1,gain/2);
             if(Time.realtimeSinceStartup<boostUntil)gain*=2;
             if(activeSpot.kind==SpotKind.Rope || activeSpot.kind==SpotKind.Bag)save.stamina+=gain;else save.strength+=gain;
@@ -322,10 +334,10 @@ namespace District78
         {
             Vector3 delta=rival.transform.position-motor.transform.position;delta.y=0;float dist=delta.magnitude;
             if(dist>.01f){motor.transform.rotation=Quaternion.LookRotation(delta);rival.transform.rotation=Quaternion.LookRotation(-delta);}
-            if(dist>1.45f&&!pendingEnemyHit){rival.transform.position-=delta.normalized*Time.deltaTime*(1.4f+foe*.09f);rival.Animate(2);}else rival.Animate(0);
-            if(dist<2.1f && Time.time>=nextEnemy&&!pendingEnemyHit){rival.Strike();enemyHitAt=Time.time+.22f;pendingEnemyHit=true;nextEnemy=Time.time+Mathf.Max(.95f,1.8f-foe*.10f);}
-            if(pendingEnemyHit&&Time.time>=enemyHitAt){pendingEnemyHit=false;if(dist<2.0f&&Time.time>evadeUntil){health-=Mathf.Max(3,8+foe*2)*(motor.guarding ? .25f : 1f);if(!motor.guarding)motor.actor.React();audioBus.Play(audioBus.hit);}}
-            if(pendingHit&&Time.time>=hitAt){pendingHit=false;if(dist<2.0f){enemyHealth-=7+save.strength*.19f;rival.React();audioBus.Play(audioBus.hit);}}
+            if(dist>1.25f&&!pendingEnemyHit){var c=rival.GetComponent<CharacterController>();if(c)c.Move(-delta.normalized*Time.deltaTime*(1.4f+foe*.09f));rival.Animate(2);}else rival.Animate(0);
+            if(dist<1.65f && Time.time>=nextEnemy&&!pendingEnemyHit){rival.Strike();enemyHitAt=Time.time+rival.PunchImpact;pendingEnemyHit=true;nextEnemy=Time.time+Mathf.Max(.95f,1.8f-foe*.10f);}
+            if(pendingEnemyHit&&Time.time>=enemyHitAt){pendingEnemyHit=false;if(dist<1.65f&&Time.time>evadeUntil){health-=Mathf.Max(3,8+foe*2)*(motor.guarding ? .25f : 1f);if(!motor.guarding)motor.actor.React();audioBus.Play(audioBus.hit);}}
+            if(pendingHit&&Time.time>=hitAt){pendingHit=false;if(dist<1.65f){enemyHealth-=7+save.strength*.19f;rival.React();audioBus.Play(audioBus.hit);}}
             fightStats.text=(en?foeEn[foe]:foeRu[foe])+"  •  "+(nextEnemy-Time.time<.35f?L("АТАКА!","INCOMING!"):L("СПАРРИНГ","SPARRING"));
             playerHp.value=Mathf.Clamp01(health/100);enemyHp.value=Mathf.Clamp01(enemyHealth/maxEnemy);
             if(health<=0){motor.Teleport(returnPoint);rival.gameObject.SetActive(false);playerHp.gameObject.SetActive(false);enemyHp.gameObject.SetActive(false);fightStats.gameObject.SetActive(false);Window(L("НЕ В ЭТОТ РАЗ","NOT THIS TIME"),L("Потренируйся и попробуй снова. За участие получено 10 опыта.","Train and try again. Participation earns 10 XP."),(L("ПОВТОРИТЬ","RETRY"),()=>ads.Interstitial(BeginFight)),(L("ВО ДВОР","BACK TO YARD"),()=>ads.Interstitial(World)));save.xp+=10;save.Store();}
@@ -334,7 +346,7 @@ namespace District78
         void Attack()
         {
             if(mode!=Mode.Fight||Time.time<nextPunch||motor.guarding)return;
-            nextPunch=Time.time+Mathf.Max(.48f,.78f-save.stamina*.001f);motor.actor.Strike();pendingHit=true;hitAt=Time.time+.22f;
+            nextPunch=Time.time+motor.actor.PunchDuration;motor.actor.Strike();pendingHit=true;hitAt=Time.time+motor.actor.PunchImpact;
         }
         void ToggleGuard(){if(mode==Mode.Fight){guardHeld=!guardHeld;guardLabel.text=guardHeld?L("БЛОК ✓","BLOCK ✓"):L("БЛОК","BLOCK");}}
         void Dodge(){if(mode==Mode.Fight && Time.time>evadeUntil+.4f){evadeUntil=Time.time+.55f;motor.StartDodge();}}
@@ -355,57 +367,107 @@ namespace District78
                 (L("▶  +50 ЭНЕРГИИ · РЕКЛАМА","▶  +50 ENERGY · AD"),()=>ads.Rewarded(ok=>{if(ok){save.energy=Mathf.Min(100,save.energy+50);save.Store();}else Notify(L("Реклама недоступна","Ad unavailable"));Home();})),
                 (L("НАЗАД","BACK"),World));
         }
-        void Job()
+        void RestBench()
         {
-            Window(L("ПОДРАБОТКА","ODD JOB"),L("Забери четыре ящика со склада и отнеси их к входу в спортклуб. Награда 80 ₽. Затраты: 6 энергии.","Collect four crates from storage and deliver them to the sports club. Reward 80 RUB. Cost: 6 energy."),
-                (L("НАЧАТЬ РАБОТУ","START JOB"),()=>{if(save.energy<6){Notify(L("Мало энергии","Low energy"));return;}BeginJob();}),
+            Window(L("ЛАВОЧКА","BENCH"),L("Отдохни немного. +15 энергии раз в минуту.","Take a break. +15 energy once a minute."),
+                (L("ОТДОХНУТЬ","REST"),()=>{if(Time.time>=restAvailable){restAvailable=Time.time+60;save.energy=Mathf.Min(100,save.energy+15);save.Store();Notify(L("+15 энергии","+15 energy"));}World();}),
                 (L("НАЗАД","BACK"),World));
         }
-        void BeginJob()
+        void Radio()
         {
-            if(!activeSpot||activeSpot.cargo==null||activeSpot.cargo.Length!=4||!activeSpot.delivery){Notify(L("Склад недоступен","Storage unavailable"));return;}
-            jobSpot=activeSpot;delivered=0;carried=null;
-            cargoStarts=new Vector3[jobSpot.cargo.Length];for(int i=0;i<cargoStarts.Length;i++)cargoStarts[i]=jobSpot.cargo[i].position;
+            audioBus.music.mute=!audioBus.music.mute;Notify(audioBus.music.mute?L("Радио выключено","Radio off"):L("Радио включено","Radio on"));
+        }
+        void Water()
+        {
+            if(Time.time>=restAvailable){restAvailable=Time.time+60;save.energy=Mathf.Min(100,save.energy+8);save.Store();Notify(L("+8 энергии","+8 energy"));}
+            else Notify(L("Ты уже отдохнул","Already rested"));
+        }
+        void Newspaper()
+        {
+            Window(L("РАЙОННАЯ ГАЗЕТА","DISTRICT NEWS"),L("Осенний турнир. Спортклуб приглашает жителей на соревнования. На складе требуется помощь.","Autumn tournament. The sports club welcomes residents. Help is needed at the storage yard."),(L("ЗАКРЫТЬ","CLOSE"),World));
+        }
+        void Job()
+        {
+            Window(L("БИРЖА ПОДРАБОТОК","ODD JOBS"),L("Выбери работу. Оплата после выполнения всех этапов.","Choose a job. Payment after all tasks are complete."),
+                (L("РАЗГРУЗКА · 80 ₽","UNLOAD · 80 RUB"),()=>BeginJob(0)),
+                (L("УБОРКА · 60 ₽","CLEANUP · 60 RUB"),()=>BeginJob(1)),
+                (L("РЕМОНТ · 100 ₽","REPAIR · 100 RUB"),()=>BeginJob(2)),
+                (L("ДОСТАВКА · 70 ₽","DELIVERY · 70 RUB"),()=>BeginJob(3)),
+                (L("НАЗАД","BACK"),World));
+        }
+        void BeginJob(int kind)
+        {
+            if(!activeSpot||save.energy<6){Notify(L("Мало энергии или работа недоступна","Low energy or job unavailable"));return;}
+            workKind=kind;
+            workItems=kind==0?activeSpot.cargo:kind==1?activeSpot.cleaning:kind==2?activeSpot.repair:activeSpot.parcel;
+            workDestination=kind==3?activeSpot.parcelDestination:activeSpot.delivery;
+            if(workItems==null||workItems.Length==0||((kind==0||kind==3)&&!workDestination)){Notify(L("Работа недоступна","Job unavailable"));return;}
+            jobSpot=activeSpot;delivered=0;carried=null;workBusy=false;workFinish=0;
+            cargoStarts=new Vector3[workItems.Length];for(int i=0;i<cargoStarts.Length;i++)cargoStarts[i]=workItems[i].position;
             World();UpdateJob();
         }
-        Transform NextCargo()=>jobSpot&&delivered<jobSpot.cargo.Length?jobSpot.cargo[delivered]:null;
+        Transform NextCargo()=>jobSpot&&delivered<workItems.Length?workItems[delivered]:null;
+        bool CarryJob=>workKind==0||workKind==3;
         void UpdateJob()
         {
+            if(workBusy)
+            {
+                if(Time.time>=workFinish)
+                {
+                    workBusy=false;motor.canMove=true;
+                    var item=NextCargo();if(item)item.gameObject.SetActive(false);
+                    delivered++;audioBus.Play(audioBus.success);
+                    if(delivered>=workItems.Length){FinishJob();return;}
+                }
+                else{interact.gameObject.SetActive(false);prompt.text=L("В процессе… ","Working… ")+Mathf.CeilToInt(workFinish-Time.time)+L(" сек."," sec.");return;}
+            }
             foreach(var s in spots)if(s)s.markerVisible=false;
-            Transform target=carried?jobSpot.delivery:NextCargo();if(!target)return;
+            Transform target=carried?workDestination:NextCargo();if(!target)return;
             float distance=Vector3.Distance(motor.transform.position,target.position);
             objectivePointer.gameObject.SetActive(true);
-            objectiveDistance.text=(carried?L("СПОРТКЛУБ","SPORT CLUB"):L("СКЛАД","STORAGE"))+" · "+Mathf.CeilToInt(distance)+" m";
+            string label=workKind==1?L("УБОРКА","CLEANUP"):workKind==2?L("РЕМОНТ","REPAIR"):carried?L("ДОСТАВКА","DELIVERY"):L("СКЛАД","STORAGE");
+            objectiveDistance.text=label+" · "+Mathf.CeilToInt(distance)+" m";
             Vector3 delta=motor.view.transform.InverseTransformDirection(target.position-motor.transform.position);
             objectiveArrow.localRotation=Quaternion.Euler(0,0,-Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg);
             bool near=distance<2.2f&&ClearInteraction(target.position);
             interact.gameObject.SetActive(near);
-            interactLabel.text=carried?L("ПОЛОЖИТЬ","DROP OFF"):L("ВЗЯТЬ","PICK UP");
-            prompt.text=(carried?L("Отнеси ящик к клубу","Carry crate to club"):L("Забери ящик со склада","Collect crate from storage"))+" · "+delivered+"/4"+(near?"  •  E":"");
+            interactLabel.text=workKind==1?L("УБРАТЬ","CLEAN"):workKind==2?L("ПОЧИНИТЬ","REPAIR"):carried?L("ПОЛОЖИТЬ","DROP OFF"):L("ВЗЯТЬ","PICK UP");
+            prompt.text=(workKind==1?L("Убери мусор","Clean up"):workKind==2?L("Почини оборудование","Repair equipment"):carried?L("Отнеси груз к цели","Deliver the cargo"):L("Забери груз","Collect the cargo"))+" · "+delivered+"/"+workItems.Length+(near?"  •  E":"");
         }
         void JobInteract()
         {
-            Transform target=carried?jobSpot.delivery:NextCargo();
+            if(workBusy)return;
+            Transform target=carried?workDestination:NextCargo();
             if(!target||Vector3.Distance(motor.transform.position,target.position)>2.2f||!ClearInteraction(target.position))return;
+            if(!CarryJob)
+            {
+                Vector3 face=target.position-motor.transform.position;face.y=0;if(face.sqrMagnitude>.01f)motor.transform.rotation=Quaternion.LookRotation(face);
+                workBusy=true;workFinish=Time.time+(workKind==1?2.5f:4f);motor.canMove=false;motor.actor.Gesture(workKind==1?"Clean":"Repair",workKind==1?2.5f:4f);audioBus.Play(audioBus.click);return;
+            }
             if(!carried)
             {
-                carried=target;carried.SetParent(motor.actor.visual,false);carried.localPosition=new Vector3(0,1.08f,.48f);carried.localRotation=Quaternion.identity;motor.actor.carrying=true;motor.carrying=true;
-                audioBus.Play(audioBus.click);
+                carried=target;carried.SetParent(motor.transform,false);carried.localPosition=new Vector3(0,1.08f,.48f);carried.localRotation=Quaternion.identity;motor.actor.carrying=true;motor.carrying=true;
+                motor.actor.Gesture("Pickup");audioBus.Play(audioBus.click);
             }
             else
             {
                 carried.SetParent(jobSpot.transform.parent,true);
-                carried.position=jobSpot.delivery.position+new Vector3((delivered%2==0?-.44f:.44f),.31f,(delivered/2==0?-.3f:.3f));
-                carried.rotation=Quaternion.identity;carried=null;motor.actor.carrying=false;motor.carrying=false;delivered++;audioBus.Play(audioBus.success);
-                if(delivered==4){ResetJobCargo();save.energy=Mathf.Max(0,save.energy-6);Result(80,35,18,L("РАБОТА ВЫПОЛНЕНА","JOB COMPLETE"),true);return;}
+                carried.position=workDestination.position+new Vector3((delivered%2==0?-.44f:.44f),.31f,(delivered/2==0?-.3f:.3f));
+                carried.rotation=Quaternion.identity;carried=null;motor.actor.carrying=false;motor.carrying=false;delivered++;motor.actor.Gesture("Pickup");audioBus.Play(audioBus.success);
+                if(delivered>=workItems.Length){FinishJob();return;}
             }
             UpdateJob();
+        }
+        void FinishJob()
+        {
+            int amount=workKind==0?80:workKind==1?60:workKind==2?100:70;
+            ResetJobCargo();save.energy=Mathf.Max(0,save.energy-6);Result(amount,35,18,L("РАБОТА ВЫПОЛНЕНА","JOB COMPLETE"),true);
         }
         void ResetJobCargo()
         {
             if(!jobSpot)return;
-            for(int i=0;i<cargoStarts.Length;i++){var item=jobSpot.cargo[i];item.SetParent(jobSpot.transform.parent,true);item.position=cargoStarts[i];item.rotation=Quaternion.identity;}
-            carried=null;jobSpot=null;motor.actor.carrying=false;motor.carrying=false;
+            for(int i=0;i<cargoStarts.Length;i++){var item=workItems[i];item.SetParent(jobSpot.transform.parent,true);item.position=cargoStarts[i];item.rotation=Quaternion.identity;item.gameObject.SetActive(true);}
+            carried=null;jobSpot=null;workBusy=false;motor.canMove=true;motor.actor.carrying=false;motor.carrying=false;
         }
         void CancelJob(){ResetJobCargo();Notify(L("Работа отменена","Job cancelled"));World();}
         void Upgrade()
@@ -430,9 +492,9 @@ namespace District78
         void RefreshHud()
         {
             stats.text=L("УР. ","LV. ")+save.Level+"   •   "+save.money+" ₽\n"+L("СИЛА ","STR ")+save.strength+"   "+L("ВЫНОСЛ. ","STA ")+save.stamina+"   "+L("РЕП. ","REP ")+save.reputation;
-            objective.text=jobSpot?L("Подработка: ящики ","Job: crates ")+delivered+"/4":save.story==0?L("Найди тренера Михалыча","Find coach Mikhalych"):save.story==1?L("Сделай подход на турнике","Complete a pull-up set"):save.story==2?L("Выиграй первый спарринг","Win your first sparring match"):L("Тренируйся · побеждай · развивай зал","Train · win · restore the gym");
+            objective.text=jobSpot?L("Подработка: ","Job: ")+delivered+"/"+workItems.Length:save.story==0?L("Найди тренера Михалыча","Find coach Mikhalych"):save.story==1?L("Сделай подход на турнике","Complete a pull-up set"):save.story==2?L("Выиграй первый спарринг","Win your first sparring match"):L("Тренируйся · побеждай · развивай зал","Train · win · restore the gym");
             energyFill.anchorMax=new Vector2(Mathf.Clamp01(save.energy/100),1);
-            if(motor.actor.jacket && save.outfit>0 && outfitBlock==null){outfitBlock=new MaterialPropertyBlock();motor.actor.jacket.GetPropertyBlock(outfitBlock);outfitBlock.SetColor("_Color",new Color(.75f,.88f,.95f));motor.actor.jacket.SetPropertyBlock(outfitBlock);}
+            if(motor.actor.jacket && save.outfit>0 && outfitBlock==null){outfitBlock=new MaterialPropertyBlock();var slots=motor.actor.jacket.sharedMaterials;for(int i=0;i<slots.Length;i++){if(!slots[i]||!slots[i].name.ToLowerInvariant().Contains("shirt"))continue;motor.actor.jacket.GetPropertyBlock(outfitBlock,i);outfitBlock.SetColor("_Color",new Color(.25f,.46f,.58f));motor.actor.jacket.SetPropertyBlock(outfitBlock,i);}}
         }
     }
 }

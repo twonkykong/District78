@@ -23,3 +23,6 @@ Close Unity before pulling. Reopen; legacy Yard installs automatically after imp
 
 ## v0.5
 Update via Tools > District 78 > INSTALL UPDATE v0.5. See Docs/V05_ACCEPTANCE.md. The flat folder layout and local save key remain unchanged.
+
+## Living District v0.6 (development slice)
+Install with Tools > District 78 > INSTALL UPDATE v0.6. Six new Quaternius CC0 FBXs with embedded motion clips, generated editable animation assets in Assets/Animations/Characters, a baked NavMesh asset, four jobs, and additional interactables. Old Kenney character FBXs are not used. See Docs/V06_ACCEPTANCE.md for scope and manual tests. This commit is not Unity-tested or WebGL-certified.

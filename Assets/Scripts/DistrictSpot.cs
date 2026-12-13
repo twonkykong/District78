@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace District78
 {
-    public enum SpotKind { Trainer, Pullups, Weights, Bag, Arena, Shop, Home, Job, Upgrade, Rope }
+    public enum SpotKind { Trainer, Pullups, Weights, Bag, Arena, Shop, Home, Job, Upgrade, Rope, Bench, Board, Radio, Door, Water, Newspaper, Football }
     public sealed class DistrictSpot : MonoBehaviour
     {
         public SpotKind kind;
@@ -11,6 +11,10 @@ namespace District78
         public LineRenderer rope;
         public Transform[] cargo;
         public Transform delivery;
+        public Transform[] cleaning,repair,parcel;
+        public Transform parcelDestination;
+        public DistrictDoor door;
+        public Rigidbody ball;
         public int requiredStory;
         [System.NonSerialized] public bool markerVisible;
         public string Name(bool en) => en ? english : russian;

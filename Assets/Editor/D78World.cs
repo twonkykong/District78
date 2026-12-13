@@ -47,7 +47,7 @@ namespace District78.Editor
             Rod("Upright L",bar,V(-.85f,0,0),V(-.85f,2.15f,0),.13f,Metal);
             Rod("Upright R",bar,V(.85f,0,0),V(.85f,2.15f,0),.13f,Metal);
             Rod("Crossbar",bar,V(-.91f,2.15f,0),V(.91f,2.15f,0),.09f,Red);
-            var pull=Spot(root,"ТУРНИК","PULL-UP BAR",SpotKind.Pullups,V(8,0,8.0f),1);pull.standPoint.position=V(8,.12f,8.93f);pull.leftGrip=Node("Left grip",bar,V(-.32f,2.15f,0)).transform;pull.rightGrip=Node("Right grip",bar,V(.32f,2.15f,0)).transform;spots.Add(pull);
+            var pull=Spot(root,"ТУРНИК","PULL-UP BAR",SpotKind.Pullups,V(8,0,8.0f),1);pull.standPoint.position=V(8,.12f,8.72f);pull.leftGrip=Node("Left grip",bar,V(-.32f,2.15f,0)).transform;pull.rightGrip=Node("Right grip",bar,V(.32f,2.15f,0)).transform;spots.Add(pull);
             var gym=Node("District sports club",root,V(-12,0,10)).transform;
             Part("Gym floor",gym,V(0,.05f,0),V(10,.1f,9),Path,true);
             Part("Back wall",gym,V(0,1.7f,4.5f),V(10,3.4f,.25f),Brick,true);
@@ -69,7 +69,7 @@ namespace District78.Editor
             var weightRoot=Node("Barbell",gym,V(-2,.96f,1.5f)).transform;
             Rod("Barbell shaft",weightRoot,V(-1.05f,0,0),V(1.05f,0,0),.045f,Metal);
             foreach(float x in new[]{-.88f,.88f}){var weight=Form("Iron plate",weightRoot,V(x,0,0),V(.46f,.14f,.46f),Roof,"tube");weight.transform.localRotation=Quaternion.Euler(0,0,90);}
-            var weights=Spot(root,"ШТАНГА","WEIGHTS",SpotKind.Weights,V(-14,0,10.6f),1);weights.standPoint.position=V(-14,.12f,11.02f);weights.equipment=weightRoot;weights.leftGrip=Node("Left grip",weightRoot,V(-.30f,0,0)).transform;weights.rightGrip=Node("Right grip",weightRoot,V(.30f,0,0)).transform;spots.Add(weights);
+            var weights=Spot(root,"ШТАНГА","WEIGHTS",SpotKind.Weights,V(-14,0,10.6f),1);weights.standPoint.position=V(-14,.12f,10.72f);weights.equipment=weightRoot;weights.leftGrip=Node("Left grip",weightRoot,V(-.30f,0,0)).transform;weights.rightGrip=Node("Right grip",weightRoot,V(.30f,0,0)).transform;spots.Add(weights);
             Rod("Bag rack",gym,V(2,0,2.8f),V(2,2.9f,2.8f),.13f,Metal);
             Rod("Bag hanger",gym,V(2,2.9f,2.8f),V(2,2.9f,1.5f),.09f,Metal);
             Rod("Chain",gym,V(2,2.9f,1.5f),V(2,2.35f,1.5f),.035f,Metal);
@@ -88,12 +88,13 @@ namespace District78.Editor
             var coach=Person("Coach Mikhalych",Blue);coach.transform.SetParent(root,false);coach.transform.localPosition=V(2,0,4);coach.transform.rotation=Quaternion.Euler(0,180,0);
             spots.Add(Spot(root,"ТРЕНЕР МИХАЛЫЧ","COACH MIKHALYCH",SpotKind.Trainer,V(2,0,2.8f),0));
             var shop=Node("Kiosk",root,V(6,0,-8)).transform;
-            Part("Shop shell",shop,V(0,1.5f,0),V(4,3,2.8f),Wall,true);Part("Awning",shop,V(0,2.7f,-1.7f),V(4.5f,.15f,1.1f),Red);Part("Window",shop,V(0,1.55f,-1.43f),V(2.8f,1.2f,.08f),Glass);
+            Part("Shop back",shop,V(0,1.5f,1.4f),V(4,3,.18f),Wall,true);Part("Shop left",shop,V(-2,1.5f,0),V(.18f,3,2.8f),Wall,true);Part("Shop right",shop,V(2,1.5f,0),V(.18f,3,2.8f),Wall,true);Part("Shop roof",shop,V(0,3.05f,0),V(4.3f,.18f,3),Roof);Part("Shop front",shop,V(-.65f,1.5f,-1.4f),V(2.7f,3,.18f),Wall,true);Part("Awning",shop,V(0,2.7f,-1.7f),V(4.5f,.15f,1.1f),Red);Part("Window",shop,V(-.65f,1.55f,-1.52f),V(2.1f,1.2f,.08f),Glass);
             Part("Shop sign plate",shop,V(0,2.35f,-1.52f),V(3.2f,.45f,.08f),Red);Sign(shop,"ПРОДУКТЫ",V(0,2.35f,-1.58f),Cream,.025f);
-            spots.Add(Spot(root,"МАГАЗИН","SHOP",SpotKind.Shop,V(6,0,-10),1));
+            spots.Add(Spot(root,"МАГАЗИН","SHOP",SpotKind.Shop,V(5.3f,0,-7.3f),1));
             spots.Add(Spot(root,"ДОМ","HOME",SpotKind.Home,V(-6.2f,0,-13),1));
             var neighbor=Person("Neighbor",Green);neighbor.transform.SetParent(root,false);neighbor.transform.localPosition=V(-7,0,-3);
             var job=Spot(root,"ПОДРАБОТКА","ODD JOB",SpotKind.Job,V(-7,0,-1.9f),1);D78DistrictExpansion.SetupJob(root,job);spots.Add(job);
+            D78ExtraActivities.Build(root,spots,job,gym,shop);
             spots.Add(Spot(root,"УЛУЧШИТЬ ЗАЛ","RESTORE GYM",SpotKind.Upgrade,V(-12,0,6.6f),2));
             var upgradeList=new List<Renderer>();
             upgradeList.Add(Part("New wall panel",gym,V(0,1.3f,4.32f),V(4,1.9f,.07f),Cream).GetComponent<Renderer>());
@@ -106,17 +107,8 @@ namespace District78.Editor
         }
         internal static void Tree(Transform root,Vector3 p,float h,int seed)
         {
-            var t=Node("Autumn birch",root,p).transform;
-            Rod("Trunk",t,Vector3.zero,V(.12f,h*.8f,0),.19f,Cream);
-            for(int i=0;i<5;i++)Part("Bark marking",t,V(.03f,h*.12f+i*h*.11f,-.085f),V(.16f,.045f,.025f),Roof);
-            var rng=new System.Random(78+seed);
-            for(int j=0;j<7;j++)
-            {
-                float a=j*2.39f;float r=j==0?0:.8f+(float)rng.NextDouble()*.25f;
-                Vector3 end=V(Mathf.Sin(a)*r,h*(.58f+(float)rng.NextDouble()*.28f),Mathf.Cos(a)*r);
-                Rod("Branch",t,V(0,h*.36f,0),end,.085f,Wood);
-                Form("Foliage cluster",t,end+V(0,.35f,0),V(1.7f,1.45f,1.6f),j%3==0?Gold:j%3==1?Green:Grass);
-            }
+            D78ExtraActivities.Tree(root,p,h,seed);
+
         }
         static void DressCourtyard(Transform root)
         {
@@ -194,7 +186,7 @@ namespace District78.Editor
         {
             var b=Node("Street lamp",root,p).transform;Rod("Post",b,Vector3.zero,V(0,4,0),.15f,Metal);Rod("Arm",b,V(0,4,0),V(.75f,4,0),.09f,Metal);Form("Shade",b,V(.75f,3.93f,0),V(.48f,.2f,.35f),Roof);Form("Glass",b,V(.75f,3.84f,0),V(.35f,.13f,.25f),Gold);
         }
-        static DistrictSpot Spot(Transform root,string ru,string en,SpotKind kind,Vector3 p,int story)
+        internal static DistrictSpot Spot(Transform root,string ru,string en,SpotKind kind,Vector3 p,int story)
         {
             var g=Node(en,root,p);var s=g.AddComponent<DistrictSpot>();s.kind=kind;s.russian=ru;s.english=en;s.requiredStory=story;
             s.standPoint=Node("Stand",g.transform,V(0,.12f,0)).transform;

@@ -11,11 +11,11 @@ namespace District78.Editor
     public static class DistrictProjectBuilder
     {
         public const string ScenePath=Root+"/Scenes/Yard.unity";
-        public const int Revision=5;
+        public const int Revision=6;
         public static bool CurrentSceneExists()=>File.Exists(ScenePath)&&System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(ScenePath),@"(?m)^\s*sceneRevision:\s*"+Revision+@"\s*$");
         [MenuItem("Tools/District 78/Setup Full Project",false,10)]
         public static void Setup()=>BuildYard(false);
-        [MenuItem("Tools/District 78/INSTALL UPDATE v0.5",false,0)]
+        [MenuItem("Tools/District 78/INSTALL UPDATE v0.6",false,0)]
         public static void InstallUpdate()=>BuildYard(false);
         public static void OpenOrInstall()=>BuildYard(false);
         [MenuItem("Tools/District 78/Rebuild Yard (Backup)",false,11)]
@@ -44,6 +44,7 @@ namespace District78.Editor
                 ConfigureProject();
                 step="generate materials and textures";
                 Generate();
+                D78CharacterBuilder.Prepare();
                 EditorSettings.serializationMode=SerializationMode.ForceText;
                 var world=Node("DISTRICT 78 / WORLD",null,Vector3.zero);
                 EditorUtility.DisplayProgressBar("District 78","Building courtyard, sports yard and models",.4f);
@@ -82,22 +83,25 @@ namespace District78.Editor
                 EditorUtility.DisplayProgressBar("District 78","Creating responsive interface and mobile controls",.78f);
                 step="create interface";
                 D78UI.Build(game);
+                step="bake navigation and world colliders";
+                D78WorldPhysics.Build(world.transform,actor,rival);
                 step="save scene and verify references";
                 if(!game.modalCard||!game.settingsPanel||!game.musicSlider||!game.sfxSlider||!game.motor||!game.motor.actor)throw new InvalidOperationException("Required UI or player references are missing.");
-                if(!game.motor.actor.skinnedRig)Debug.LogWarning("[District78] FBX rig unavailable: temporary character used. See preceding import errors.");
+                if(!game.motor.actor.animator || !game.motor.actor.animator.runtimeAnimatorController)throw new InvalidOperationException("Character animation controller missing.");
+                var nav=world.GetComponent<DistrictNavigation>();if(!nav||!nav.data)throw new InvalidOperationException("Navigation data missing.");
                 EditorSceneManager.MarkSceneDirty(scene);
                 if(!EditorSceneManager.SaveScene(scene,ScenePath))throw new IOException("Failed to save "+ScenePath);
                 EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
                 AssetDatabase.SaveAssets();AssetDatabase.Refresh();
-                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.5 revision marker.");
+                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.6 revision marker.");
                 step="archive legacy folder";
                 DistrictLegacyCleanup.Archive();
                 Selection.activeObject=AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
-                Debug.Log("[District78 v0.5] INSTALL SUCCESS: "+ScenePath+". Press Play.");
+                Debug.Log("[District78 v0.6] INSTALL SUCCESS: "+ScenePath+". Press Play.");
             }
             catch(Exception e)
             {
-                Debug.LogError("[District78 v0.5] INSTALL FAILED at "+step+"\n"+e);
+                Debug.LogError("[District78 v0.6] INSTALL FAILED at "+step+"\n"+e);
                 EditorUtility.ClearProgressBar();
                 if(!string.IsNullOrEmpty(previousScene)&&File.Exists(previousScene))EditorSceneManager.OpenScene(previousScene);
                 EditorUtility.DisplayDialog("District78 installation failed",step+"\n"+e.Message+"\nSee Console for the full exception. Old local assets have not been intentionally deleted.","OK");
@@ -110,7 +114,7 @@ namespace District78.Editor
         }
         static void ConfigureProject()
         {
-            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.5.0";
+            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.6.0";
             UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline=null;QualitySettings.renderPipeline=null;PlayerSettings.colorSpace=ColorSpace.Gamma;PlayerSettings.defaultScreenWidth=1920;PlayerSettings.defaultScreenHeight=1080;
             PlayerSettings.runInBackground=false; // WebGL uses Unity 2022.3 platform defaults; do not override the graphics API list.
             PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;PlayerSettings.WebGL.decompressionFallback=true;
@@ -128,7 +132,7 @@ namespace District78.Editor
             else Debug.Log("[District78] Required scene references present; "+game.spots.Length+" activity points. Play test still required.");
             Shader worldShader=Shader.Find("District78/Courtyard");if(!worldShader||!worldShader.isSupported||ShaderUtil.ShaderHasError(worldShader))Debug.LogWarning("[District78] Custom shader unavailable; check diffuse fallback.");
             else Debug.Log("[District78] Courtyard shader is supported. Verify colors in Game View.");
-            if(!game.motor||!game.motor.actor||!game.motor.actor.skinnedRig)Debug.LogError("[District78] Imported skinned character not active.");
+            if(!game.motor||!game.motor.actor||!game.motor.actor.animator||!game.motor.actor.animator.runtimeAnimatorController)Debug.LogError("[District78] Imported animated character not active.");
             int colored=0;foreach(var renderer in UnityEngine.Object.FindObjectsOfType<Renderer>())foreach(var mat in renderer.sharedMaterials)if(mat&&mat.HasProperty("_Color")&&mat.color.maxColorComponent-Mathf.Min(mat.color.r,Mathf.Min(mat.color.g,mat.color.b))>.05f)colored++;
             if(colored<10)Debug.LogError("[District78] Expected colored materials are missing.");else Debug.Log("[District78] "+colored+" colored material slots; scene revision "+game.sceneRevision);
         }

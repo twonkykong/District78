@@ -23,12 +23,12 @@ namespace District78.Editor
             for(int j=-1;j<=1;j+=2){foreach(float k in new[]{-.3f,.3f})Rod("Swing chain",playground,V(j*1.1f+k,2.7f,0),V(j*1.1f+k,.63f,0),.026f,Metal);Part("Swing seat",playground,V(j*1.1f,.61f,0),V(.68f,.09f,.35f),Wood);}
             for(int i=0;i<6;i++){D78World.Tree(root,V(7+i*7,0,-34),4.4f+i%2,i+30);D78World.Lamp(root,V(7+i*7,0,-29));D78World.Bench(root,V(8+i*7,0,-31));}
             // NPC paths use short, unobstructed segments, not arbitrary destinations through buildings.
-            for(int i=0;i<7;i++)
+            for(int i=0;i<12;i++)
             {
-                float x=i<4?1.5f:-3.8f,z=-14+i*4.3f;
-                var actor=Person("Resident "+(i+1),i%3==0?Green:i%3==1?Blue:Red,i%3==1);
+                float x=i%2==0?1.5f:-3.8f,z=-17+(i/2)*6f;
+                var actor=Person("Resident "+(i+1),i%3==0?Green:i%3==1?Blue:Red,i%4==1,i%6);
                 actor.transform.SetParent(root,false);actor.transform.position=V(x,.12f,z);
-                var npc=actor.gameObject.AddComponent<DistrictResident>();npc.actor=actor;npc.destinationA=V(x,.12f,z);npc.destinationB=V(x,.12f,z+2.7f);npc.delay=i*.7f;npc.speed=.7f+i%3*.15f;
+                var npc=actor.gameObject.AddComponent<DistrictResident>();npc.actor=actor;npc.route=new[]{V(x,.12f,z),V(1.5f,.12f,1),V(3.2f,.12f,5),V(3.2f,.12f,-18),V(-3.8f,.12f,-18),V(-3.8f,.12f,13)};npc.role=i%4;npc.delay=i*.7f;npc.speed=.7f+i%3*.15f;
             }
         }
         public static void SetupJob(Transform root,DistrictSpot spot)

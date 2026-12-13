@@ -191,76 +191,9 @@ namespace District78.Editor
         {
             var go=Form(name,parent,(a+b)*.5f,new Vector3(width,Vector3.Distance(a,b),width),mat,"tube");go.transform.localRotation=Quaternion.FromToRotation(Vector3.up,b-a);return go;
         }
-        public static DistrictActor Person(string name,Material jacket,bool female=false)
+        public static DistrictActor Person(string name,Material jacket,bool female=false,int variant=-1)
         {
-            string modelPath="Assets/Models/Characters/"+(female?"kenney_female":"kenney_skater")+".fbx";
-            var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
-            var tex=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Models/Characters/"+(female?"kenney_female":"kenney_skater")+".png");
-            if(!prefab||!tex){Debug.LogError("[District78] Character FBX or texture missing. Using emergency character.");return ProceduralPerson(name,jacket);}
-            var root=Node(name,null,Vector3.zero);
-            var rig=Node("Character Visual",root.transform,Vector3.zero);
-            var model=(GameObject)PrefabUtility.InstantiatePrefab(prefab,rig.transform);
-            model.transform.localPosition=Vector3.zero;
-            model.transform.localRotation=Quaternion.identity;
-            var skins=model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-            if(skins.Length==0){Object.DestroyImmediate(root);Debug.LogError("[District78] FBX has no skinned mesh.");return ProceduralPerson(name,jacket);}
-            var bounds=skins[0].bounds;foreach(var skin in skins)bounds.Encapsulate(skin.bounds);
-            model.transform.localScale*=(female?1.69f:1.83f)/Mathf.Max(.001f,bounds.size.y);
-            bounds=skins[0].bounds;foreach(var skin in skins)bounds.Encapsulate(skin.bounds);
-            model.transform.localPosition+=new Vector3(-bounds.center.x,-bounds.min.y,-bounds.center.z);
-            string matName=jacket==Red?"player_clothing":jacket==Blue?"rival_clothing":"neighbor_clothing";
-            if(female)matName+="_female";
-            string matPath=Root+"/Materials/"+matName+".mat";
-            var mat=AssetDatabase.LoadAssetAtPath<Material>(matPath);
-            if(!mat){mat=new Material(surfaceShader);AssetDatabase.CreateAsset(mat,matPath);}
-            mat.shader=surfaceShader;mat.color=jacket==Red?Color.white:jacket==Blue?C(0xc5d5e0):C(0xdad1af);mat.mainTexture=tex;mat.mainTextureScale=Vector2.one;EditorUtility.SetDirty(mat);
-            foreach(var skin in skins){var slots=skin.sharedMaterials;for(int i=0;i<slots.Length;i++)slots[i]=mat;skin.sharedMaterials=slots;skin.updateWhenOffscreen=false;var expanded=skin.localBounds;expanded.Expand(expanded.size*.45f);skin.localBounds=expanded;}
-            foreach(var anim in model.GetComponentsInChildren<Animator>(true))anim.enabled=false;
-            foreach(var anim in model.GetComponentsInChildren<Animation>(true))anim.enabled=false;
-            var actor=root.AddComponent<DistrictActor>();actor.visual=rig.transform;actor.jacket=skins[0];
-            Transform Find(string n){foreach(var bone in model.GetComponentsInChildren<Transform>(true))if(bone.name==n||bone.name.EndsWith(":"+n,StringComparison.Ordinal))return bone;return null;}
-            actor.torso=Find("Spine");actor.leftArm=Find("LeftArm");actor.rightArm=Find("RightArm");actor.leftLeg=Find("LeftUpLeg");actor.rightLeg=Find("RightUpLeg");
-            actor.leftForearm=Find("LeftForeArm");actor.rightForearm=Find("RightForeArm");actor.leftShin=Find("LeftLeg");actor.rightShin=Find("RightLeg");
-            actor.leftHand=Find("LeftHand");actor.rightHand=Find("RightHand");actor.leftFoot=Find("LeftFoot");actor.rightFoot=Find("RightFoot");
-            actor.skinnedRig=actor.leftArm&&actor.rightArm&&actor.leftLeg&&actor.rightLeg&&actor.leftForearm&&actor.rightForearm&&actor.leftShin&&actor.rightShin&&actor.leftHand&&actor.rightHand&&actor.leftFoot&&actor.rightFoot;
-            if(!actor.skinnedRig){Object.DestroyImmediate(root);Debug.LogError("[District78] Character FBX bone mapping incomplete.");return ProceduralPerson(name,jacket);}
-            actor.InitializeRig();
-            return actor;
-        }
-        static DistrictActor ProceduralPerson(string name,Material jacket)
-        {
-            var root=Node(name,null,Vector3.zero);var actor=root.AddComponent<DistrictActor>();actor.visual=Node("Rig",root.transform,Vector3.zero).transform;
-            Transform rig=actor.visual;actor.torso=Node("Upper body",rig,new Vector3(0,1.23f,0)).transform;
-            actor.jacket=Form("Tailored tracksuit",actor.torso,Vector3.zero,new Vector3(.65f,.73f,.39f),jacket,"torso").GetComponent<Renderer>();
-            Part("Zipper",actor.torso,new Vector3(0,.01f,.19f),new Vector3(.018f,.49f,.014f),Cream);
-            Form("Ribbed waist",actor.torso,new Vector3(0,-.28f,0),new Vector3(.48f,.12f,.34f),jacket,"tube");
-            Form("Standing collar",actor.torso,new Vector3(0,.34f,0),new Vector3(.25f,.14f,.25f),jacket,"tube");
-            for(int s=-1;s<=1;s+=2){var pocket=Part("Pocket welt",actor.torso,new Vector3(s*.16f,-.17f,.18f),new Vector3(.13f,.018f,.016f),Roof);pocket.transform.localRotation=Quaternion.Euler(0,0,s*24);}
-            Part("Back number panel",actor.torso,new Vector3(0,.07f,-.19f),new Vector3(.24f,.14f,.012f),jacket);
-            Form("Hips",rig,new Vector3(0,.91f,0),new Vector3(.53f,.3f,.33f),Pants,"torso");
-            Form("Neck",rig,new Vector3(0,1.59f,0),new Vector3(.19f,.17f,.19f),Skin,"tube");
-            Transform head=Node("Head",rig,new Vector3(0,1.78f,0)).transform;
-            Form("Face",head,Vector3.zero,new Vector3(.33f,.39f,.33f),Skin,"head");
-            Form("Hair",head,new Vector3(0,.13f,-.035f),new Vector3(.35f,.2f,.35f),Hair,"head");
-            for(int i=-1;i<=1;i+=2)
-            {
-                Form("Ear",head,new Vector3(i*.16f,-.02f,0),new Vector3(.085f,.13f,.08f),Skin);
-                Part("Eye",head,new Vector3(i*.065f,.025f,.15f),new Vector3(.043f,.022f,.019f),Hair);
-                Part("Brow",head,new Vector3(i*.065f,.065f,.15f),new Vector3(.06f,.018f,.019f),Hair);
-                Transform arm=Node(i<0?"Arm L":"Arm R",rig,new Vector3(i*.32f,1.46f,0)).transform;
-                Form("Sleeve",arm,new Vector3(i*.035f,-.23f,0),new Vector3(.21f,.54f,.23f),jacket,"limb");
-                Part("Sleeve stripe",arm,new Vector3(i*.09f,-.23f,.09f),new Vector3(.029f,.37f,.02f),Cream);
-                Form("Ribbed cuff",arm,new Vector3(i*.035f,-.45f,0),new Vector3(.15f,.085f,.17f),jacket,"tube");
-                Form("Hand",arm,new Vector3(i*.035f,-.54f,0),new Vector3(.135f,.16f,.145f),Skin,"head");
-                Transform leg=Node(i<0?"Leg L":"Leg R",rig,new Vector3(i*.145f,.86f,0)).transform;
-                Form("Track pants",leg,new Vector3(0,-.35f,0),new Vector3(.255f,.72f,.28f),Pants,"limb");
-                Form("Sneaker",leg,new Vector3(0,-.72f,.065f),new Vector3(.24f,.19f,.39f),Shoes);
-                Part("Sole",leg,new Vector3(0,-.79f,.065f),new Vector3(.21f,.035f,.34f),Roof);
-                if(i<0){actor.leftArm=arm;actor.leftLeg=leg;}else{actor.rightArm=arm;actor.rightLeg=leg;}
-            }
-            Form("Nose",head,new Vector3(0,-.025f,.152f),new Vector3(.07f,.09f,.09f),Skin);
-            Part("Mouth",head,new Vector3(0,-.085f,.148f),new Vector3(.08f,.013f,.02f),Hair);
-            return actor;
+            return D78CharacterBuilder.Create(name,jacket,female,variant,surfaceShader);
         }
         public static GameObject Imported(string file,Transform parent,Vector3 pos,float height,Material overrideMaterial=null)
         {

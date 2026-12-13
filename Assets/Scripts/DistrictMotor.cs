@@ -51,6 +51,7 @@ namespace District78
             if(trainingView)
             {
                 Vector3 center=transform.position+Vector3.up*1.1f;Vector3 shot=center+transform.right*2.7f+transform.forward*2.5f+Vector3.up*.35f;
+                Vector3 off=shot-center;if(Physics.SphereCast(center,.15f,off.normalized,out RaycastHit trainingHit,off.magnitude,obstruction,QueryTriggerInteraction.Ignore))shot=center+off.normalized*Mathf.Max(.45f,trainingHit.distance-.18f);
                 view.transform.position=Vector3.Lerp(view.transform.position,shot,1-Mathf.Exp(-Time.unscaledDeltaTime*8));view.transform.rotation=Quaternion.LookRotation(center-view.transform.position);return;
             }
             Vector3 target = transform.position + Vector3.up * 1.45f;
