@@ -142,8 +142,8 @@ namespace District78.Editor
         static void Sign(Transform p,string text,Vector3 pos,Material material,float size,float yaw=180)
         {
             var g=Node("Sign "+text,p,pos);g.transform.localRotation=Quaternion.Euler(0,yaw,0);
-            var mesh=g.AddComponent<TextMesh>();mesh.text=text;mesh.font=Font;mesh.fontSize=64;mesh.characterSize=size;mesh.anchor=TextAnchor.MiddleCenter;mesh.alignment=TextAlignment.Center;mesh.color=material.color;
-            g.GetComponent<MeshRenderer>().sharedMaterial=Font.material;
+            var mesh=g.AddComponent<TextMesh>();mesh.text=text;mesh.font=D78Art.UiFont;mesh.fontSize=64;mesh.characterSize=size;mesh.anchor=TextAnchor.MiddleCenter;mesh.alignment=TextAlignment.Center;mesh.color=material.color;
+            g.GetComponent<MeshRenderer>().sharedMaterial=D78Art.UiFont.material;
         }
     }
 }

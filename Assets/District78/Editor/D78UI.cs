@@ -26,24 +26,24 @@ namespace District78.Editor
         }
         static Text TextOn(RectTransform rt,string text,int size,Color color,TextAnchor align=TextAnchor.MiddleCenter,bool bold=false)
         {
-            var label=rt.gameObject.AddComponent<Text>();label.font=Font;label.text=text;label.fontSize=size;label.color=color;label.alignment=align;
+            var label=rt.gameObject.AddComponent<Text>();label.font=D78Art.UiFont;label.text=text;label.fontSize=size;label.color=color;label.alignment=align;
             label.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;label.raycastTarget=false;label.resizeTextForBestFit=true;label.resizeTextMinSize=Mathf.Max(13,size-10);label.resizeTextMaxSize=size;label.horizontalOverflow=HorizontalWrapMode.Wrap;return label;
         }
         static Text Label(string name,Transform parent,Vector2 anchor,Vector2 pivot,Vector2 pos,Vector2 size,string text,int font,Color color,TextAnchor align=TextAnchor.MiddleCenter,bool bold=false)
             =>TextOn(Rect(name,parent,anchor,pivot,pos,size),text,font,color,align,bold);
         static Button MakeButton(string name,Transform parent,Vector2 anchor,Vector2 pivot,Vector2 pos,Vector2 size,string text,out Text label,Color color,bool circle=false)
         {
-            var rt=Rect(name,parent,anchor,pivot,pos,size);var image=ImageOn(rt,circle?Circle:Button,color,true,!circle);
+            var rt=Rect(name,parent,anchor,pivot,pos,size);var image=ImageOn(rt,circle?Circle:D78Art.ButtonSprite,color,true,!circle);
             var b=rt.gameObject.AddComponent<Button>();b.targetGraphic=image;
             var colors=b.colors;colors.normalColor=Color.white;colors.highlightedColor=new Color(1,.95f,.85f);colors.pressedColor=new Color(.8f,.75f,.7f);colors.selectedColor=Color.white;b.colors=colors;
             var l=Stretch("Label",rt,Vector2.zero,Vector2.one);l.offsetMin=new Vector2(10,4);l.offsetMax=new Vector2(-10,-4);label=TextOn(l,text,circle?28:32,Paper,TextAnchor.MiddleCenter,true);return b;
         }
         static Slider Health(string name,Transform parent,Vector2 anchor,Vector2 position,Color fill)
         {
-            var rt=Rect(name,parent,anchor,new Vector2(.5f,.5f),position,new Vector2(420,20));ImageOn(rt,Button,Ink,false,true);
+            var rt=Rect(name,parent,anchor,new Vector2(.5f,.5f),position,new Vector2(420,20));ImageOn(rt,D78Art.ButtonSprite,Ink,false,true);
             var s=rt.gameObject.AddComponent<Slider>();s.interactable=false;s.minValue=0;s.maxValue=1;s.value=1;
             var area=Stretch("Fill area",rt,Vector2.zero,Vector2.one);area.offsetMin=new Vector2(4,4);area.offsetMax=new Vector2(-4,-4);
-            var f=Stretch("Fill",area,Vector2.zero,Vector2.one);ImageOn(f,Button,fill,false,true);s.fillRect=f;return s;
+            var f=Stretch("Fill",area,Vector2.zero,Vector2.one);ImageOn(f,D78Art.ButtonSprite,fill,false,true);s.fillRect=f;return s;
         }
         public static void Build(DistrictGame game)
         {
@@ -62,8 +62,8 @@ namespace District78.Editor
             var emblem=Rect("District badge",status,new Vector2(0,.5f),new Vector2(0,.5f),new Vector2(18,0),new Vector2(100,100));ImageOn(emblem,Icon,GoldColor);
             Label("78",emblem,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(90,90),"78",43,Ink,TextAnchor.MiddleCenter,true);
             game.stats=Label("Player statistics",status,new Vector2(0,1),new Vector2(0,1),new Vector2(135,-16),new Vector2(382,87),"",30,Paper,TextAnchor.MiddleLeft,true);
-            var energy=Rect("Energy track",status,new Vector2(0,0),new Vector2(0,0),new Vector2(135,17),new Vector2(380,14));ImageOn(energy,Button,C(0x4f5653),false,true);
-            game.energyFill=Stretch("Energy fill",energy,Vector2.zero,Vector2.one);ImageOn(game.energyFill,Button,GoldColor,false,true);
+            var energy=Rect("Energy track",status,new Vector2(0,0),new Vector2(0,0),new Vector2(135,17),new Vector2(380,14));ImageOn(energy,D78Art.ButtonSprite,C(0x4f5653),false,true);
+            game.energyFill=Stretch("Energy fill",energy,Vector2.zero,Vector2.one);ImageOn(game.energyFill,D78Art.ButtonSprite,GoldColor,false,true);
             var quest=Rect("Objective card",hud,new Vector2(1,1),new Vector2(1,1),new Vector2(-28,-26),new Vector2(520,115));ImageOn(quest,Panel,Paper,false,true);
             Label("Objective heading",quest,new Vector2(0,1),new Vector2(0,1),new Vector2(24,-7),new Vector2(480,35),"РАЙОН / DISTRICT",23,Accent,TextAnchor.MiddleLeft,true);
             game.objective=Label("Current objective",quest,new Vector2(0,0),Vector2.zero,new Vector2(24,12),new Vector2(475,58),"",30,Ink,TextAnchor.MiddleLeft,true);
@@ -81,15 +81,15 @@ namespace District78.Editor
             game.playerHp=Health("Player HP",combat,new Vector2(.5f,1),new Vector2(-240,-215),C(0x78a46c));game.enemyHp=Health("Rival HP",combat,new Vector2(.5f,1),new Vector2(240,-215),Accent);
             var modal=Stretch("Modal",safe,Vector2.zero,Vector2.one);ImageOn(modal,null,new Color(.08f,.1f,.1f,.72f),true);game.modal=modal;
             var card=Rect("Paper modal",modal,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(930,780));ImageOn(card,Panel,Paper,true,true);
-            var stripe=Rect("Header accent",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-14),new Vector2(860,10));ImageOn(stripe,Button,Accent,false,true);
+            var stripe=Rect("Header accent",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-14),new Vector2(860,10));ImageOn(stripe,D78Art.ButtonSprite,Accent,false,true);
             Label("Brand",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-33),new Vector2(700,43),"ДВОР  •  1978  •  DISTRICT",25,Accent,TextAnchor.MiddleCenter,true);
             game.title=Label("Window title",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-83),new Vector2(845,90),"",55,Ink,TextAnchor.MiddleCenter,true);
             game.description=Label("Description",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-174),new Vector2(800,180),"",32,Ink);
             game.options=new Button[5];game.optionLabels=new Text[5];
             for(int i=0;i<5;i++)game.options[i]=MakeButton("Choice "+(i+1),card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-365-i*75),new Vector2(785,66),"",out game.optionLabels[i],i==0?Accent:Ink);
             game.aimBar=Rect("Timing minigame",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-260),new Vector2(760,84));
-            var track=Rect("Track",game.aimBar,new Vector2(.5f,0),new Vector2(.5f,0),Vector2.zero,new Vector2(740,34));ImageOn(track,Button,Accent,false,true);
-            game.greenZone=Stretch("Green zone",track,new Vector2(.38f,0),new Vector2(.62f,1));ImageOn(game.greenZone,Button,C(0x78a46c),false,true);
+            var track=Rect("Track",game.aimBar,new Vector2(.5f,0),new Vector2(.5f,0),Vector2.zero,new Vector2(740,34));ImageOn(track,D78Art.ButtonSprite,Accent,false,true);
+            game.greenZone=Stretch("Green zone",track,new Vector2(.38f,0),new Vector2(.62f,1));ImageOn(game.greenZone,D78Art.ButtonSprite,C(0x78a46c),false,true);
             game.marker=Rect("Pointer",track,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(40,70));ImageOn(game.marker,Mark,Ink);
             game.timingText=Label("Set count",game.aimBar,new Vector2(.5f,1),new Vector2(.5f,1),Vector2.zero,new Vector2(740,42),"",28,Ink,TextAnchor.MiddleCenter,true);
             game.aimBar.gameObject.SetActive(false);modal.gameObject.SetActive(false);combat.gameObject.SetActive(false);

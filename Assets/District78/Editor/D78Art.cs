@@ -13,8 +13,8 @@ namespace District78.Editor
         static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
         public static Material Wall, Brick, Roof, Glass, Frame, Asphalt, Path, Grass, Metal, Wood, Skin, Hair, Pants, Shoes, Red, Blue, Cream, Green, Gold, White;
-        public static Sprite Panel, Button, Circle, Stick, Mark, Icon;
-        public static Font Font;
+        public static Sprite Panel, ButtonSprite, Circle, Stick, Mark, Icon;
+        public static Font UiFont;
         public static AudioClip Music, Ambience, Step, Hit, Success, Click;
         public static void Generate()
         {
@@ -26,9 +26,9 @@ namespace District78.Editor
             Hair=M("hair",0x45332a,false); Pants=M("pants",0x303d48,false); Shoes=M("shoes",0xd3cbb6,false);
             Red=M("red",0x9b443a,false); Blue=M("blue",0x385d67,false); Cream=M("cream",0xe9d9b8,false); Green=M("green",0x6a8457,false);
             Gold=M("gold",0xd2a14e,false); White=M("white",0xf2e5ce,false);
-            Panel=SpriteAsset("paper",256,128,0); Button=SpriteAsset("button",256,96,1); Circle=SpriteAsset("circle",128,128,2); Stick=SpriteAsset("knob",128,128,3); Mark=SpriteAsset("marker",64,64,4); Icon=SpriteAsset("badge",128,128,5);
-            Font=AssetDatabase.LoadAssetAtPath<Font>("Assets/District78/ThirdParty/Fonts/GolosText.ttf");
-            if(!Font)Font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Panel=SpriteAsset("paper",256,128,0); ButtonSprite=SpriteAsset("button",256,96,1); Circle=SpriteAsset("circle",128,128,2); Stick=SpriteAsset("knob",128,128,3); Mark=SpriteAsset("marker",64,64,4); Icon=SpriteAsset("badge",128,128,5);
+            UiFont=AssetDatabase.LoadAssetAtPath<Font>("Assets/District78/ThirdParty/Fonts/GolosText.ttf");
+            if(!UiFont)UiFont=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Music=Wave("evening_loop",16f,0);Ambience=Wave("courtyard_air",8f,1);Step=Wave("step",.17f,2);
             Hit=Wave("impact",.22f,3);Success=Wave("success",.65f,4);Click=Wave("click",.095f,5);
         }
