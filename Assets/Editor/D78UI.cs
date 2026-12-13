@@ -117,7 +117,7 @@ namespace District78.Editor
             game.marker=Rect("Pointer",track,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(40,70));ImageOn(game.marker,Mark,Ink);
             game.timingText=Label("Set count",game.aimBar,new Vector2(.5f,1),new Vector2(.5f,1),Vector2.zero,new Vector2(740,42),"",28,Ink,TextAnchor.MiddleCenter,true);
             game.aimBar.gameObject.SetActive(false);modal.gameObject.SetActive(false);combat.gameObject.SetActive(false);
-            Label("Revision",safe,new Vector2(0,0),new Vector2(0,0),new Vector2(24,14),new Vector2(200,24),"DISTRICT 78  /  v0.3",18,Paper,TextAnchor.MiddleLeft,true).gameObject.AddComponent<Shadow>().effectColor=Ink;
+            Label("Revision",safe,new Vector2(0,0),new Vector2(0,0),new Vector2(24,14),new Vector2(200,24),"DISTRICT 78  /  v0.4",18,Paper,TextAnchor.MiddleLeft,true).gameObject.AddComponent<Shadow>().effectColor=Ink;
             // Notification layer above modal dialogs, without blocking clicks.
             game.toast.transform.SetParent(safe,false);game.toast.transform.SetAsLastSibling();
         }

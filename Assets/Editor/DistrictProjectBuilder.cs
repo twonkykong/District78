@@ -11,10 +11,13 @@ namespace District78.Editor
     public static class DistrictProjectBuilder
     {
         public const string ScenePath=Root+"/Scenes/Yard.unity";
-        public const int Revision=3;
-        public static bool CurrentSceneExists()=>File.Exists(ScenePath)&&System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(ScenePath),@"(?m)^  sceneRevision: "+Revision+@"\r?$");
+        public const int Revision=4;
+        public static bool CurrentSceneExists()=>File.Exists(ScenePath)&&System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(ScenePath),@"(?m)^\s*sceneRevision:\s*"+Revision+@"\s*$");
         [MenuItem("Tools/District 78/Setup Full Project",false,10)]
         public static void Setup()=>BuildYard(false);
+        [MenuItem("Tools/District 78/INSTALL UPDATE v0.4",false,0)]
+        public static void InstallUpdate()=>BuildYard(false);
+        public static void OpenOrInstall()=>BuildYard(false);
         [MenuItem("Tools/District 78/Rebuild Yard (Backup)",false,11)]
         public static void Rebuild()=>BuildYard(true);
         static void BuildYard(bool force)
@@ -23,26 +26,30 @@ namespace District78.Editor
             if(!force && CurrentSceneExists())
             {
                 if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
-                if(EditorUtility.DisplayDialog("District 78","The generated scene already exists. Open it instead of overwriting manual edits?","Open existing","Cancel"))
-                    {
-                    EditorSceneManager.OpenScene(ScenePath);
-                    EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
-                    DistrictLegacyCleanup.Archive();
-                }
+                EditorSceneManager.OpenScene(ScenePath);
+                EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
+                DistrictLegacyCleanup.Archive();
+                Selection.activeObject=AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
                 return;
             }
             if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
-            if(Directory.Exists("Assets/Scenes")||Directory.Exists("Assets/Materials"))DistrictRevisionBackup.Copy();
+            string previousScene=SceneManager.GetActiveScene().path;
+            string step="backup";
             try
             {
+                if(Directory.Exists("Assets/Scenes")||Directory.Exists("Assets/Materials"))DistrictRevisionBackup.Copy();
                 EditorUtility.DisplayProgressBar("District 78","Creating original materials, sprites and audio",.1f);
+                step="configure project";
                 var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
-                Generate();
                 ConfigureProject();
+                step="generate materials and textures";
+                Generate();
                 EditorSettings.serializationMode=SerializationMode.ForceText;
                 var world=Node("DISTRICT 78 / WORLD",null,Vector3.zero);
                 EditorUtility.DisplayProgressBar("District 78","Building courtyard, sports yard and models",.4f);
+                step="construct courtyard";
                 var spots=D78World.Build(world.transform,out var spawn,out var arenaPlayer,out var arenaRival,out var upgrades);
+                step="import player and rival";
                 var actor=Person("Player",Red);actor.transform.position=spawn.position;
                 PrefabUtility.SaveAsPrefabAssetAndConnect(actor.gameObject,Root+"/Prefabs/Player.prefab",InteractionMode.AutomatedAction);
                 var controller=actor.gameObject.AddComponent<CharacterController>();controller.height=2;controller.radius=.3f;controller.center=new Vector3(0,1,0);controller.stepOffset=.32f;controller.slopeLimit=50;
@@ -73,14 +80,27 @@ namespace District78.Editor
                 audio.step=Step;audio.hit=Hit;audio.success=Success;audio.click=Click;
                 game.motor=motor;game.rival=rival;game.ads=platform;game.audioBus=audio;game.spots=spots;game.spawn=spawn;game.arenaPlayer=arenaPlayer;game.arenaRival=arenaRival;game.gymUpgrades=upgrades;
                 EditorUtility.DisplayProgressBar("District 78","Creating responsive interface and mobile controls",.78f);
+                step="create interface";
                 D78UI.Build(game);
+                step="save scene and verify references";
+                if(!game.modalCard||!game.settingsPanel||!game.musicSlider||!game.sfxSlider||!game.motor||!game.motor.actor)throw new InvalidOperationException("Required UI or player references are missing.");
+                if(!game.motor.actor.skinnedRig)Debug.LogWarning("[District78] FBX rig unavailable: temporary character used. See preceding import errors.");
                 EditorSceneManager.MarkSceneDirty(scene);
                 if(!EditorSceneManager.SaveScene(scene,ScenePath))throw new IOException("Failed to save "+ScenePath);
                 EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
                 AssetDatabase.SaveAssets();AssetDatabase.Refresh();
+                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.4 revision marker.");
+                step="archive legacy folder";
                 DistrictLegacyCleanup.Archive();
-                Selection.activeGameObject=actor.gameObject;
-                Debug.Log("[District78 v0.3] Scene created: "+ScenePath+". Press Play.");
+                Selection.activeObject=AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
+                Debug.Log("[District78 v0.4] INSTALL SUCCESS: "+ScenePath+". Press Play.");
+            }
+            catch(Exception e)
+            {
+                Debug.LogError("[District78 v0.4] INSTALL FAILED at "+step+"\n"+e);
+                EditorUtility.ClearProgressBar();
+                if(!string.IsNullOrEmpty(previousScene)&&File.Exists(previousScene))EditorSceneManager.OpenScene(previousScene);
+                EditorUtility.DisplayDialog("District78 installation failed",step+"\n"+e.Message+"\nSee Console for the full exception. Old local assets have not been intentionally deleted.","OK");
             }
             finally{EditorUtility.ClearProgressBar();}
         }
@@ -90,9 +110,9 @@ namespace District78.Editor
         }
         static void ConfigureProject()
         {
-            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.3.0";
+            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.4.0";
             UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline=null;QualitySettings.renderPipeline=null;PlayerSettings.colorSpace=ColorSpace.Gamma;PlayerSettings.defaultScreenWidth=1920;PlayerSettings.defaultScreenHeight=1080;
-            PlayerSettings.runInBackground=false;PlayerSettings.SetGraphicsAPIs(BuildTarget.WebGL,new[]{UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3});
+            PlayerSettings.runInBackground=false; // WebGL uses Unity 2022.3 platform defaults; do not override the graphics API list.
             PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;PlayerSettings.WebGL.decompressionFallback=true;
             PlayerSettings.WebGL.template="PROJECT:District78";
             QualitySettings.vSyncCount=0;QualitySettings.antiAliasing=2;QualitySettings.shadows=ShadowQuality.All;QualitySettings.shadowDistance=32;QualitySettings.shadowCascades=0;QualitySettings.pixelLightCount=1;

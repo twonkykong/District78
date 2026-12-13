@@ -22,8 +22,8 @@ namespace District78.Editor
             foreach(string d in new[]{"Materials","Textures","Meshes","Sprites","Audio","Prefabs","Scenes"}) Directory.CreateDirectory(Root+"/"+d);
             AssetDatabase.Refresh(); materials.Clear(); meshes.Clear();
             surfaceShader=Shader.Find("District78/Courtyard");
-            if(!surfaceShader||!surfaceShader.isSupported||ShaderUtil.ShaderHasError(surfaceShader)){surfaceShader=Shader.Find("Legacy Shaders/Diffuse");Debug.LogWarning("[District78] Using built-in diffuse fallback.");}
-            if(!surfaceShader||!surfaceShader.isSupported)throw new InvalidOperationException("No supported tinted world shader.");
+            if(!surfaceShader||!surfaceShader.isSupported||ShaderUtil.ShaderHasError(surfaceShader)){surfaceShader=Shader.Find("District78/SafeTint");Debug.LogWarning("[District78] Using SafeTint shader fallback.");}
+            if(!surfaceShader||!surfaceShader.isSupported||ShaderUtil.ShaderHasError(surfaceShader))throw new InvalidOperationException("No supported tinted world shader.");
             Wall=M("plaster",0xc2aa85,true); Brick=M("brick",0x945b45,true); Roof=M("roof",0x424945,true);
             Glass=M("glass",0x395b69,false); Frame=M("frame",0xe4cfaa,true); Asphalt=M("asphalt",0x666860,true); Path=M("path",0xb5ab94,true);
             Grass=M("grass",0x697b4a,true); Metal=M("metal",0x3e5555,false); Wood=M("wood",0x916345,true); Skin=M("skin",0xc58c67,false);

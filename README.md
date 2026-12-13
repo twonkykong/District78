@@ -17,3 +17,6 @@ This is a first playable slice, not a finished or verified platform release. Uni
 Scripts, Editor, Scenes, Prefabs, Models, Meshes, Materials, Textures, Sprites, Audio, Fonts, Shaders, Plugins and WebGLTemplates are directly inside Assets. Generated assets are ordinary editable Unity assets and should be committed with their .meta files when saved. No versioned Generated folders. After the new scene is saved, old Generated/GeneratedV02 directories are archived outside Assets in .district78-backup (gitignored); unrelated files are kept. Only Yard is enabled in Build Settings.
 
 Character model: Assets/Models/Characters/LICENSE.txt (Kenney CC0). See Docs/V03_UPGRADE.md for migration and verification.
+
+## v0.4 migration
+Close Unity before pulling. Reopen; legacy Yard installs automatically after import if not dirty. Otherwise choose Tools > District 78 > INSTALL UPDATE v0.4. Check for INSTALL SUCCESS in Console, then Play. The active scene must be Assets/Scenes/Yard.unity. See Docs/V04_UPGRADE.md.
