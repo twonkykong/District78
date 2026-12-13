@@ -37,13 +37,21 @@ namespace District78
         int reps, perfect, stage, foe, rewardMoney, rewardXP, rewardRep;
         float trainingClock, target, phase, health, enemyHealth, maxEnemy, nextEnemy, nextPunch, evadeUntil, stepAt, toastUntil, boostUntil;
         Vector3 returnPoint;
+        DistrictSpot jobSpot;
+        Vector3[] cargoStarts;
+        Transform carried;
+        int delivered;
+        float hitAt, enemyHitAt, repDoneAt;
+        bool pendingVictory, pendingHit, pendingEnemyHit;
+        Vector3 trainingEntry, equipmentStart;
+        Quaternion equipmentRotation;
         readonly string[] foeRu = {"Витёк","Рыжий","Сева","Борис","Кабан","Стас"};
         readonly string[] foeEn = {"Vitya","Red","Seva","Boris","Tank","Stas"};
         readonly int[] foeStrength = {18,35,60,95,145,220};
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=4 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=5 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
@@ -84,14 +92,15 @@ namespace District78
             if (mode == Mode.World)
             {
                 save.energy = Mathf.Min(100, save.energy + Time.deltaTime * .15f);
-                FindSpot();
+                if(jobSpot)UpdateJob();else FindSpot();
                 if (Input.GetKeyDown(KeyCode.E)) Interact();
-                if (Input.GetKeyDown(KeyCode.Escape)) Menu();
+                if (Input.GetKeyDown(KeyCode.Escape)){if(jobSpot)CancelJob();else Menu();}
                 if (motor.Velocity.magnitude > .8f && Time.time >= stepAt) { stepAt = Time.time + .4f; audioBus.Play(audioBus.step); }
                 if (motor.transform.position.y < -8) motor.Teleport(spawn.position);
             }
             else if (mode == Mode.Training)
             {
+                if(repDoneAt>0 && Time.time>=repDoneAt){repDoneAt=0;FinishSet();return;}
                 trainingClock += Time.deltaTime;
                 float tempo=activeSpot.kind==SpotKind.Rope?1.12f:activeSpot.kind==SpotKind.Bag?1.35f:activeSpot.kind==SpotKind.Weights ? .48f : .72f;
                 phase = Mathf.PingPong(trainingClock*tempo,1);
@@ -114,10 +123,13 @@ namespace District78
             nearest = null; float best = 3.2f * 3.2f;
             foreach (var s in spots)
             {
-                if (!s || s.requiredStory > save.story) continue;
+                if(!s)continue;
+                s.markerVisible=false;
+                if(s.requiredStory>save.story)continue;
                 float dist = (s.transform.position - motor.transform.position).sqrMagnitude;
-                if (dist < best) { best = dist; nearest = s; }
+                if (dist < best && ClearInteraction(s.transform.position)) { best = dist; nearest = s; }
             }
+            if(nearest)nearest.markerVisible=true;
             prompt.text = nearest ? nearest.Name(en) + L("  •  E","  •  E") : "";
             interact.gameObject.SetActive(nearest != null);
             interactLabel.text = L("ДЕЙСТВИЕ","INTERACT");
@@ -128,6 +140,12 @@ namespace District78
             if(goal){Vector3 delta=goal.transform.position-motor.transform.position;float distance=delta.magnitude;if(!nearest)prompt.text=goal.Name(en)+"  •  "+Mathf.CeilToInt(distance)+" m";
                 if(objectiveDistance)objectiveDistance.text=goal.Name(en)+"  ·  "+Mathf.CeilToInt(distance)+" m";
                 if(objectiveArrow){Vector3 local=motor.view.transform.InverseTransformDirection(delta);objectiveArrow.localRotation=Quaternion.Euler(0,0,-Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg);}}
+        }
+        bool ClearInteraction(Vector3 position)
+        {
+            Vector3 start=motor.transform.position+Vector3.up*1.1f;
+            Vector3 end=new Vector3(position.x,position.y+1.1f,position.z);
+            return !Physics.Linecast(start,end,~(1<<2),QueryTriggerInteraction.Ignore);
         }
         void ApplyControls()
         {
@@ -140,15 +158,18 @@ namespace District78
         }
         void World()
         {
+            EndTrainingPose();
             mode = Mode.World; motor.preview=false;motor.trainingView=false; LayoutMenu(false); hud.gameObject.SetActive(true); modal.gameObject.SetActive(false); aimBar.gameObject.SetActive(false); fightStats.gameObject.SetActive(false);
             playerHp.gameObject.SetActive(false); enemyHp.gameObject.SetActive(false);
-            motor.canMove = true; motor.combat = motor.guarding = guardHeld = false;
+            motor.canMove = true; motor.combat = motor.guarding = guardHeld = false;motor.actor.inFight=false;rival.inFight=false;
             rival.gameObject.SetActive(false); ApplyControls(); save.Store(); if (started) ads.Gameplay(true);
             RefreshHud();
         }
         void Window(string heading, string body, params (string,Action)[] actions)
         {
-            mode = Mode.Menu; motor.canMove = false; motor.trainingView=false; LayoutMenu(!started);
+            EndTrainingPose();
+            mode = Mode.Menu; motor.canMove = false; motor.trainingView=false;motor.actor.inFight=false;
+            foreach(var s in spots)if(s)s.markerVisible=false; LayoutMenu(!started);
             if(settingsPanel)settingsPanel.gameObject.SetActive(false); ads.Gameplay(false); modal.gameObject.SetActive(true);
             aimBar.gameObject.SetActive(false); title.text = heading; description.text = body; audioBus.Play(audioBus.click);
             for (int i=0;i<options.Length;i++)
@@ -156,6 +177,8 @@ namespace District78
                 options[i].onClick.RemoveAllListeners(); bool show = i < actions.Length; options[i].gameObject.SetActive(show);
                 if (show) { optionLabels[i].text = actions[i].Item1; Action a=actions[i].Item2; options[i].onClick.AddListener(()=>a()); }
             }
+            float panelHeight=Mathf.Clamp(425+actions.Length*75,570,820);
+            modalCard.sizeDelta=new Vector2(950,panelHeight);
             ApplyControls();
         }
         int layoutWidth,layoutHeight;
@@ -185,6 +208,7 @@ namespace District78
         }
         void Menu()
         {
+            if(jobSpot){CancelJob();return;}
             if(!started){OpenWelcome();return;}
             Window(L("ПАУЗА","PAUSED"),L("Двор ждёт. Весь прогресс сохранён.","Your progress is saved."),
                 (L("ПРОДОЛЖИТЬ","RESUME"),World), (L("НАСТРОЙКИ","SETTINGS"),Settings), (L("СТАТИСТИКА","STATS"),Statistics),
@@ -196,7 +220,7 @@ namespace District78
                 ("RU / EN",()=>{en=!en;save.language=en?"en":"ru";save.Store();Settings();}),
                 (L("ГРАФИКА: ","GRAPHICS: ")+(QualitySettings.shadows==ShadowQuality.Disable?"LOW":"HIGH"),()=>{QualitySettings.shadows=QualitySettings.shadows==ShadowQuality.Disable?ShadowQuality.All:ShadowQuality.Disable;Settings();}),
                 (L("НАЗАД","BACK"),Menu));
-            settingsPanel.gameObject.SetActive(true);
+            modalCard.sizeDelta=new Vector2(950,820);settingsPanel.gameObject.SetActive(true);
             musicCaption.text=L("МУЗЫКА","MUSIC");sfxCaption.text=L("ЭФФЕКТЫ","EFFECTS");
             musicSlider.onValueChanged.RemoveAllListeners();sfxSlider.onValueChanged.RemoveAllListeners();
             musicSlider.SetValueWithoutNotify(save.music);sfxSlider.SetValueWithoutNotify(save.effects);
@@ -211,7 +235,9 @@ namespace District78
         }
         void Interact()
         {
-            if (mode != Mode.World || !nearest) return;
+            if(mode!=Mode.World)return;
+            if(jobSpot){JobInteract();return;}
+            if(!nearest || !ClearInteraction(nearest.transform.position))return;
             activeSpot=nearest;
             switch(nearest.kind)
             {
@@ -240,7 +266,8 @@ namespace District78
         }
         void BeginTraining()
         {
-            reps=perfect=0; stage=0; trainingClock=0; target=.5f; phase=0;
+            reps=perfect=0; stage=0; trainingClock=0; target=.5f; phase=0;repDoneAt=0;
+            trainingEntry=motor.transform.position;
             Window(activeSpot.Name(en),L("Поймай зелёную зону!","Hit the green zone!"),(L("ПОВТОРЕНИЕ","REP"),Rep),(L("ЗАКОНЧИТЬ","LEAVE"),World));
             mode=Mode.Training; aimBar.gameObject.SetActive(true); ads.Gameplay(true);
             if(modalBackdrop)modalBackdrop.color=new Color(.025f,.04f,.05f,.10f);
@@ -249,18 +276,33 @@ namespace District78
             for(int i=0;i<2;i++){var rt=(RectTransform)options[i].transform;rt.sizeDelta=new Vector2(390,70);rt.anchoredPosition=new Vector2(i==0?-205:205,-248);}
             greenZone.anchorMin=new Vector2(target-.12f,0);greenZone.anchorMax=new Vector2(target+.12f,1);greenZone.offsetMin=greenZone.offsetMax=Vector2.zero;
             if(activeSpot.standPoint){motor.Teleport(activeSpot.standPoint.position);motor.transform.rotation=activeSpot.standPoint.rotation;}
+            nextPunch=Time.time;
+            if(activeSpot.equipment){equipmentStart=activeSpot.equipment.position;equipmentRotation=activeSpot.equipment.rotation;}
+            motor.actor.BeginExercise(activeSpot);
         }
         void Rep()
         {
-            if(mode!=Mode.Training || Time.time<nextPunch)return;
-            nextPunch=Time.time+.22f; float d=Mathf.Abs(phase-target); int gain=d<.06f?5:d<.12f?3:1;
+            if(mode!=Mode.Training || Time.time<nextPunch || repDoneAt>0)return;
+            nextPunch=Time.time+(activeSpot.kind==SpotKind.Pullups?1.05f:activeSpot.kind==SpotKind.Weights ? .95f : .65f); float d=Mathf.Abs(phase-target); int gain=d<.06f?5:d<.12f?3:1;
             if(d<.12f)perfect++; if(save.energy<15)gain=Mathf.Max(1,gain/2);
             if(Time.realtimeSinceStartup<boostUntil)gain*=2;
             if(activeSpot.kind==SpotKind.Rope || activeSpot.kind==SpotKind.Bag)save.stamina+=gain;else save.strength+=gain;
             save.energy=Mathf.Max(0,save.energy-2); reps++; motor.actor.Exercise(); motor.actor.Shape(save.strength);
             audioBus.Play(d<.12f?audioBus.success:audioBus.hit);Notify(d<.06f?L("ИДЕАЛЬНО!","PERFECT!"):d<.12f?L("ОТЛИЧНО!","GREAT!"):L("ЕЩЁ РАЗ","KEEP GOING"));
             target=UnityEngine.Random.Range(.24f,.76f);greenZone.anchorMin=new Vector2(target-.12f,0);greenZone.anchorMax=new Vector2(target+.12f,1);greenZone.offsetMin=greenZone.offsetMax=Vector2.zero;
-            if(reps>=5){save.training++;if(save.story==1&&activeSpot.kind==SpotKind.Pullups)save.story=2; Result(10+perfect*3,20+perfect*2,5,L("ПОДХОД ЗАВЕРШЁН","SET COMPLETE"),true);}
+            if(reps>=5)repDoneAt=nextPunch;
+        }
+        void FinishSet()
+        {
+            save.training++;if(save.story==1&&activeSpot.kind==SpotKind.Pullups)save.story=2;
+            Result(10+perfect*3,20+perfect*2,5,L("ПОДХОД ЗАВЕРШЁН","SET COMPLETE"),true);
+        }
+        void EndTrainingPose()
+        {
+            if(!motor||!motor.actor||!motor.actor.IsExercising)return;
+            motor.actor.EndExercise();repDoneAt=0;
+            if(activeSpot&&activeSpot.equipment){activeSpot.equipment.position=equipmentStart;activeSpot.equipment.rotation=equipmentRotation;}
+            motor.Teleport(trainingEntry);
         }
         void Arena()
         {
@@ -272,16 +314,18 @@ namespace District78
         {
             returnPoint=motor.transform.position; motor.Teleport(arenaPlayer.position); rival.transform.position=arenaRival.position;
             rival.gameObject.SetActive(true);rival.Shape(foeStrength[foe]);health=100;maxEnemy=enemyHealth=50+foeStrength[foe]*.42f;
-            nextEnemy=Time.time+2;nextPunch=Time.time;evadeUntil=0;guardHeld=false;
-            mode=Mode.Fight; modal.gameObject.SetActive(false); motor.canMove=true;motor.combat=true;
+            nextEnemy=Time.time+2;nextPunch=Time.time;evadeUntil=0;guardHeld=false;pendingHit=pendingEnemyHit=false;motor.actor.inFight=rival.inFight=true;
+            mode=Mode.Fight; modal.gameObject.SetActive(false); motor.canMove=true;motor.combat=true;motor.actor.inFight=true;rival.inFight=true;
             fightStats.gameObject.SetActive(true);playerHp.gameObject.SetActive(true);enemyHp.gameObject.SetActive(true);ApplyControls();ads.Gameplay(true);
         }
         void FightTick()
         {
             Vector3 delta=rival.transform.position-motor.transform.position;delta.y=0;float dist=delta.magnitude;
             if(dist>.01f){motor.transform.rotation=Quaternion.LookRotation(delta);rival.transform.rotation=Quaternion.LookRotation(-delta);}
-            if(dist>1.45f){rival.transform.position-=delta.normalized*Time.deltaTime*(1.4f+foe*.09f);rival.Animate(2);}else rival.Animate(0);
-            if(dist<2.1f && Time.time>=nextEnemy){rival.Strike();nextEnemy=Time.time+Mathf.Max(.85f,1.8f-foe*.12f);if(Time.time>evadeUntil){health-=Mathf.Max(3,8+foe*2)*(motor.guarding ? .25f : 1f);audioBus.Play(audioBus.hit);}}
+            if(dist>1.45f&&!pendingEnemyHit){rival.transform.position-=delta.normalized*Time.deltaTime*(1.4f+foe*.09f);rival.Animate(2);}else rival.Animate(0);
+            if(dist<2.1f && Time.time>=nextEnemy&&!pendingEnemyHit){rival.Strike();enemyHitAt=Time.time+.22f;pendingEnemyHit=true;nextEnemy=Time.time+Mathf.Max(.95f,1.8f-foe*.10f);}
+            if(pendingEnemyHit&&Time.time>=enemyHitAt){pendingEnemyHit=false;if(dist<2.0f&&Time.time>evadeUntil){health-=Mathf.Max(3,8+foe*2)*(motor.guarding ? .25f : 1f);if(!motor.guarding)motor.actor.React();audioBus.Play(audioBus.hit);}}
+            if(pendingHit&&Time.time>=hitAt){pendingHit=false;if(dist<2.0f){enemyHealth-=7+save.strength*.19f;rival.React();audioBus.Play(audioBus.hit);}}
             fightStats.text=(en?foeEn[foe]:foeRu[foe])+"  •  "+(nextEnemy-Time.time<.35f?L("АТАКА!","INCOMING!"):L("СПАРРИНГ","SPARRING"));
             playerHp.value=Mathf.Clamp01(health/100);enemyHp.value=Mathf.Clamp01(enemyHealth/maxEnemy);
             if(health<=0){motor.Teleport(returnPoint);rival.gameObject.SetActive(false);playerHp.gameObject.SetActive(false);enemyHp.gameObject.SetActive(false);fightStats.gameObject.SetActive(false);Window(L("НЕ В ЭТОТ РАЗ","NOT THIS TIME"),L("Потренируйся и попробуй снова. За участие получено 10 опыта.","Train and try again. Participation earns 10 XP."),(L("ПОВТОРИТЬ","RETRY"),()=>ads.Interstitial(BeginFight)),(L("ВО ДВОР","BACK TO YARD"),()=>ads.Interstitial(World)));save.xp+=10;save.Store();}
@@ -290,11 +334,10 @@ namespace District78
         void Attack()
         {
             if(mode!=Mode.Fight||Time.time<nextPunch||motor.guarding)return;
-            nextPunch=Time.time+Mathf.Max(.27f,.62f-save.stamina*.0015f);motor.actor.Strike();
-            if(Vector3.Distance(motor.transform.position,rival.transform.position)<2.25f){enemyHealth-=7+save.strength*.19f;audioBus.Play(audioBus.hit);}
+            nextPunch=Time.time+Mathf.Max(.48f,.78f-save.stamina*.001f);motor.actor.Strike();pendingHit=true;hitAt=Time.time+.22f;
         }
         void ToggleGuard(){if(mode==Mode.Fight){guardHeld=!guardHeld;guardLabel.text=guardHeld?L("БЛОК ✓","BLOCK ✓"):L("БЛОК","BLOCK");}}
-        void Dodge(){if(mode==Mode.Fight && Time.time>evadeUntil+.4f){evadeUntil=Time.time+.55f;motor.StepBack(.45f);}}
+        void Dodge(){if(mode==Mode.Fight && Time.time>evadeUntil+.4f){evadeUntil=Time.time+.55f;motor.StartDodge();}}
         void Shop()
         {
             Window(L("МАГАЗИН","SHOP"),L("Рубли: ","Rubles: ")+save.money+"\n"+L("Еда восстановит энергию. Спортивная одежда открывает новый образ.","Food restores energy. Sportswear changes your look."),
@@ -314,10 +357,57 @@ namespace District78
         }
         void Job()
         {
-            Window(L("ПОДРАБОТКА","ODD JOB"),L("Помоги соседу разобрать спортивный инвентарь. Заработай немного денег.","Help a neighbor sort out sports equipment. Earn some cash."),
-                (L("ВЫПОЛНИТЬ · 5 ЭНЕРГИИ","HELP · 5 ENERGY"),()=>{if(save.energy<5){Notify(L("Мало энергии","Low energy"));return;}save.energy-=5;Result(35,12,8,L("СПАСИБО ЗА ПОМОЩЬ","THANKS FOR HELPING"),true);}),
+            Window(L("ПОДРАБОТКА","ODD JOB"),L("Забери четыре ящика со склада и отнеси их к входу в спортклуб. Награда 80 ₽. Затраты: 6 энергии.","Collect four crates from storage and deliver them to the sports club. Reward 80 RUB. Cost: 6 energy."),
+                (L("НАЧАТЬ РАБОТУ","START JOB"),()=>{if(save.energy<6){Notify(L("Мало энергии","Low energy"));return;}BeginJob();}),
                 (L("НАЗАД","BACK"),World));
         }
+        void BeginJob()
+        {
+            if(!activeSpot||activeSpot.cargo==null||activeSpot.cargo.Length!=4||!activeSpot.delivery){Notify(L("Склад недоступен","Storage unavailable"));return;}
+            jobSpot=activeSpot;delivered=0;carried=null;
+            cargoStarts=new Vector3[jobSpot.cargo.Length];for(int i=0;i<cargoStarts.Length;i++)cargoStarts[i]=jobSpot.cargo[i].position;
+            World();UpdateJob();
+        }
+        Transform NextCargo()=>jobSpot&&delivered<jobSpot.cargo.Length?jobSpot.cargo[delivered]:null;
+        void UpdateJob()
+        {
+            foreach(var s in spots)if(s)s.markerVisible=false;
+            Transform target=carried?jobSpot.delivery:NextCargo();if(!target)return;
+            float distance=Vector3.Distance(motor.transform.position,target.position);
+            objectivePointer.gameObject.SetActive(true);
+            objectiveDistance.text=(carried?L("СПОРТКЛУБ","SPORT CLUB"):L("СКЛАД","STORAGE"))+" · "+Mathf.CeilToInt(distance)+" m";
+            Vector3 delta=motor.view.transform.InverseTransformDirection(target.position-motor.transform.position);
+            objectiveArrow.localRotation=Quaternion.Euler(0,0,-Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg);
+            bool near=distance<2.2f&&ClearInteraction(target.position);
+            interact.gameObject.SetActive(near);
+            interactLabel.text=carried?L("ПОЛОЖИТЬ","DROP OFF"):L("ВЗЯТЬ","PICK UP");
+            prompt.text=(carried?L("Отнеси ящик к клубу","Carry crate to club"):L("Забери ящик со склада","Collect crate from storage"))+" · "+delivered+"/4"+(near?"  •  E":"");
+        }
+        void JobInteract()
+        {
+            Transform target=carried?jobSpot.delivery:NextCargo();
+            if(!target||Vector3.Distance(motor.transform.position,target.position)>2.2f||!ClearInteraction(target.position))return;
+            if(!carried)
+            {
+                carried=target;carried.SetParent(motor.actor.visual,false);carried.localPosition=new Vector3(0,1.08f,.48f);carried.localRotation=Quaternion.identity;motor.actor.carrying=true;motor.carrying=true;
+                audioBus.Play(audioBus.click);
+            }
+            else
+            {
+                carried.SetParent(jobSpot.transform.parent,true);
+                carried.position=jobSpot.delivery.position+new Vector3((delivered%2==0?-.44f:.44f),.31f,(delivered/2==0?-.3f:.3f));
+                carried.rotation=Quaternion.identity;carried=null;motor.actor.carrying=false;motor.carrying=false;delivered++;audioBus.Play(audioBus.success);
+                if(delivered==4){ResetJobCargo();save.energy=Mathf.Max(0,save.energy-6);Result(80,35,18,L("РАБОТА ВЫПОЛНЕНА","JOB COMPLETE"),true);return;}
+            }
+            UpdateJob();
+        }
+        void ResetJobCargo()
+        {
+            if(!jobSpot)return;
+            for(int i=0;i<cargoStarts.Length;i++){var item=jobSpot.cargo[i];item.SetParent(jobSpot.transform.parent,true);item.position=cargoStarts[i];item.rotation=Quaternion.identity;}
+            carried=null;jobSpot=null;motor.actor.carrying=false;motor.carrying=false;
+        }
+        void CancelJob(){ResetJobCargo();Notify(L("Работа отменена","Job cancelled"));World();}
         void Upgrade()
         {
             int cost=100+save.gym*150;
@@ -340,7 +430,7 @@ namespace District78
         void RefreshHud()
         {
             stats.text=L("УР. ","LV. ")+save.Level+"   •   "+save.money+" ₽\n"+L("СИЛА ","STR ")+save.strength+"   "+L("ВЫНОСЛ. ","STA ")+save.stamina+"   "+L("РЕП. ","REP ")+save.reputation;
-            objective.text=save.story==0?L("Найди тренера Михалыча","Find coach Mikhalych"):save.story==1?L("Сделай подход на турнике","Complete a pull-up set"):save.story==2?L("Выиграй первый спарринг","Win your first sparring match"):L("Тренируйся · побеждай · развивай зал","Train · win · restore the gym");
+            objective.text=jobSpot?L("Подработка: ящики ","Job: crates ")+delivered+"/4":save.story==0?L("Найди тренера Михалыча","Find coach Mikhalych"):save.story==1?L("Сделай подход на турнике","Complete a pull-up set"):save.story==2?L("Выиграй первый спарринг","Win your first sparring match"):L("Тренируйся · побеждай · развивай зал","Train · win · restore the gym");
             energyFill.anchorMax=new Vector2(Mathf.Clamp01(save.energy/100),1);
             if(motor.actor.jacket && save.outfit>0 && outfitBlock==null){outfitBlock=new MaterialPropertyBlock();motor.actor.jacket.GetPropertyBlock(outfitBlock);outfitBlock.SetColor("_Color",new Color(.75f,.88f,.95f));motor.actor.jacket.SetPropertyBlock(outfitBlock);}
         }

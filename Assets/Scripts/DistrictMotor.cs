@@ -10,7 +10,9 @@ namespace District78
         public DistrictActor actor;
         public DistrictTouch stick, look;
         public LayerMask obstruction = ~0;
-        public bool canMove = true, combat, guarding, preview, trainingView;
+        public bool canMove = true, combat, guarding, preview, trainingView, carrying;
+        float dodgeTime;
+        Vector3 dodgeDirection;
         public Vector3 Velocity { get; private set; }
         CharacterController controller;
         float yaw, pitch = 12, vertical;
@@ -27,10 +29,11 @@ namespace District78
             if (look) { Vector2 v = look.ConsumeLook(); yaw += v.x * .16f; pitch -= v.y * .12f; }
             pitch = Mathf.Clamp(pitch, 5, 58);
             Vector3 direction = Quaternion.Euler(0, yaw, 0) * new Vector3(input.x,0,input.y);
-            float run = combat ? 2.7f : speed * (Input.GetKey(KeyCode.LeftShift) ? 1.4f : 1);
+            float run = combat ? 2.7f : carrying ? 2.7f : speed * (Input.GetKey(KeyCode.LeftShift) ? 1.4f : 1);
             Velocity = Vector3.Lerp(Velocity, direction * run, 1 - Mathf.Exp(-Time.deltaTime * 12));
             if (controller.isGrounded && vertical < 0) vertical = -2;
             vertical -= 19 * Time.deltaTime;
+            if(dodgeTime>0){float t=Mathf.Clamp01(dodgeTime/.38f);controller.Move(dodgeDirection*4.3f*Mathf.Sin(t*Mathf.PI)*Time.deltaTime);dodgeTime-=Time.deltaTime;}
             controller.Move((Velocity + Vector3.up * vertical) * Time.deltaTime);
             if (direction.sqrMagnitude > .02f && !combat) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 12);
             actor.Animate(Velocity.magnitude, guarding);
@@ -60,7 +63,7 @@ namespace District78
             Vector3 focusDirection=target-view.transform.position;
             if(focusDirection.sqrMagnitude>.0001f)view.transform.rotation=Quaternion.LookRotation(focusDirection);
         }
-        public void StepBack(float distance) { if (controller.enabled) controller.Move(-transform.forward * distance); }
-        public void Teleport(Vector3 p) { controller.enabled = false; transform.position = p; controller.enabled = true; vertical = 0; Velocity = Vector3.zero; }
+        public void StartDodge(){if(dodgeTime>0)return;dodgeTime=.38f;dodgeDirection=-transform.forward*.6f+transform.right*(Random.value>.5f ? .8f : -.8f);actor.Dodge();}
+        public void Teleport(Vector3 p) { controller.enabled = false; transform.position = p; controller.enabled = true; vertical = 0; dodgeTime=0; Velocity = Vector3.zero; }
     }
 }

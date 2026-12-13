@@ -20,3 +20,6 @@ Character model: Assets/Models/Characters/LICENSE.txt (Kenney CC0). See Docs/V03
 
 ## v0.4 migration
 Close Unity before pulling. Reopen; legacy Yard installs automatically after import if not dirty. Otherwise choose Tools > District 78 > INSTALL UPDATE v0.4. Check for INSTALL SUCCESS in Console, then Play. The active scene must be Assets/Scenes/Yard.unity. See Docs/V04_UPGRADE.md.
+
+## v0.5
+Update via Tools > District 78 > INSTALL UPDATE v0.5. See Docs/V05_ACCEPTANCE.md. The flat folder layout and local save key remain unchanged.

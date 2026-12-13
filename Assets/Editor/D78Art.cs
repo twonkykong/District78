@@ -20,7 +20,7 @@ namespace District78.Editor
         public static void Generate()
         {
             foreach(string d in new[]{"Materials","Textures","Meshes","Sprites","Audio","Prefabs","Scenes"}) Directory.CreateDirectory(Root+"/"+d);
-            AssetDatabase.Refresh(); materials.Clear(); meshes.Clear();
+            AssetDatabase.Refresh(); materials.Clear(); meshes.Clear();worldFont=null;
             surfaceShader=Shader.Find("District78/Courtyard");
             if(!surfaceShader||!surfaceShader.isSupported||ShaderUtil.ShaderHasError(surfaceShader)){surfaceShader=Shader.Find("District78/SafeTint");Debug.LogWarning("[District78] Using SafeTint shader fallback.");}
             if(!surfaceShader||!surfaceShader.isSupported||ShaderUtil.ShaderHasError(surfaceShader))throw new InvalidOperationException("No supported tinted world shader.");
@@ -36,6 +36,15 @@ namespace District78.Editor
             Music=Wave("evening_loop",16f,0);Ambience=Wave("courtyard_air",8f,1);Step=Wave("step",.17f,2);
             Hit=Wave("impact",.22f,3);Success=Wave("success",.65f,4);Click=Wave("click",.095f,5);
         }
+        static Material worldFont;
+        public static Material WorldFont()
+        {
+            if(worldFont)return worldFont;
+            string path=Root+"/Materials/world_text.mat";worldFont=AssetDatabase.LoadAssetAtPath<Material>(path);
+            var shader=Shader.Find("District78/WorldText");if(!shader||!shader.isSupported||ShaderUtil.ShaderHasError(shader))throw new InvalidOperationException("WorldText shader failed.");
+            if(!worldFont){worldFont=new Material(shader);AssetDatabase.CreateAsset(worldFont,path);}
+            worldFont.shader=Shader.Find("District78/WorldText");worldFont.mainTexture=UiFont.material.mainTexture;EditorUtility.SetDirty(worldFont);return worldFont;
+        }
         public static Color C(int rgb) => new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f);
         static Material M(string name,int rgb,bool texture)
         {
@@ -44,12 +53,14 @@ namespace District78.Editor
             var mat=existing?existing:new Material(shader){name=name};mat.shader=shader;mat.SetColor("_Color",C(rgb));mat.mainTexture=null;mat.mainTextureScale=Vector2.one;
             if(texture)
             {
-                string tp=Root+"/Textures/"+name+".png";var tex=new Texture2D(128,128,TextureFormat.RGB24,false);
+                string tp=Root+"/Textures/"+name+".png";var tex=new Texture2D(256,256,TextureFormat.RGB24,false);
                 var rng=new System.Random(rgb);
-                for(int y=0;y<128;y++)for(int x=0;x<128;x++)
+                for(int y=0;y<256;y++)for(int x=0;x<256;x++)
                 {
                     float n=.84f+(float)rng.NextDouble()*.12f;float band=Mathf.PerlinNoise(x*.065f,y*.065f);
-                    if(name=="brick" && (y%16<2 || (x+(y/16%2)*16)%32<2))n*=.72f;
+                    if(name=="brick" && (y%16<2 || (x+(y/16%2)*16)%32<2))n*=.68f;
+                    if(name=="asphalt")n*=.84f+.18f*Mathf.PerlinNoise(x*.16f,y*.16f);
+                    if(name=="plaster")n*=.88f+.12f*Mathf.PerlinNoise(x*.025f,y*.04f);
                     if(name=="wood")n*=.80f+.18f*Mathf.PerlinNoise(x*.16f,y*.015f);
                     if(name=="grass")n*=.80f+.20f*Mathf.PerlinNoise(x*.09f,y*.08f);
                     if(name=="path" && (x%32==0||y%32==0))n*=.68f;
@@ -57,7 +68,7 @@ namespace District78.Editor
                 }
                 tex.Apply();File.WriteAllBytes(tp,tex.EncodeToPNG());Object.DestroyImmediate(tex);
                 AssetDatabase.ImportAsset(tp,ImportAssetOptions.ForceSynchronousImport);
-                mat.mainTexture=AssetDatabase.LoadAssetAtPath<Texture2D>(tp);mat.mainTextureScale=Vector2.one*(name=="grass"?36:name=="asphalt"?24:name=="path"?12:3);
+                mat.mainTexture=AssetDatabase.LoadAssetAtPath<Texture2D>(tp);mat.mainTextureScale=Vector2.one*(name=="grass"?110:name=="asphalt"?36:name=="path"?16:3);
             }
             if(!existing)AssetDatabase.CreateAsset(mat,path);else EditorUtility.SetDirty(mat);materials[name]=mat;return mat;
         }
@@ -180,11 +191,11 @@ namespace District78.Editor
         {
             var go=Form(name,parent,(a+b)*.5f,new Vector3(width,Vector3.Distance(a,b),width),mat,"tube");go.transform.localRotation=Quaternion.FromToRotation(Vector3.up,b-a);return go;
         }
-        public static DistrictActor Person(string name,Material jacket)
+        public static DistrictActor Person(string name,Material jacket,bool female=false)
         {
-            const string modelPath="Assets/Models/Characters/kenney_skater.fbx";
+            string modelPath="Assets/Models/Characters/"+(female?"kenney_female":"kenney_skater")+".fbx";
             var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
-            var tex=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Models/Characters/kenney_skater.png");
+            var tex=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Models/Characters/"+(female?"kenney_female":"kenney_skater")+".png");
             if(!prefab||!tex){Debug.LogError("[District78] Character FBX or texture missing. Using emergency character.");return ProceduralPerson(name,jacket);}
             var root=Node(name,null,Vector3.zero);
             var rig=Node("Character Visual",root.transform,Vector3.zero);
@@ -194,15 +205,16 @@ namespace District78.Editor
             var skins=model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             if(skins.Length==0){Object.DestroyImmediate(root);Debug.LogError("[District78] FBX has no skinned mesh.");return ProceduralPerson(name,jacket);}
             var bounds=skins[0].bounds;foreach(var skin in skins)bounds.Encapsulate(skin.bounds);
-            model.transform.localScale*=1.83f/Mathf.Max(.001f,bounds.size.y);
+            model.transform.localScale*=(female?1.69f:1.83f)/Mathf.Max(.001f,bounds.size.y);
             bounds=skins[0].bounds;foreach(var skin in skins)bounds.Encapsulate(skin.bounds);
             model.transform.localPosition+=new Vector3(-bounds.center.x,-bounds.min.y,-bounds.center.z);
             string matName=jacket==Red?"player_clothing":jacket==Blue?"rival_clothing":"neighbor_clothing";
+            if(female)matName+="_female";
             string matPath=Root+"/Materials/"+matName+".mat";
             var mat=AssetDatabase.LoadAssetAtPath<Material>(matPath);
             if(!mat){mat=new Material(surfaceShader);AssetDatabase.CreateAsset(mat,matPath);}
             mat.shader=surfaceShader;mat.color=jacket==Red?Color.white:jacket==Blue?C(0xc5d5e0):C(0xdad1af);mat.mainTexture=tex;mat.mainTextureScale=Vector2.one;EditorUtility.SetDirty(mat);
-            foreach(var skin in skins){var slots=skin.sharedMaterials;for(int i=0;i<slots.Length;i++)slots[i]=mat;skin.sharedMaterials=slots;skin.updateWhenOffscreen=false;}
+            foreach(var skin in skins){var slots=skin.sharedMaterials;for(int i=0;i<slots.Length;i++)slots[i]=mat;skin.sharedMaterials=slots;skin.updateWhenOffscreen=false;var expanded=skin.localBounds;expanded.Expand(expanded.size*.45f);skin.localBounds=expanded;}
             foreach(var anim in model.GetComponentsInChildren<Animator>(true))anim.enabled=false;
             foreach(var anim in model.GetComponentsInChildren<Animation>(true))anim.enabled=false;
             var actor=root.AddComponent<DistrictActor>();actor.visual=rig.transform;actor.jacket=skins[0];
