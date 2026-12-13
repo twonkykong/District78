@@ -1,0 +1,293 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace District78
+{
+    public sealed class DistrictGame : MonoBehaviour
+    {
+        public DistrictMotor motor;
+        public DistrictActor rival;
+        public DistrictAds ads;
+        public DistrictAudio audioBus;
+        public DistrictSpot[] spots;
+        public Transform arenaPlayer, arenaRival, spawn;
+        public RectTransform modal, hud, mobile, combatControls, aimBar, marker, greenZone;
+        public Text title, description, stats, objective, prompt, toast, fightStats, timingText, interactLabel;
+        public Button[] options;
+        public Text[] optionLabels;
+        public Slider playerHp, enemyHp;
+        public Button interact, attackButton, guardButton, dodgeButton, menuButton;
+        public Text menuLabel, attackLabel, guardLabel, dodgeLabel;
+        public RectTransform energyFill;
+        public Renderer[] gymUpgrades;
+        DistrictSave save;
+        DistrictSpot nearest, activeSpot;
+        enum Mode { World, Menu, Training, Fight, Result }
+        Mode mode;
+        bool en, touch, started, guardHeld;
+        int reps, perfect, stage, foe, rewardMoney, rewardXP, rewardRep;
+        float trainingClock, target, phase, health, enemyHealth, maxEnemy, nextEnemy, nextPunch, evadeUntil, stepAt, toastUntil, boostUntil;
+        Vector3 returnPoint;
+        readonly string[] foeRu = {"Витёк","Рыжий","Сева","Борис","Кабан","Стас"};
+        readonly string[] foeEn = {"Vitya","Red","Seva","Boris","Tank","Stas"};
+        readonly int[] foeStrength = {18,35,60,95,145,220};
+        string L(string ru,string eng) => en ? eng : ru;
+        void Awake()
+        {
+            Application.targetFrameRate = 60;
+            save = DistrictSave.Load(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
+            audioBus.Mix(save.music, save.effects); motor.actor.Shape(save.strength);
+            touch = Application.isMobilePlatform || Input.touchSupported;
+            ads.Initialized += SDKReady;
+            interact.onClick.AddListener(Interact); attackButton.onClick.AddListener(Attack); guardButton.onClick.AddListener(ToggleGuard);
+            dodgeButton.onClick.AddListener(Dodge); menuButton.onClick.AddListener(Menu);
+            rival.gameObject.SetActive(false); RefreshGym(); World();
+        }
+        void Start()
+        {
+            started = save.story != 0;
+            if (!started) OpenWelcome();
+            if (ads.Ready) SDKReady();
+        }
+        void SDKReady()
+        {
+            if (save.language == "" && !string.IsNullOrEmpty(ads.Language))
+            {
+                en = ads.Language != "ru";
+                if (!started && mode == Mode.Menu) OpenWelcome();
+            }
+            ads.MarkReady();
+            if (mode == Mode.World && started) ads.Gameplay(true);
+        }
+        void OnDestroy() { if (ads) ads.Initialized -= SDKReady; }
+        void OnApplicationPause(bool paused) { if (paused) { save.Store(); ads.Gameplay(false); } else if (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight) ads.Gameplay(true); }
+        void OnApplicationFocus(bool focus) { if (!focus) { if (save != null) save.Store(); if (ads) ads.Gameplay(false); } else if (ads && !ads.Busy && (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight)) ads.Gameplay(true); }
+        void Update()
+        {
+            if (ads.Busy || !started && mode != Mode.Menu) return;
+            if (touch == false && Input.touchCount > 0) { touch = true; ApplyControls(); }
+            if (Time.unscaledTime > toastUntil && toast) toast.text = "";
+            if (mode == Mode.World)
+            {
+                save.energy = Mathf.Min(100, save.energy + Time.deltaTime * .15f);
+                FindSpot();
+                if (Input.GetKeyDown(KeyCode.E)) Interact();
+                if (Input.GetKeyDown(KeyCode.Escape)) Menu();
+                if (motor.Velocity.magnitude > .8f && Time.time >= stepAt) { stepAt = Time.time + .4f; audioBus.Play(audioBus.step); }
+                if (motor.transform.position.y < -8) motor.Teleport(spawn.position);
+            }
+            else if (mode == Mode.Training)
+            {
+                trainingClock += Time.deltaTime;
+                phase = Mathf.PingPong(trainingClock * (activeSpot.kind == SpotKind.Rope ? .95f : .65f), 1);
+                marker.anchorMin = marker.anchorMax = new Vector2(phase,.5f); marker.anchoredPosition = Vector2.zero;
+                timingText.text = L("ПОДХОД ","SET ") + reps + "/5  •  " + L("ИДЕАЛЬНО ","PERFECT ") + perfect;
+                if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E)) Rep();
+                if (Input.GetKeyDown(KeyCode.Escape)) World();
+            }
+            else if (mode == Mode.Fight)
+            {
+                if (Input.GetMouseButtonDown(0) && Input.touchCount == 0 && (UnityEngine.EventSystems.EventSystem.current == null || !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())) Attack();
+                if (Input.GetKeyDown(KeyCode.Space)) Dodge();
+                motor.guarding = guardHeld || Input.GetMouseButton(1) || Input.GetKey(KeyCode.F);
+                FightTick();
+            }
+            RefreshHud();
+        }
+        void FindSpot()
+        {
+            nearest = null; float best = 3.2f * 3.2f;
+            foreach (var s in spots)
+            {
+                if (!s || s.requiredStory > save.story) continue;
+                float dist = (s.transform.position - motor.transform.position).sqrMagnitude;
+                if (dist < best) { best = dist; nearest = s; }
+            }
+            prompt.text = nearest ? nearest.Name(en) + L("  •  E","  •  E") : "";
+            interact.gameObject.SetActive(nearest != null);
+            interactLabel.text = L("ДЕЙСТВИЕ","INTERACT");
+        }
+        void ApplyControls()
+        {
+            mobile.gameObject.SetActive(touch && mode == Mode.World || touch && mode == Mode.Fight);
+            combatControls.gameObject.SetActive(mode == Mode.Fight);
+            interact.gameObject.SetActive(mode == Mode.World && nearest != null);
+            menuButton.gameObject.SetActive(mode == Mode.World);
+            menuLabel.text = L("МЕНЮ","MENU"); attackLabel.text = L("УДАР","PUNCH"); guardLabel.text = L("БЛОК","BLOCK"); dodgeLabel.text = L("УХОД","DODGE");
+        }
+        void World()
+        {
+            mode = Mode.World; modal.gameObject.SetActive(false); aimBar.gameObject.SetActive(false); fightStats.gameObject.SetActive(false);
+            playerHp.gameObject.SetActive(false); enemyHp.gameObject.SetActive(false);
+            motor.canMove = true; motor.combat = motor.guarding = guardHeld = false;
+            rival.gameObject.SetActive(false); ApplyControls(); save.Store(); if (started) ads.Gameplay(true);
+            RefreshHud();
+        }
+        void Window(string heading, string body, params (string,Action)[] actions)
+        {
+            mode = Mode.Menu; motor.canMove = false; ads.Gameplay(false); modal.gameObject.SetActive(true);
+            aimBar.gameObject.SetActive(false); title.text = heading; description.text = body; audioBus.Play(audioBus.click);
+            for (int i=0;i<options.Length;i++)
+            {
+                options[i].onClick.RemoveAllListeners(); bool show = i < actions.Length; options[i].gameObject.SetActive(show);
+                if (show) { optionLabels[i].text = actions[i].Item1; Action a=actions[i].Item2; options[i].onClick.AddListener(()=>a()); }
+            }
+            ApplyControls();
+        }
+        void OpenWelcome()
+        {
+            Window(L("РАЙОН 78","STREET LEGENDS"),L("Осень, 1978. Новый двор, новые знакомые. Найди тренера возле спортплощадки и докажи, что ты готов работать над собой.","Autumn, 1978. A new neighborhood and new faces. Find the coach near the sports yard and prove you're ready to put in the work."),
+                (L("НАЧАТЬ","PLAY"),()=>{started=true;World();}),("RU / EN",()=>{en=!en;save.language=en?"en":"ru";save.Store();OpenWelcome();}));
+        }
+        void Menu()
+        {
+            Window(L("ПАУЗА","PAUSED"),L("Двор ждёт. Весь прогресс сохранён.","Your progress is saved."),
+                (L("ПРОДОЛЖИТЬ","RESUME"),World), (L("НАСТРОЙКИ","SETTINGS"),Settings), (L("СТАТИСТИКА","STATS"),Statistics),
+                (L("МОБИЛЬНОЕ УПРАВЛЕНИЕ: ","TOUCH CONTROLS: ")+(touch?"ON":"OFF"),()=>{touch=!touch;Menu();}));
+        }
+        void Settings()
+        {
+            Window(L("НАСТРОЙКИ","SETTINGS"),L("Звук, язык и качество.","Audio, language and quality."),
+                (L("МУЗЫКА ","MUSIC ")+Mathf.RoundToInt(save.music*100)+"%",()=>{save.music=save.music>.9f?0:Mathf.Min(1,save.music+.25f);audioBus.Mix(save.music,save.effects);save.Store();Settings();}),
+                (L("ЭФФЕКТЫ ","SFX ")+Mathf.RoundToInt(save.effects*100)+"%",()=>{save.effects=save.effects>.9f?0:Mathf.Min(1,save.effects+.25f);audioBus.Mix(save.music,save.effects);save.Store();Settings();}),
+                ("RU / EN",()=>{en=!en;save.language=en?"en":"ru";save.Store();Settings();}),
+                (L("КАЧЕСТВО: ","QUALITY: ")+(QualitySettings.shadows==ShadowQuality.Disable?"LOW":"HIGH"),()=>{QualitySettings.shadows=QualitySettings.shadows==ShadowQuality.Disable?ShadowQuality.All:ShadowQuality.Disable;Settings();}),
+                (L("НАЗАД","BACK"),Menu));
+        }
+        void Statistics()
+        {
+            Window(L("ЛИЧНОЕ ДЕЛО","PLAYER RECORD"),L("Уровень: ","Level: ")+save.Level+"\n"+L("Тренировки: ","Workouts: ")+save.training+"\n"+L("Победы: ","Wins: ")+save.wins+"\n"+L("Репутация: ","Reputation: ")+save.reputation,(L("НАЗАД","BACK"),Menu));
+        }
+        void Interact()
+        {
+            if (mode != Mode.World || !nearest) return;
+            activeSpot=nearest;
+            switch(nearest.kind)
+            {
+                case SpotKind.Trainer: Trainer(); break;
+                case SpotKind.Arena: Arena(); break;
+                case SpotKind.Shop: Shop(); break;
+                case SpotKind.Home: Home(); break;
+                case SpotKind.Job: Job(); break;
+                case SpotKind.Upgrade: Upgrade(); break;
+                default: TrainingIntro(); break;
+            }
+        }
+        void Trainer()
+        {
+            if(save.story==0) { save.story=1; save.reputation+=10; save.Store(); }
+            Window(L("ТРЕНЕР МИХАЛЫЧ","COACH MIKHALYCH"), save.training==0?L("Для начала сделай пять повторений на турнике. Здесь уважают тех, кто не сдаётся.","Start with five reps at the pull-up bar. We respect people who don't give up."):L("Хорошая работа. Тренируйся, выходи на ринг и улучшай наш зал.","Good work. Train, enter the ring, and help rebuild our gym."),
+                (L("ПОНЯЛ","GOT IT"),World));
+        }
+        void TrainingIntro()
+        {
+            var name=activeSpot.Name(en);
+            Window(name,L("Останови метку в зелёной зоне. Пять повторений за подход. Чем точнее, тем больше силы и опыта.","Stop the marker in the green zone. Five reps per set. Accuracy earns extra stats and XP."),
+                (L("ТРЕНИРОВАТЬСЯ","TRAIN"),BeginTraining),
+                (L("▶  ×2 СИЛА НА 3 МИН · РЕКЛАМА","▶  ×2 STRENGTH FOR 3 MIN · AD"),()=>ads.Rewarded(ok=>{if(ok){boostUntil=Time.realtimeSinceStartup+180;Notify(L("Ускорение активировано!","Boost activated!"));}else Notify(L("Реклама недоступна","Ad unavailable"));TrainingIntro();})),
+                (L("НАЗАД","BACK"),World));
+        }
+        void BeginTraining()
+        {
+            reps=perfect=0; stage=0; trainingClock=0; target=.5f; phase=0;
+            Window(activeSpot.Name(en),L("Поймай зелёную зону!","Hit the green zone!"),(L("ПОВТОРЕНИЕ","REP"),Rep),(L("ЗАКОНЧИТЬ","LEAVE"),World));
+            mode=Mode.Training; aimBar.gameObject.SetActive(true); ads.Gameplay(true);
+            greenZone.anchorMin=new Vector2(target-.12f,0);greenZone.anchorMax=new Vector2(target+.12f,1);greenZone.offsetMin=greenZone.offsetMax=Vector2.zero;
+            if(activeSpot.standPoint){motor.Teleport(activeSpot.standPoint.position);motor.transform.rotation=activeSpot.standPoint.rotation;}
+        }
+        void Rep()
+        {
+            if(mode!=Mode.Training || Time.time<nextPunch)return;
+            nextPunch=Time.time+.22f; float d=Mathf.Abs(phase-target); int gain=d<.06f?5:d<.12f?3:1;
+            if(d<.12f)perfect++; if(save.energy<15)gain=Mathf.Max(1,gain/2);
+            if(Time.realtimeSinceStartup<boostUntil)gain*=2;
+            if(activeSpot.kind==SpotKind.Rope || activeSpot.kind==SpotKind.Bag)save.stamina+=gain;else save.strength+=gain;
+            save.energy=Mathf.Max(0,save.energy-2); reps++; motor.actor.Exercise(); motor.actor.Shape(save.strength);
+            audioBus.Play(d<.12f?audioBus.success:audioBus.hit);
+            target=UnityEngine.Random.Range(.24f,.76f);greenZone.anchorMin=new Vector2(target-.12f,0);greenZone.anchorMax=new Vector2(target+.12f,1);greenZone.offsetMin=greenZone.offsetMax=Vector2.zero;
+            if(reps>=5){save.training++;if(save.story==1)save.story=2; Result(10+perfect*3,20+perfect*2,5,L("ПОДХОД ЗАВЕРШЁН","SET COMPLETE"),true);}
+        }
+        void Arena()
+        {
+            foe=Mathf.Min(save.wins,foeStrength.Length-1);
+            Window(L("ДВОРОВЫЙ ТУРНИР","YARD TOURNAMENT"),L("Соперник: ","Opponent: ")+(en?foeEn[foe]:foeRu[foe])+"\n"+L("Рекомендуемая сила: ","Suggested strength: ")+foeStrength[foe]+"\n"+L("Удар: ЛКМ · Блок: ПКМ · Уклонение: пробел","Punch: LMB · Block: RMB · Dodge: Space"),
+                (L("НА РИНГ","ENTER RING"),BeginFight),(L("НАЗАД","BACK"),World));
+        }
+        void BeginFight()
+        {
+            returnPoint=motor.transform.position; motor.Teleport(arenaPlayer.position); rival.transform.position=arenaRival.position;
+            rival.gameObject.SetActive(true);rival.Shape(foeStrength[foe]);health=100;maxEnemy=enemyHealth=50+foeStrength[foe]*.42f;
+            nextEnemy=Time.time+2;nextPunch=Time.time;evadeUntil=0;guardHeld=false;
+            mode=Mode.Fight; modal.gameObject.SetActive(false); motor.canMove=true;motor.combat=true;
+            fightStats.gameObject.SetActive(true);playerHp.gameObject.SetActive(true);enemyHp.gameObject.SetActive(true);ApplyControls();ads.Gameplay(true);
+        }
+        void FightTick()
+        {
+            Vector3 delta=rival.transform.position-motor.transform.position;delta.y=0;float dist=delta.magnitude;
+            if(dist>.01f){motor.transform.rotation=Quaternion.LookRotation(delta);rival.transform.rotation=Quaternion.LookRotation(-delta);}
+            if(dist>1.45f){rival.transform.position-=delta.normalized*Time.deltaTime*(1.4f+foe*.09f);rival.Animate(2);}else rival.Animate(0);
+            if(dist<2.1f && Time.time>=nextEnemy){rival.Strike();nextEnemy=Time.time+Mathf.Max(.85f,1.8f-foe*.12f);if(Time.time>evadeUntil){health-=Mathf.Max(3,8+foe*2)*(motor.guarding ? .25f : 1f);audioBus.Play(audioBus.hit);}}
+            fightStats.text=(en?foeEn[foe]:foeRu[foe])+"  •  "+(nextEnemy-Time.time<.35f?L("АТАКА!","INCOMING!"):L("СПАРРИНГ","SPARRING"));
+            playerHp.value=Mathf.Clamp01(health/100);enemyHp.value=Mathf.Clamp01(enemyHealth/maxEnemy);
+            if(health<=0){motor.Teleport(returnPoint);rival.gameObject.SetActive(false);playerHp.gameObject.SetActive(false);enemyHp.gameObject.SetActive(false);fightStats.gameObject.SetActive(false);Window(L("НЕ В ЭТОТ РАЗ","NOT THIS TIME"),L("Потренируйся и попробуй снова. За участие получено 10 опыта.","Train and try again. Participation earns 10 XP."),(L("ПОВТОРИТЬ","RETRY"),()=>ads.Interstitial(BeginFight)),(L("ВО ДВОР","BACK TO YARD"),()=>ads.Interstitial(World)));save.xp+=10;save.Store();}
+            else if(enemyHealth<=0){save.wins++;save.story=Mathf.Max(save.story,3);motor.Teleport(returnPoint);rival.gameObject.SetActive(false);playerHp.gameObject.SetActive(false);enemyHp.gameObject.SetActive(false);fightStats.gameObject.SetActive(false);Result(55+foe*30,40+foe*15,20+foe*8,L("ПОБЕДА!","VICTORY!"),true);}
+        }
+        void Attack()
+        {
+            if(mode!=Mode.Fight||Time.time<nextPunch||motor.guarding)return;
+            nextPunch=Time.time+Mathf.Max(.27f,.62f-save.stamina*.0015f);motor.actor.Strike();
+            if(Vector3.Distance(motor.transform.position,rival.transform.position)<2.25f){enemyHealth-=7+save.strength*.19f;audioBus.Play(audioBus.hit);}
+        }
+        void ToggleGuard(){if(mode==Mode.Fight){guardHeld=!guardHeld;guardLabel.text=guardHeld?L("БЛОК ✓","BLOCK ✓"):L("БЛОК","BLOCK");}}
+        void Dodge(){if(mode==Mode.Fight && Time.time>evadeUntil+.4f){evadeUntil=Time.time+.55f;motor.StepBack(.45f);}}
+        void Shop()
+        {
+            Window(L("МАГАЗИН","SHOP"),L("Рубли: ","Rubles: ")+save.money+"\n"+L("Еда восстановит энергию. Спортивная одежда открывает новый образ.","Food restores energy. Sportswear changes your look."),
+                (L("ПЕРЕКУС · 20 ₽","SNACK · 20 RUB"),()=>{if(Spend(20)){save.energy=Mathf.Min(100,save.energy+45);save.Store();}Shop();}),
+                (L("ОЛИМПИЙКА · 120 ₽","TRACK JACKET · 120 RUB"),()=>{if(save.outfit>0){Notify(L("Уже куплено","Already owned"));}else if(Spend(120)){save.outfit=1;save.Store();}Shop();}),
+                (L("▶  +50 ₽ · РЕКЛАМА","▶  +50 RUB · AD"),()=>ads.Rewarded(ok=>{if(ok){save.money+=50;save.Store();}else Notify(L("Реклама недоступна","Ad unavailable"));Shop();})),
+                (L("НАЗАД","BACK"),World));
+        }
+        void Home()
+        {
+            bool daily=save.dailyDate!=DateTime.UtcNow.ToString("yyyy-MM-dd");
+            Window(L("ДОМ","HOME"),L("Отдохни и вернись к тренировкам. Ежедневный подарок: ","Rest and get back to training. Daily gift: ")+(daily?"75 ₽":L("получен","claimed")),
+                (L("ОТДОХНУТЬ","REST"),()=>{save.energy=100;save.Store();ads.Interstitial(World);}),
+                (daily?L("ПОДАРОК 75 ₽","GIFT 75 RUB"):L("УЖЕ ПОЛУЧЕНО","ALREADY CLAIMED"),()=>{if(daily){save.dailyDate=DateTime.UtcNow.ToString("yyyy-MM-dd");Result(75,0,0,L("ПОДАРОК","DAILY GIFT"),false);}else Home();}),
+                (L("▶  +50 ЭНЕРГИИ · РЕКЛАМА","▶  +50 ENERGY · AD"),()=>ads.Rewarded(ok=>{if(ok){save.energy=Mathf.Min(100,save.energy+50);save.Store();}else Notify(L("Реклама недоступна","Ad unavailable"));Home();})),
+                (L("НАЗАД","BACK"),World));
+        }
+        void Job()
+        {
+            Window(L("ПОДРАБОТКА","ODD JOB"),L("Помоги соседу разобрать спортивный инвентарь. Заработай немного денег.","Help a neighbor sort out sports equipment. Earn some cash."),
+                (L("ВЫПОЛНИТЬ · 5 ЭНЕРГИИ","HELP · 5 ENERGY"),()=>{if(save.energy<5){Notify(L("Мало энергии","Low energy"));return;}save.energy-=5;Result(35,12,8,L("СПАСИБО ЗА ПОМОЩЬ","THANKS FOR HELPING"),true);}),
+                (L("НАЗАД","BACK"),World));
+        }
+        void Upgrade()
+        {
+            int cost=100+save.gym*150;
+            Window(L("ВОССТАНОВЛЕНИЕ ЗАЛА","GYM RESTORATION"),L("Уровень зала: ","Gym level: ")+save.gym+"/"+gymUpgrades.Length+"\n"+L("Новый инвентарь и ремонт.","New equipment and renovations."),
+                (save.gym<gymUpgrades.Length?L("УЛУЧШИТЬ · ","UPGRADE · ")+cost+" ₽":L("ВСЁ УЛУЧШЕНО","FULLY UPGRADED"),()=>{if(save.gym<gymUpgrades.Length&&Spend(cost)){save.gym++;save.reputation+=25;save.Store();RefreshGym();ads.Interstitial(World);}else Upgrade();}),
+                (L("НАЗАД","BACK"),World));
+        }
+        bool Spend(int n){if(save.money<n){Notify(L("Недостаточно денег","Not enough money"));return false;}save.money-=n;return true;}
+        void RefreshGym(){for(int i=0;i<gymUpgrades.Length;i++)if(gymUpgrades[i])gymUpgrades[i].gameObject.SetActive(i<save.gym);}
+        void Result(int money,int xp,int rep,string heading,bool inter)
+        {
+            save.money+=money;save.xp+=xp;save.reputation+=rep;save.Store(); rewardMoney=money;rewardXP=xp;rewardRep=rep;
+            Window(heading,"+"+money+" ₽    +"+xp+" XP    +"+rep+" "+L("репутации","rep"),
+                (L("▶  УДВОИТЬ ДЕНЬГИ · РЕКЛАМА","▶  DOUBLE CASH · AD"),()=>ads.Rewarded(ok=>{if(ok&&rewardMoney>0){save.money+=rewardMoney;rewardMoney=0;save.Store();World();}else Notify(L("Реклама недоступна","Ad unavailable"));})),
+                (L("ЗАБРАТЬ","COLLECT"),()=>{rewardMoney=0;if(inter)ads.Interstitial(World);else World();}));
+            mode=Mode.Result; audioBus.Play(audioBus.success);
+        }
+        void Notify(string message){toast.text=message;toastUntil=Time.unscaledTime+3;}
+        void RefreshHud()
+        {
+            stats.text=L("УР. ","LV. ")+save.Level+"   •   "+save.money+" ₽\n"+L("СИЛА ","STR ")+save.strength+"   "+L("ВЫНОСЛ. ","STA ")+save.stamina+"   "+L("РЕП. ","REP ")+save.reputation;
+            objective.text=save.story==0?L("Найди тренера Михалыча","Find coach Mikhalych"):save.story==1?L("Сделай подход на турнике","Complete a pull-up set"):save.story==2?L("Выиграй первый спарринг","Win your first sparring match"):L("Тренируйся · побеждай · развивай зал","Train · win · restore the gym");
+            energyFill.anchorMax=new Vector2(Mathf.Clamp01(save.energy/100),1);
+            if(motor.actor.jacket && save.outfit>0)motor.actor.jacket.material.color=new Color(.14f,.29f,.33f);
+        }
+    }
+}

@@ -1,0 +1,53 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+namespace District78
+{
+    [RequireComponent(typeof(CharacterController))]
+    public sealed class DistrictMotor : MonoBehaviour
+    {
+        public Camera view;
+        public DistrictActor actor;
+        public DistrictTouch stick, look;
+        public LayerMask obstruction = ~0;
+        public bool canMove = true, combat, guarding;
+        public Vector3 Velocity { get; private set; }
+        CharacterController controller;
+        float yaw, pitch = 17, vertical;
+        public float speed = 4.1f;
+        void Awake() { controller = GetComponent<CharacterController>(); yaw = transform.eulerAngles.y; }
+        void Update()
+        {
+            if (!canMove) { Velocity = Vector3.zero; actor.Animate(0, guarding); return; }
+            Vector2 input = new Vector2((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0), (Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0));
+            if (stick) input += stick.Value;
+            input = Vector2.ClampMagnitude(input, 1);
+            bool mouseLook = Input.GetMouseButton(1) && !combat && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject());
+            if (mouseLook) { yaw += Input.GetAxisRaw("Mouse X") * 3; pitch -= Input.GetAxisRaw("Mouse Y") * 2; }
+            if (look) { Vector2 v = look.ConsumeLook(); yaw += v.x * .16f; pitch -= v.y * .12f; }
+            pitch = Mathf.Clamp(pitch, 5, 58);
+            Vector3 direction = Quaternion.Euler(0, yaw, 0) * new Vector3(input.x,0,input.y);
+            float run = combat ? 2.7f : speed * (Input.GetKey(KeyCode.LeftShift) ? 1.4f : 1);
+            Velocity = Vector3.Lerp(Velocity, direction * run, 1 - Mathf.Exp(-Time.deltaTime * 12));
+            if (controller.isGrounded && vertical < 0) vertical = -2;
+            vertical -= 19 * Time.deltaTime;
+            controller.Move((Velocity + Vector3.up * vertical) * Time.deltaTime);
+            if (direction.sqrMagnitude > .02f && !combat) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 12);
+            actor.Animate(Velocity.magnitude, guarding);
+        }
+        void LateUpdate()
+        {
+            if (!view) return;
+            Vector3 target = transform.position + Vector3.up * 1.45f;
+            Quaternion angle = Quaternion.Euler(pitch, yaw, 0);
+            Vector3 desired = target - angle * Vector3.forward * 5.2f;
+            Vector3 offset = desired - target;
+            if (Physics.SphereCast(target, .19f, offset.normalized, out RaycastHit hit, offset.magnitude, obstruction, QueryTriggerInteraction.Ignore))
+                desired = target + offset.normalized * Mathf.Max(.35f, hit.distance - .18f);
+            view.transform.position = Vector3.Lerp(view.transform.position, desired, 1 - Mathf.Exp(-Time.unscaledDeltaTime * 15));
+            view.transform.rotation = Quaternion.LookRotation(target - view.transform.position);
+        }
+        public void StepBack(float distance) { if (controller.enabled) controller.Move(-transform.forward * distance); }
+        public void Teleport(Vector3 p) { controller.enabled = false; transform.position = p; controller.enabled = true; vertical = 0; Velocity = Vector3.zero; }
+    }
+}

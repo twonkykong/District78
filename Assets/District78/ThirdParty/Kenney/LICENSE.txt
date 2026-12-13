@@ -1,0 +1,3 @@
+Kenney City Kit (Suburban) — Kenney (https://kenney.nl/assets/city-kit-suburban), CC0 1.0 Universal https://creativecommons.org/publicdomain/zero/1.0/
+Files obtained from https://github.com/petroulacl/fps-buildings-env-kit/tree/HEAD/buildings/kenney-city-kit-suburban
+Only the Kenney models and their palette texture were copied. No affiliation or endorsement implied.

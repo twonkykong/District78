@@ -1,0 +1,33 @@
+using System;
+using UnityEngine;
+
+namespace District78
+{
+    [Serializable]
+    public sealed class DistrictSave
+    {
+        public int version = 1, money = 50, strength = 10, stamina = 10, reputation, xp, wins, training, gym, story, outfit;
+        public float energy = 100, music = .45f, effects = .8f;
+        public string language = "";
+        public bool claimedDaily;
+        public string dailyDate = "";
+        public long lastSeen;
+        public int Level => 1 + xp / 100;
+        public static DistrictSave Load()
+        {
+            try
+            {
+                var value = JsonUtility.FromJson<DistrictSave>(PlayerPrefs.GetString("district78.v1", "{}"));
+                if (value != null && value.version == 1 && value.strength >= 10) return value;
+            }
+            catch (Exception e) { Debug.LogWarning(e.Message); }
+            return new DistrictSave();
+        }
+        public void Store()
+        {
+            lastSeen = DateTime.UtcNow.Ticks;
+            PlayerPrefs.SetString("district78.v1", JsonUtility.ToJson(this));
+            PlayerPrefs.Save();
+        }
+    }
+}
