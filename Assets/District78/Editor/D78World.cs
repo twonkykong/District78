@@ -24,22 +24,29 @@ namespace District78.Editor
             for(int i=0;i<15;i++)
             {
                 float x=(i%2==0?-1:1)*(9+i%3*3);float z=-16+i*3.1f;
-                Imported(i%3==0?"tree-small":"tree-large",root,V(x,0,z),3.7f+i%4*.55f,i%2==0?Green:Grass);
+                Tree(root,V(x,0,z),3.7f+i%4*.55f,i);
             }
             for(int i=0;i<9;i++){var fence=Imported("fence-low",root,V(-8+i*2.3f,0,24),.95f,Metal);fence.transform.rotation=Quaternion.Euler(0,90,0);}
             for(int i=0;i<5;i++){Bench(root,V(-5,0,-12+i*7));Lamp(root,V(4,0,-16+i*9));}
+            DressCourtyard(root);
             // Outdoor training equipment.
             var bar=Node("Pull-up station",root,V(8,0,9)).transform;
             Rod("Upright L",bar,V(-.85f,0,0),V(-.85f,2.4f,0),.13f,Metal);
             Rod("Upright R",bar,V(.85f,0,0),V(.85f,2.4f,0),.13f,Metal);
             Rod("Crossbar",bar,V(-.91f,2.4f,0),V(.91f,2.4f,0),.09f,Red);
             spots.Add(Spot(root,"ТУРНИК","PULL-UP BAR",SpotKind.Pullups,V(8,0,7.6f),1));
-            var gym=Node("Open-air gym",root,V(-12,0,10)).transform;
+            var gym=Node("District sports club",root,V(-12,0,10)).transform;
             Part("Gym floor",gym,V(0,.05f,0),V(10,.1f,9),Path,true);
             Part("Back wall",gym,V(0,1.7f,4.5f),V(10,3.4f,.25f),Brick,true);
             Part("Left wall",gym,V(-5,1.7f,1.8f),V(.25f,3.4f,5.5f),Wall,true);
             Part("Right wall",gym,V(5,1.7f,1.8f),V(.25f,3.4f,5.5f),Wall,true);
-            Sign(gym,"СПОРТКЛУБ",V(0,2.8f,4.32f),Cream,0.22f);
+            Part("Painted lower wall",gym,V(0,.73f,4.32f),V(9.7f,1.38f,.06f),Blue);
+            Part("Club sign board",gym,V(0,2.8f,4.28f),V(4.7f,.63f,.08f),Red);
+            Sign(gym,"СПОРТКЛУБ",V(0,2.8f,4.2f),Cream,0.095f);
+            for(int i=0;i<3;i++){Part("Roof support",gym,V(-3.7f+i*3.7f,3.35f,1.3f),V(.18f,.18f,6.1f),Metal);}
+            Part("Shallow canopy",gym,V(0,3.55f,2.6f),V(10.3f,.15f,3.8f),Roof);
+            for(int i=0;i<4;i++){Part("Locker",gym,V(-4.3f+i*.65f,1.03f,3.95f),V(.59f,1.82f,.66f),Metal);Part("Locker handle",gym,V(-4.12f+i*.65f,1.02f,3.58f),V(.045f,.18f,.06f),Cream);}
+            Part("Notice board",gym,V(3.2f,2.02f,4.15f),V(2.1f,1.12f,.08f),Wood);for(int i=0;i<3;i++)Part("Training notes",gym,V(2.6f+i*.55f,2.02f,4.09f),V(.4f,.68f,.03f),Cream);
             for(int i=0;i<3;i++){Part("Rubber mat",gym,V(-3+i*3,.13f,1),V(2.2f,.04f,2.5f),Roof);}
             Bench(gym,V(-2,0,1.5f));Rod("Barbell shaft",gym,V(-3.2f,1.15f,1.5f),V(-.8f,1.15f,1.5f),.085f,Metal);
             foreach(float x in new[]{-3.05f,-.95f}){var weight=Form("Iron plate",gym,V(x,1.15f,1.5f),V(.45f,.14f,.45f),Roof,"tube");weight.transform.localRotation=Quaternion.Euler(0,0,90);}
@@ -74,8 +81,42 @@ namespace District78.Editor
             upgradeList.Add(Part("New floor mat",gym,V(0,.15f,-1),V(3,.05f,2.3f),Blue).GetComponent<Renderer>());
             upgrades=upgradeList.ToArray();
             for(int i=-1;i<=1;i+=2){var w=Node("World boundary",root,V(i*39,2,0));w.AddComponent<BoxCollider>().size=V(1,5,80);w=Node("World boundary",root,V(0,2,i*39));w.AddComponent<BoxCollider>().size=V(80,5,1);}
-            spawn=Node("Spawn",root,V(0,.15f,-5)).transform;
+            spawn=Node("Spawn",root,V(0,.15f,-2.5f)).transform;
             return spots.ToArray();
+        }
+        static void Tree(Transform root,Vector3 p,float h,int seed)
+        {
+            var t=Node("Autumn birch",root,p).transform;
+            Rod("Trunk",t,Vector3.zero,V(.12f,h*.8f,0),.19f,Cream);
+            for(int i=0;i<5;i++)Part("Bark marking",t,V(.03f,h*.12f+i*h*.11f,-.085f),V(.16f,.045f,.025f),Roof);
+            var rng=new System.Random(78+seed);
+            for(int j=0;j<7;j++)
+            {
+                float a=j*2.39f;float r=j==0?0:.8f+(float)rng.NextDouble()*.25f;
+                Vector3 end=V(Mathf.Sin(a)*r,h*(.58f+(float)rng.NextDouble()*.28f),Mathf.Cos(a)*r);
+                Rod("Branch",t,V(0,h*.36f,0),end,.085f,Wood);
+                Form("Foliage cluster",t,end+V(0,.35f,0),V(1.7f,1.45f,1.6f),j%3==0?Gold:j%3==1?Green:Grass);
+            }
+        }
+        static void DressCourtyard(Transform root)
+        {
+            for(int i=0;i<7;i++)
+            {
+                float z=-17+i*5.2f;Part("Curb",root,V(-3.1f,.075f,z),V(.18f,.17f,4.8f),Frame);Part("Curb",root,V(3.1f,.075f,z),V(.18f,.17f,4.8f),Frame);
+                var bed=Node("Flowerbed",root,V(-7.3f,0,z)).transform;Form("Soil",bed,V(0,.05f,0),V(1.8f,.14f,1.2f),Wood);for(int j=0;j<5;j++)Form("Autumn shrub",bed,V(-.6f+j*.3f,.25f,Mathf.Sin(j*2)*.22f),V(.5f,.5f,.5f),j%2==0?Gold:Green);
+            }
+            for(int i=0;i<3;i++){Imported("planter",root,V(5.2f,0,-2+i*4),.65f);}
+            for(int i=0;i<4;i++)
+            {
+                var g=Node("Garage "+i,root,V(-7+i*3.2f,0,-30)).transform;
+                Part("Brick garage",g,V(0,1.2f,0),V(3,2.4f,4.5f),Brick,true);Part("Roof",g,V(0,2.45f,0),V(3.2f,.16f,4.7f),Roof);
+                Part("Garage door",g,V(0,1.07f,2.28f),V(2.45f,2.1f,.09f),i%2==0?Blue:Green);
+                for(int s=-1;s<=1;s+=2)Part("Door handle",g,V(s*.14f,1.1f,2.35f),V(.07f,.22f,.07f),Metal);
+            }
+            var car=Node("Parked vintage sedan",root,V(11,0,-21)).transform;car.localRotation=Quaternion.Euler(0,90,0);
+            Form("Rounded bodywork",car,V(0,.64f,0),V(1.73f,.85f,4.1f),Red);Part("Chassis",car,V(0,.42f,0),V(1.6f,.38f,3.7f),Roof,true);
+            Form("Cabin",car,V(0,1.04f,-.12f),V(1.48f,.9f,2.12f),Cream);Part("Windshield",car,V(0,1.18f,.8f),V(1.23f,.48f,.07f),Glass);Part("Back window",car,V(0,1.15f,-1.02f),V(1.19f,.42f,.07f),Glass);
+            for(int s=-1;s<=1;s+=2){Part("Side glass",car,V(s*.69f,1.14f,-.15f),V(.06f,.46f,1.3f),Glass);for(int j=-1;j<=1;j+=2){var wheel=Form("Tyre",car,V(s*.82f,.35f,j*1.28f),V(.66f,.22f,.66f),Roof,"tube");wheel.transform.localRotation=Quaternion.Euler(0,0,90);var hub=Form("Hubcap",car,V(s*.94f,.35f,j*1.28f),V(.33f,.05f,.33f),Cream,"tube");hub.transform.localRotation=Quaternion.Euler(0,0,90);}Form("Headlight",car,V(s*.56f,.71f,1.94f),V(.25f,.23f,.12f),Cream);}
         }
         static void ColliderFor(GameObject go)
         {
@@ -137,7 +178,7 @@ namespace District78.Editor
             var g=Node(en,root,p);var s=g.AddComponent<DistrictSpot>();s.kind=kind;s.russian=ru;s.english=en;s.requiredStory=story;
             s.standPoint=Node("Stand",g.transform,V(0,.12f,0)).transform;
             Form("Painted marker",g.transform,V(0,.09f,0),V(.7f,.08f,.7f),Gold,"tube");
-            Sign(g.transform,ru,V(0,2.3f,0),Cream,.13f,180);return s;
+            var label=Node("World marker",g.transform,V(0,2.35f,0));var tm=label.AddComponent<TextMesh>();tm.text=ru;tm.font=UiFont;tm.fontSize=64;tm.characterSize=.055f;tm.anchor=TextAnchor.MiddleCenter;tm.color=Color.white;label.GetComponent<MeshRenderer>().sharedMaterial=UiFont.material;label.AddComponent<DistrictBillboard>();return s;
         }
         static void Sign(Transform p,string text,Vector3 pos,Material material,float size,float yaw=180)
         {

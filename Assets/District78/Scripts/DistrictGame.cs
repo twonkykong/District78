@@ -19,7 +19,10 @@ namespace District78
         public Slider playerHp, enemyHp;
         public Button interact, attackButton, guardButton, dodgeButton, menuButton;
         public Text menuLabel, attackLabel, guardLabel, dodgeLabel;
-        public RectTransform energyFill;
+        public RectTransform energyFill, modalCard, menuBrand, objectivePointer;
+        public Image modalBackdrop;
+        public Text brandCaption, objectiveDistance;
+        public RectTransform objectiveArrow;
         public Renderer[] gymUpgrades;
         DistrictSave save;
         DistrictSpot nearest, activeSpot;
@@ -46,8 +49,8 @@ namespace District78
         }
         void Start()
         {
-            started = save.story != 0;
-            if (!started) OpenWelcome();
+            started = false;
+            OpenWelcome();
             if (ads.Ready) SDKReady();
         }
         void SDKReady()
@@ -66,6 +69,8 @@ namespace District78
         void Update()
         {
             if (ads.Busy || !started && mode != Mode.Menu) return;
+            if(!started && mode==Mode.Menu)LayoutMenu(true);
+            if(started && mode==Mode.Menu && Input.GetKeyDown(KeyCode.Escape)){World();return;}
             if (touch == false && Input.touchCount > 0) { touch = true; ApplyControls(); }
             if (Time.unscaledTime > toastUntil && toast) toast.text = "";
             if (mode == Mode.World)
@@ -107,10 +112,17 @@ namespace District78
             prompt.text = nearest ? nearest.Name(en) + L("  •  E","  •  E") : "";
             interact.gameObject.SetActive(nearest != null);
             interactLabel.text = L("ДЕЙСТВИЕ","INTERACT");
+            DistrictSpot goal=nearest;
+            if(!goal && save.story<3){SpotKind kind=save.story==0?SpotKind.Trainer:save.story==1?SpotKind.Pullups:SpotKind.Arena;foreach(var s in spots)if(s&&s.kind==kind){goal=s;break;}}
+            if(objectivePointer)objectivePointer.gameObject.SetActive(goal!=null);
+            if(goal){Vector3 delta=goal.transform.position-motor.transform.position;float distance=delta.magnitude;if(!nearest)prompt.text=goal.Name(en)+"  •  "+Mathf.CeilToInt(distance)+" m";
+                if(objectiveDistance)objectiveDistance.text=goal.Name(en)+"  ·  "+Mathf.CeilToInt(distance)+" m";
+                if(objectiveArrow){Vector3 local=motor.view.transform.InverseTransformDirection(delta);objectiveArrow.localRotation=Quaternion.Euler(0,0,-Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg);}}
         }
         void ApplyControls()
         {
-            mobile.gameObject.SetActive(touch && mode == Mode.World || touch && mode == Mode.Fight);
+            mobile.gameObject.SetActive(touch && (mode == Mode.World || mode == Mode.Fight));
+            if(objectivePointer && mode!=Mode.World)objectivePointer.gameObject.SetActive(false);
             combatControls.gameObject.SetActive(mode == Mode.Fight);
             interact.gameObject.SetActive(mode == Mode.World && nearest != null);
             menuButton.gameObject.SetActive(mode == Mode.World);
@@ -118,7 +130,7 @@ namespace District78
         }
         void World()
         {
-            mode = Mode.World; modal.gameObject.SetActive(false); aimBar.gameObject.SetActive(false); fightStats.gameObject.SetActive(false);
+            mode = Mode.World; motor.preview=false; LayoutMenu(false); hud.gameObject.SetActive(true); modal.gameObject.SetActive(false); aimBar.gameObject.SetActive(false); fightStats.gameObject.SetActive(false);
             playerHp.gameObject.SetActive(false); enemyHp.gameObject.SetActive(false);
             motor.canMove = true; motor.combat = motor.guarding = guardHeld = false;
             rival.gameObject.SetActive(false); ApplyControls(); save.Store(); if (started) ads.Gameplay(true);
@@ -126,7 +138,7 @@ namespace District78
         }
         void Window(string heading, string body, params (string,Action)[] actions)
         {
-            mode = Mode.Menu; motor.canMove = false; ads.Gameplay(false); modal.gameObject.SetActive(true);
+            mode = Mode.Menu; motor.canMove = false; LayoutMenu(!started); ads.Gameplay(false); modal.gameObject.SetActive(true);
             aimBar.gameObject.SetActive(false); title.text = heading; description.text = body; audioBus.Play(audioBus.click);
             for (int i=0;i<options.Length;i++)
             {
@@ -135,13 +147,23 @@ namespace District78
             }
             ApplyControls();
         }
+        void LayoutMenu(bool main)
+        {
+            if(modalBackdrop)modalBackdrop.color=main?new Color(.045f,.075f,.085f,.24f):new Color(.035f,.055f,.065f,.74f);
+            if(modalCard){bool wide=main&&Screen.width>Screen.height*1.35f;modalCard.anchorMin=modalCard.anchorMax=new Vector2(wide ? .30f : .5f,.5f);modalCard.anchoredPosition=Vector2.zero;}
+            if(menuBrand)menuBrand.gameObject.SetActive(main && Screen.width>Screen.height*1.35f);
+            if(brandCaption)brandCaption.text=L("ДВОР • 1978 • СПОРТ","YARD • 1978 • SPORT");
+            motor.preview=main;
+        }
         void OpenWelcome()
         {
-            Window(L("РАЙОН 78","STREET LEGENDS"),L("Осень, 1978. Новый двор, новые знакомые. Найди тренера возле спортплощадки и докажи, что ты готов работать над собой.","Autumn, 1978. A new neighborhood and new faces. Find the coach near the sports yard and prove you're ready to put in the work."),
-                (L("НАЧАТЬ","PLAY"),()=>{started=true;World();}),("RU / EN",()=>{en=!en;save.language=en?"en":"ru";save.Store();OpenWelcome();}));
+            Window(L("РАЙОН 78","STREET LEGENDS"),L("ОСЕНЬ 1978  /  ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ\n\nТренируйся. Найди друзей. Стань чемпионом района.","AUTUMN 1978  /  YOUR STORY STARTS HERE\n\nTrain. Meet friends. Become the neighborhood champion."),
+                (save.story>0?L("ПРОДОЛЖИТЬ","CONTINUE"):L("ИГРАТЬ","PLAY"),()=>{started=true;World();}), (L("НАСТРОЙКИ","SETTINGS"),Settings), (L("СТАТИСТИКА","STATS"),Statistics),("RU / EN",()=>{en=!en;save.language=en?"en":"ru";save.Store();OpenWelcome();}));
+            hud.gameObject.SetActive(false);
         }
         void Menu()
         {
+            if(!started){OpenWelcome();return;}
             Window(L("ПАУЗА","PAUSED"),L("Двор ждёт. Весь прогресс сохранён.","Your progress is saved."),
                 (L("ПРОДОЛЖИТЬ","RESUME"),World), (L("НАСТРОЙКИ","SETTINGS"),Settings), (L("СТАТИСТИКА","STATS"),Statistics),
                 (L("МОБИЛЬНОЕ УПРАВЛЕНИЕ: ","TOUCH CONTROLS: ")+(touch?"ON":"OFF"),()=>{touch=!touch;Menu();}));
@@ -193,6 +215,7 @@ namespace District78
             reps=perfect=0; stage=0; trainingClock=0; target=.5f; phase=0;
             Window(activeSpot.Name(en),L("Поймай зелёную зону!","Hit the green zone!"),(L("ПОВТОРЕНИЕ","REP"),Rep),(L("ЗАКОНЧИТЬ","LEAVE"),World));
             mode=Mode.Training; aimBar.gameObject.SetActive(true); ads.Gameplay(true);
+            if(modalBackdrop)modalBackdrop.color=new Color(.025f,.04f,.05f,.36f);
             greenZone.anchorMin=new Vector2(target-.12f,0);greenZone.anchorMax=new Vector2(target+.12f,1);greenZone.offsetMin=greenZone.offsetMax=Vector2.zero;
             if(activeSpot.standPoint){motor.Teleport(activeSpot.standPoint.position);motor.transform.rotation=activeSpot.standPoint.rotation;}
         }
@@ -287,7 +310,7 @@ namespace District78
             stats.text=L("УР. ","LV. ")+save.Level+"   •   "+save.money+" ₽\n"+L("СИЛА ","STR ")+save.strength+"   "+L("ВЫНОСЛ. ","STA ")+save.stamina+"   "+L("РЕП. ","REP ")+save.reputation;
             objective.text=save.story==0?L("Найди тренера Михалыча","Find coach Mikhalych"):save.story==1?L("Сделай подход на турнике","Complete a pull-up set"):save.story==2?L("Выиграй первый спарринг","Win your first sparring match"):L("Тренируйся · побеждай · развивай зал","Train · win · restore the gym");
             energyFill.anchorMax=new Vector2(Mathf.Clamp01(save.energy/100),1);
-            if(motor.actor.jacket && save.outfit>0)motor.actor.jacket.material.color=new Color(.14f,.29f,.33f);
+            if(motor.actor.jacket && save.outfit>0 && motor.actor.jacket.material.color!=new Color(.14f,.29f,.33f))motor.actor.jacket.material.color=new Color(.14f,.29f,.33f);
         }
     }
 }

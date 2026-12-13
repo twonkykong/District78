@@ -9,7 +9,7 @@ namespace District78.Editor
 {
     internal static class D78Art
     {
-        public const string Root = "Assets/District78/Generated";
+        public const string Root = "Assets/District78/GeneratedV02";
         static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
         public static Material Wall, Brick, Roof, Glass, Frame, Asphalt, Path, Grass, Metal, Wood, Skin, Hair, Pants, Shoes, Red, Blue, Cream, Green, Gold, White;
@@ -20,9 +20,9 @@ namespace District78.Editor
         {
             foreach(string d in new[]{"Materials","Meshes","Sprites","Audio","Prefabs","Scenes"}) Directory.CreateDirectory(Root+"/"+d);
             AssetDatabase.Refresh(); materials.Clear(); meshes.Clear();
-            Wall=M("plaster",0xc9b694,true); Brick=M("brick",0x986252,true); Roof=M("roof",0x545754,true);
-            Glass=M("glass",0x58777a,false); Frame=M("frame",0xe4cfaa,true); Asphalt=M("asphalt",0x666860,true); Path=M("path",0xb5ab94,true);
-            Grass=M("grass",0x899360,true); Metal=M("metal",0x3e5555,false); Wood=M("wood",0x916345,true); Skin=M("skin",0xc58c67,false);
+            Wall=M("plaster",0xc2aa85,true); Brick=M("brick",0x945b45,true); Roof=M("roof",0x424945,true);
+            Glass=M("glass",0x395b69,false); Frame=M("frame",0xe4cfaa,true); Asphalt=M("asphalt",0x666860,true); Path=M("path",0xb5ab94,true);
+            Grass=M("grass",0x697b4a,true); Metal=M("metal",0x3e5555,false); Wood=M("wood",0x916345,true); Skin=M("skin",0xc58c67,false);
             Hair=M("hair",0x45332a,false); Pants=M("pants",0x303d48,false); Shoes=M("shoes",0xd3cbb6,false);
             Red=M("red",0x9b443a,false); Blue=M("blue",0x385d67,false); Cream=M("cream",0xe9d9b8,false); Green=M("green",0x6a8457,false);
             Gold=M("gold",0xd2a14e,false); White=M("white",0xf2e5ce,false);
@@ -37,22 +37,24 @@ namespace District78.Editor
         {
             string path=Root+"/Materials/"+name+".mat";var existing=AssetDatabase.LoadAssetAtPath<Material>(path);
             if(existing){materials[name]=existing;return existing;}
-            var shader=Shader.Find("Mobile/Diffuse");if(!shader)shader=Shader.Find("Standard");
-            var mat=new Material(shader){name=name,color=C(rgb)};
+            var shader=Shader.Find("District78/Courtyard");if(!shader)throw new InvalidOperationException("District78/Courtyard shader is missing or failed to import.");
+            var mat=new Material(shader){name=name};mat.SetColor("_Color",C(rgb));
             if(texture)
             {
                 string tp=Root+"/Materials/"+name+".png";var tex=new Texture2D(128,128,TextureFormat.RGB24,false);
                 var rng=new System.Random(rgb);
                 for(int y=0;y<128;y++)for(int x=0;x<128;x++)
                 {
-                    float n=.91f+(float)rng.NextDouble()*.16f;float band=Mathf.PerlinNoise(x*.065f,y*.065f);
+                    float n=.84f+(float)rng.NextDouble()*.12f;float band=Mathf.PerlinNoise(x*.065f,y*.065f);
                     if(name=="brick" && (y%16<2 || (x+(y/16%2)*16)%32<2))n*=.72f;
-                    if(name=="wood")n*=.85f+.2f*Mathf.PerlinNoise(x*.16f,y*.015f);
-                    n*=.9f+band*.16f;tex.SetPixel(x,y,new Color(n,n,n));
+                    if(name=="wood")n*=.80f+.18f*Mathf.PerlinNoise(x*.16f,y*.015f);
+                    if(name=="grass")n*=.80f+.20f*Mathf.PerlinNoise(x*.09f,y*.08f);
+                    if(name=="path" && (x%32==0||y%32==0))n*=.68f;
+                    n*=.88f+band*.14f;n=Mathf.Clamp01(n);tex.SetPixel(x,y,new Color(n,n,n));
                 }
                 tex.Apply();File.WriteAllBytes(tp,tex.EncodeToPNG());Object.DestroyImmediate(tex);
                 AssetDatabase.ImportAsset(tp,ImportAssetOptions.ForceSynchronousImport);
-                mat.mainTexture=AssetDatabase.LoadAssetAtPath<Texture2D>(tp);mat.mainTextureScale=Vector2.one*2;
+                mat.mainTexture=AssetDatabase.LoadAssetAtPath<Texture2D>(tp);mat.mainTextureScale=Vector2.one*(name=="grass"?36:name=="asphalt"?24:name=="path"?12:3);
             }
             AssetDatabase.CreateAsset(mat,path);materials[name]=mat;return mat;
         }
@@ -127,7 +129,7 @@ namespace District78.Editor
         static Mesh BoxMesh()
         {
             if(meshes.TryGetValue("beveled",out var old))return old;
-            // Each face is an independent UV island; bevel strips catch the afternoon light.
+            // Each face is an independent UV island.
             var v=new List<Vector3>();var uv=new List<Vector2>();var tri=new List<int>();
             Vector3[] normals={Vector3.forward,Vector3.back,Vector3.right,Vector3.left,Vector3.up,Vector3.down};
             foreach(Vector3 n in normals)
@@ -178,31 +180,36 @@ namespace District78.Editor
         public static DistrictActor Person(string name,Material jacket)
         {
             var root=Node(name,null,Vector3.zero);var actor=root.AddComponent<DistrictActor>();actor.visual=Node("Rig",root.transform,Vector3.zero).transform;
-            Transform rig=actor.visual;actor.torso=Node("Upper body",rig,new Vector3(0,1.22f,0)).transform;
-            actor.jacket=Form("Tailored tracksuit",actor.torso,Vector3.zero,new Vector3(.69f,.67f,.38f),jacket,"torso").GetComponent<Renderer>();
-            Part("Zipper",actor.torso,new Vector3(0,.01f,.18f),new Vector3(.022f,.47f,.014f),Cream);
+            Transform rig=actor.visual;actor.torso=Node("Upper body",rig,new Vector3(0,1.23f,0)).transform;
+            actor.jacket=Form("Tailored tracksuit",actor.torso,Vector3.zero,new Vector3(.65f,.73f,.39f),jacket,"torso").GetComponent<Renderer>();
+            Part("Zipper",actor.torso,new Vector3(0,.01f,.19f),new Vector3(.018f,.49f,.014f),Cream);
+            Form("Ribbed waist",actor.torso,new Vector3(0,-.28f,0),new Vector3(.48f,.12f,.34f),jacket,"tube");
+            Form("Standing collar",actor.torso,new Vector3(0,.34f,0),new Vector3(.25f,.14f,.25f),jacket,"tube");
+            for(int s=-1;s<=1;s+=2){var pocket=Part("Pocket welt",actor.torso,new Vector3(s*.16f,-.17f,.18f),new Vector3(.13f,.018f,.016f),Roof);pocket.transform.localRotation=Quaternion.Euler(0,0,s*24);}
+            Part("Back number panel",actor.torso,new Vector3(0,.07f,-.19f),new Vector3(.24f,.14f,.012f),jacket);
             Form("Hips",rig,new Vector3(0,.91f,0),new Vector3(.53f,.3f,.33f),Pants,"torso");
             Form("Neck",rig,new Vector3(0,1.59f,0),new Vector3(.19f,.17f,.19f),Skin,"tube");
             Transform head=Node("Head",rig,new Vector3(0,1.78f,0)).transform;
-            Form("Face",head,Vector3.zero,new Vector3(.4f,.45f,.37f),Skin,"head");
-            Form("Hair",head,new Vector3(0,.13f,-.035f),new Vector3(.42f,.24f,.39f),Hair,"head");
+            Form("Face",head,Vector3.zero,new Vector3(.33f,.39f,.33f),Skin,"head");
+            Form("Hair",head,new Vector3(0,.13f,-.035f),new Vector3(.35f,.2f,.35f),Hair,"head");
             for(int i=-1;i<=1;i+=2)
             {
-                Form("Ear",head,new Vector3(i*.194f,-.02f,0),new Vector3(.085f,.13f,.08f),Skin);
-                Part("Eye",head,new Vector3(i*.075f,.025f,.174f),new Vector3(.043f,.022f,.019f),Hair);
-                Part("Brow",head,new Vector3(i*.075f,.065f,.174f),new Vector3(.06f,.018f,.019f),Hair);
+                Form("Ear",head,new Vector3(i*.16f,-.02f,0),new Vector3(.085f,.13f,.08f),Skin);
+                Part("Eye",head,new Vector3(i*.065f,.025f,.15f),new Vector3(.043f,.022f,.019f),Hair);
+                Part("Brow",head,new Vector3(i*.065f,.065f,.15f),new Vector3(.06f,.018f,.019f),Hair);
                 Transform arm=Node(i<0?"Arm L":"Arm R",rig,new Vector3(i*.32f,1.46f,0)).transform;
-                Form("Sleeve",arm,new Vector3(i*.035f,-.23f,0),new Vector3(.23f,.53f,.24f),jacket,"limb");
+                Form("Sleeve",arm,new Vector3(i*.035f,-.23f,0),new Vector3(.21f,.54f,.23f),jacket,"limb");
                 Part("Sleeve stripe",arm,new Vector3(i*.09f,-.23f,.09f),new Vector3(.029f,.37f,.02f),Cream);
-                Form("Hand",arm,new Vector3(i*.035f,-.53f,0),new Vector3(.16f,.19f,.17f),Skin,"head");
+                Form("Ribbed cuff",arm,new Vector3(i*.035f,-.45f,0),new Vector3(.15f,.085f,.17f),jacket,"tube");
+                Form("Hand",arm,new Vector3(i*.035f,-.54f,0),new Vector3(.135f,.16f,.145f),Skin,"head");
                 Transform leg=Node(i<0?"Leg L":"Leg R",rig,new Vector3(i*.145f,.86f,0)).transform;
                 Form("Track pants",leg,new Vector3(0,-.35f,0),new Vector3(.255f,.72f,.28f),Pants,"limb");
                 Form("Sneaker",leg,new Vector3(0,-.72f,.065f),new Vector3(.24f,.19f,.39f),Shoes);
                 Part("Sole",leg,new Vector3(0,-.79f,.065f),new Vector3(.21f,.035f,.34f),Roof);
                 if(i<0){actor.leftArm=arm;actor.leftLeg=leg;}else{actor.rightArm=arm;actor.rightLeg=leg;}
             }
-            Form("Nose",head,new Vector3(0,-.025f,.177f),new Vector3(.07f,.09f,.09f),Skin);
-            Part("Mouth",head,new Vector3(0,-.095f,.166f),new Vector3(.08f,.013f,.02f),Hair);
+            Form("Nose",head,new Vector3(0,-.025f,.152f),new Vector3(.07f,.09f,.09f),Skin);
+            Part("Mouth",head,new Vector3(0,-.085f,.148f),new Vector3(.08f,.013f,.02f),Hair);
             return actor;
         }
         public static GameObject Imported(string file,Transform parent,Vector3 pos,float height,Material overrideMaterial=null)
@@ -211,11 +218,28 @@ namespace District78.Editor
             if(!prefab)throw new InvalidOperationException("Missing Kenney model "+file);
             var wrapper=Node(file,parent,pos);var model=(GameObject)PrefabUtility.InstantiatePrefab(prefab,wrapper.transform);
             model.transform.localPosition=Vector3.zero;
-            var renderers=model.GetComponentsInChildren<Renderer>();Bounds bounds=renderers[0].bounds;foreach(var r in renderers)bounds.Encapsulate(r.bounds);
+            var renderers=model.GetComponentsInChildren<Renderer>();if(renderers.Length==0)throw new InvalidOperationException("No renderer: "+file);Bounds bounds=renderers[0].bounds;foreach(var r in renderers)bounds.Encapsulate(r.bounds);
             float scale=height/Mathf.Max(.01f,bounds.size.y);model.transform.localScale*=scale;
             bounds=renderers[0].bounds;foreach(var r in renderers)bounds.Encapsulate(r.bounds);
             model.transform.position+=wrapper.transform.position-new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
-            if(overrideMaterial)foreach(var r in renderers)r.sharedMaterial=overrideMaterial;
+            foreach(var r in renderers)
+            {
+                var original=r.sharedMaterials;
+                for(int i=0;i<original.Length;i++)
+                {
+                    if(overrideMaterial){original[i]=overrideMaterial;continue;}
+                    var palette=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/District78/ThirdParty/Kenney/Textures/colormap.png");
+                    string key="kenney_palette";
+                    if(!materials.TryGetValue(key,out var remap))
+                    {
+                        string path=Root+"/Materials/"+key+".mat";remap=AssetDatabase.LoadAssetAtPath<Material>(path);
+                        if(!remap){remap=new Material(Shader.Find("District78/Courtyard"));remap.color=Color.white;remap.mainTexture=palette;AssetDatabase.CreateAsset(remap,path);}
+                        materials[key]=remap;
+                    }
+                    original[i]=remap;
+                }
+                r.sharedMaterials=original;
+            }
             return wrapper;
         }
     }

@@ -10,10 +10,10 @@ namespace District78
         public DistrictActor actor;
         public DistrictTouch stick, look;
         public LayerMask obstruction = ~0;
-        public bool canMove = true, combat, guarding;
+        public bool canMove = true, combat, guarding, preview;
         public Vector3 Velocity { get; private set; }
         CharacterController controller;
-        float yaw, pitch = 17, vertical;
+        float yaw, pitch = 12, vertical;
         public float speed = 4.1f;
         void Awake() { controller = GetComponent<CharacterController>(); yaw = transform.eulerAngles.y; }
         void Update()
@@ -38,14 +38,22 @@ namespace District78
         void LateUpdate()
         {
             if (!view) return;
+            if(preview)
+            {
+                float angleTime=Time.unscaledTime*.12f;Vector3 focus=new Vector3(3.2f,1.3f,4.0f);
+                Vector3 shot=new Vector3(5.5f+Mathf.Sin(angleTime)*1.6f,3.8f,-8.7f+Mathf.Cos(angleTime)*.7f);
+                view.transform.position=Vector3.Lerp(view.transform.position,shot,1-Mathf.Exp(-Time.unscaledDeltaTime*4));
+                view.transform.rotation=Quaternion.Slerp(view.transform.rotation,Quaternion.LookRotation(focus-view.transform.position),1-Mathf.Exp(-Time.unscaledDeltaTime*5));return;
+            }
             Vector3 target = transform.position + Vector3.up * 1.45f;
             Quaternion angle = Quaternion.Euler(pitch, yaw, 0);
-            Vector3 desired = target - angle * Vector3.forward * 5.2f;
+            Vector3 desired = target - angle * Vector3.forward * 4.1f + angle * Vector3.right * .55f;
             Vector3 offset = desired - target;
             if (Physics.SphereCast(target, .19f, offset.normalized, out RaycastHit hit, offset.magnitude, obstruction, QueryTriggerInteraction.Ignore))
                 desired = target + offset.normalized * Mathf.Max(.35f, hit.distance - .18f);
             view.transform.position = Vector3.Lerp(view.transform.position, desired, 1 - Mathf.Exp(-Time.unscaledDeltaTime * 15));
-            view.transform.rotation = Quaternion.LookRotation(target - view.transform.position);
+            Vector3 focusDirection=target-view.transform.position;
+            if(focusDirection.sqrMagnitude>.0001f)view.transform.rotation=Quaternion.LookRotation(focusDirection);
         }
         public void StepBack(float distance) { if (controller.enabled) controller.Move(-transform.forward * distance); }
         public void Teleport(Vector3 p) { controller.enabled = false; transform.position = p; controller.enabled = true; vertical = 0; Velocity = Vector3.zero; }
