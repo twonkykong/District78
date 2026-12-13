@@ -14,6 +14,7 @@ namespace District78.Editor
         [MenuItem("Tools/District 78/Setup Full Project",false,10)]
         public static void Setup()
         {
+            if(EditorApplication.isPlayingOrWillChangePlaymode){Debug.LogWarning("[District78] Exit Play Mode before setup.");return;}
             if(File.Exists(ScenePath))
             {
                 if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
@@ -21,6 +22,7 @@ namespace District78.Editor
                     {
                     EditorSceneManager.OpenScene(ScenePath);
                     EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
+                    DistrictLegacyCleanup.Archive();
                 }
                 return;
             }
@@ -58,9 +60,10 @@ namespace District78.Editor
                 EditorUtility.DisplayProgressBar("District 78","Creating responsive interface and mobile controls",.78f);
                 D78UI.Build(game);
                 EditorSceneManager.MarkSceneDirty(scene);
-                EditorSceneManager.SaveScene(scene,ScenePath);
+                if(!EditorSceneManager.SaveScene(scene,ScenePath))throw new IOException("Failed to save "+ScenePath);
                 EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
                 AssetDatabase.SaveAssets();AssetDatabase.Refresh();
+                DistrictLegacyCleanup.Archive();
                 Selection.activeGameObject=actor.gameObject;
                 Debug.Log("[District78 v0.2] Scene created: "+ScenePath+". Press Play.");
             }
@@ -72,21 +75,19 @@ namespace District78.Editor
         }
         static void ConfigureProject()
         {
-            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.1.0";
+            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.2.0";
             UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline=null;QualitySettings.renderPipeline=null;PlayerSettings.colorSpace=ColorSpace.Gamma;PlayerSettings.defaultScreenWidth=1920;PlayerSettings.defaultScreenHeight=1080;
             PlayerSettings.runInBackground=false;PlayerSettings.SetGraphicsAPIs(BuildTarget.WebGL,new[]{UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3});
             PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;PlayerSettings.WebGL.decompressionFallback=true;
             PlayerSettings.WebGL.template="PROJECT:District78";
             QualitySettings.vSyncCount=0;QualitySettings.antiAliasing=2;QualitySettings.shadows=ShadowQuality.All;QualitySettings.shadowDistance=32;QualitySettings.shadowCascades=0;QualitySettings.pixelLightCount=1;
         }
-        [MenuItem("Tools/District 78/Open Updated Yard v0.2",false,11)]
-        public static void OpenUpdatedYard()=>Setup();
         [MenuItem("Tools/District 78/Validate Project",false,20)]
         public static void Validate()
         {
             if(!File.Exists(ScenePath)){Debug.LogError("Run Setup Full Project first.");return;}
             var game=UnityEngine.Object.FindObjectOfType<DistrictGame>(true);
-            if(!game){Debug.LogError("Open generated Yard scene.");return;}
+            if(!game || SceneManager.GetActiveScene().path!=ScenePath){Debug.LogError("Open Assets/Scenes/Yard.unity.");return;}
             int missing=0;foreach(var g in SceneManager.GetActiveScene().GetRootGameObjects())foreach(var t in g.GetComponentsInChildren<Transform>(true))missing+=GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject);
             if(!game.motor||!game.ads||!game.audioBus||game.spots==null||game.spots.Length<8||!game.modal||!game.mobile||!game.modalCard||missing>0)Debug.LogError("[District78] Missing references/scripts: "+missing);
             else Debug.Log("[District78] Required scene references present; "+game.spots.Length+" activity points. Play test still required.");

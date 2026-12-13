@@ -136,3 +136,6 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Local safety archive of obsolete generated scenes/assets (not imported by Unity)
+/.district78-backup/

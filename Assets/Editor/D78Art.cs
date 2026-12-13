@@ -9,7 +9,7 @@ namespace District78.Editor
 {
     internal static class D78Art
     {
-        public const string Root = "Assets/District78/GeneratedV02";
+        public const string Root = "Assets";
         static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
         public static Material Wall, Brick, Roof, Glass, Frame, Asphalt, Path, Grass, Metal, Wood, Skin, Hair, Pants, Shoes, Red, Blue, Cream, Green, Gold, White;
@@ -18,7 +18,7 @@ namespace District78.Editor
         public static AudioClip Music, Ambience, Step, Hit, Success, Click;
         public static void Generate()
         {
-            foreach(string d in new[]{"Materials","Meshes","Sprites","Audio","Prefabs","Scenes"}) Directory.CreateDirectory(Root+"/"+d);
+            foreach(string d in new[]{"Materials","Textures","Meshes","Sprites","Audio","Prefabs","Scenes"}) Directory.CreateDirectory(Root+"/"+d);
             AssetDatabase.Refresh(); materials.Clear(); meshes.Clear();
             Wall=M("plaster",0xc2aa85,true); Brick=M("brick",0x945b45,true); Roof=M("roof",0x424945,true);
             Glass=M("glass",0x395b69,false); Frame=M("frame",0xe4cfaa,true); Asphalt=M("asphalt",0x666860,true); Path=M("path",0xb5ab94,true);
@@ -27,7 +27,7 @@ namespace District78.Editor
             Red=M("red",0x9b443a,false); Blue=M("blue",0x385d67,false); Cream=M("cream",0xe9d9b8,false); Green=M("green",0x6a8457,false);
             Gold=M("gold",0xd2a14e,false); White=M("white",0xf2e5ce,false);
             Panel=SpriteAsset("paper",256,128,0); ButtonSprite=SpriteAsset("button",256,96,1); Circle=SpriteAsset("circle",128,128,2); Stick=SpriteAsset("knob",128,128,3); Mark=SpriteAsset("marker",64,64,4); Icon=SpriteAsset("badge",128,128,5);
-            UiFont=AssetDatabase.LoadAssetAtPath<Font>("Assets/District78/ThirdParty/Fonts/GolosText.ttf");
+            UiFont=AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/GolosText.ttf");
             if(!UiFont)UiFont=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Music=Wave("evening_loop",16f,0);Ambience=Wave("courtyard_air",8f,1);Step=Wave("step",.17f,2);
             Hit=Wave("impact",.22f,3);Success=Wave("success",.65f,4);Click=Wave("click",.095f,5);
@@ -41,7 +41,7 @@ namespace District78.Editor
             var mat=new Material(shader){name=name};mat.SetColor("_Color",C(rgb));
             if(texture)
             {
-                string tp=Root+"/Materials/"+name+".png";var tex=new Texture2D(128,128,TextureFormat.RGB24,false);
+                string tp=Root+"/Textures/"+name+".png";var tex=new Texture2D(128,128,TextureFormat.RGB24,false);
                 var rng=new System.Random(rgb);
                 for(int y=0;y<128;y++)for(int x=0;x<128;x++)
                 {
@@ -214,7 +214,7 @@ namespace District78.Editor
         }
         public static GameObject Imported(string file,Transform parent,Vector3 pos,float height,Material overrideMaterial=null)
         {
-            var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/District78/ThirdParty/Kenney/"+file+".fbx");
+            var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Kenney/"+file+".fbx");
             if(!prefab)throw new InvalidOperationException("Missing Kenney model "+file);
             var wrapper=Node(file,parent,pos);var model=(GameObject)PrefabUtility.InstantiatePrefab(prefab,wrapper.transform);
             model.transform.localPosition=Vector3.zero;
@@ -228,7 +228,7 @@ namespace District78.Editor
                 for(int i=0;i<original.Length;i++)
                 {
                     if(overrideMaterial){original[i]=overrideMaterial;continue;}
-                    var palette=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/District78/ThirdParty/Kenney/Textures/colormap.png");
+                    var palette=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Models/Kenney/Textures/colormap.png");
                     string key="kenney_palette";
                     if(!materials.TryGetValue(key,out var remap))
                     {

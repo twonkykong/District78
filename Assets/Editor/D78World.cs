@@ -161,7 +161,7 @@ namespace District78.Editor
                 if(!groups.TryGetValue(mr.sharedMaterial,out var list)){list=new List<CombineInstance>();groups[mr.sharedMaterial]=list;}
                 list.Add(new CombineInstance{mesh=mf.sharedMesh,transform=b.worldToLocalMatrix*mf.transform.localToWorldMatrix});mr.enabled=false;
             }
-            foreach(var pair in groups){var mesh=new Mesh(){name="Facade "+pair.Key.name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.CombineMeshes(pair.Value.ToArray(),true,true);string path=AssetDatabase.GenerateUniqueAssetPath(Root+"/Meshes/Facade_"+pair.Key.name+".asset");AssetDatabase.CreateAsset(mesh,path);var g=Node("Batched "+pair.Key.name,b,Vector3.zero);g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=pair.Key;}
+            foreach(var pair in groups){var mesh=new Mesh(){name="Facade "+pair.Key.name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.CombineMeshes(pair.Value.ToArray(),true,true);string path=Root+"/Meshes/Facade_"+Mathf.RoundToInt(pos.x)+"_"+Mathf.RoundToInt(pos.z)+"_"+pair.Key.name+".asset";var previous=AssetDatabase.LoadAssetAtPath<Mesh>(path);if(previous){EditorUtility.CopySerialized(mesh,previous);UnityEngine.Object.DestroyImmediate(mesh);mesh=previous;EditorUtility.SetDirty(mesh);}else AssetDatabase.CreateAsset(mesh,path);var g=Node("Batched "+pair.Key.name,b,Vector3.zero);g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=pair.Key;}
         }
         static void Bench(Transform root,Vector3 p)
         {
