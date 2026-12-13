@@ -17,7 +17,7 @@ Shader "District78/Sky"
             {
                 float3 d=normalize(i.ray);
                 float t=saturate(d.y*1.4);
-                float3 sky=lerp(float3(.82,.78,.65),float3(.34,.59,.78),t);
+                float3 sky=lerp(float3(.83,.88,.86),float3(.33,.63,.88),t);
                 float sun=saturate(dot(d,normalize(float3(-.5,.37,.5))));
                 sky+=float3(.20,.12,.045)*pow(sun,12);
                 sky=lerp(sky,float3(1,.91,.68),pow(sun,180));

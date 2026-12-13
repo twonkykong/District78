@@ -11,11 +11,11 @@ namespace District78.Editor
     public static class DistrictProjectBuilder
     {
         public const string ScenePath=Root+"/Scenes/Yard.unity";
-        public const int Revision=6;
+        public const int Revision=7;
         public static bool CurrentSceneExists()=>File.Exists(ScenePath)&&System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(ScenePath),@"(?m)^\s*sceneRevision:\s*"+Revision+@"\s*$");
         [MenuItem("Tools/District 78/Setup Full Project",false,10)]
         public static void Setup()=>BuildYard(false);
-        [MenuItem("Tools/District 78/INSTALL UPDATE v0.6",false,0)]
+        [MenuItem("Tools/District 78/INSTALL UPDATE v0.7",false,0)]
         public static void InstallUpdate()=>BuildYard(false);
         public static void OpenOrInstall()=>BuildYard(false);
         [MenuItem("Tools/District 78/Rebuild Yard (Backup)",false,11)]
@@ -50,8 +50,10 @@ namespace District78.Editor
                 EditorUtility.DisplayProgressBar("District 78","Building courtyard, sports yard and models",.4f);
                 step="construct courtyard";
                 var spots=D78World.Build(world.transform,out var spawn,out var arenaPlayer,out var arenaRival,out var upgrades);
+                D78YardPolish.Build(world.transform);
                 step="import player and rival";
                 var actor=Person("Player",Red);actor.transform.position=spawn.position;
+                actor.broom=D78YardPolish.Broom(actor.transform);
                 PrefabUtility.SaveAsPrefabAssetAndConnect(actor.gameObject,Root+"/Prefabs/Player.prefab",InteractionMode.AutomatedAction);
                 var controller=actor.gameObject.AddComponent<CharacterController>();controller.height=2;controller.radius=.3f;controller.center=new Vector3(0,1,0);controller.stepOffset=.32f;controller.slopeLimit=50;
                 foreach(var t in actor.GetComponentsInChildren<Transform>())t.gameObject.layer=2;
@@ -63,8 +65,8 @@ namespace District78.Editor
                 var cam=cameraGo.AddComponent<Camera>();cam.clearFlags=CameraClearFlags.Skybox;cam.backgroundColor=C(0x94b9d1);cam.fieldOfView=61;cam.nearClipPlane=.1f;cam.farClipPlane=180;cam.allowHDR=false;cam.allowMSAA=true;
                 cameraGo.AddComponent<AudioListener>();motor.view=cam;
                 var sun=Node("Late afternoon sun",null,Vector3.zero);sun.transform.rotation=Quaternion.Euler(43,-39,0);
-                var light=sun.AddComponent<Light>();light.type=LightType.Directional;light.color=C(0xffdfb3);light.intensity=.8f;light.shadows=LightShadows.Soft;light.shadowStrength=.72f;
-                RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;RenderSettings.ambientSkyColor=C(0xb3c6c6);RenderSettings.ambientEquatorColor=C(0x8d9387);RenderSettings.ambientGroundColor=C(0x6d6453);RenderSettings.ambientIntensity=.55f;RenderSettings.reflectionIntensity=0;
+                var light=sun.AddComponent<Light>();light.type=LightType.Directional;light.color=C(0xffe6c6);light.intensity=1.05f;light.shadows=LightShadows.Soft;light.shadowStrength=.58f;
+                RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;RenderSettings.ambientSkyColor=C(0xd0e0e6);RenderSettings.ambientEquatorColor=C(0xa6b8a2);RenderSettings.ambientGroundColor=C(0x8a795e);RenderSettings.ambientIntensity=.8f;RenderSettings.reflectionIntensity=0;
                 var skyShader=Shader.Find("District78/Sky");
                 if(skyShader&&skyShader.isSupported&&!ShaderUtil.ShaderHasError(skyShader))
                 {
@@ -73,7 +75,7 @@ namespace District78.Editor
                     sky.shader=skyShader;EditorUtility.SetDirty(sky);RenderSettings.skybox=sky;
                 }
                 else cam.clearFlags=CameraClearFlags.SolidColor;
-                RenderSettings.fog=true;RenderSettings.fogColor=C(0xb9c7bc);RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=55;RenderSettings.fogEndDistance=155;
+                RenderSettings.fog=true;RenderSettings.fogColor=C(0xc3d4d7);RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=55;RenderSettings.fogEndDistance=155;
                 var core=Node("District game",null,Vector3.zero);var game=core.AddComponent<DistrictGame>();game.sceneRevision=Revision;
                 var platform=Node("D78_Platform",null,Vector3.zero).AddComponent<DistrictAds>();
                 var audio=Node("Audio mix",null,Vector3.zero).AddComponent<DistrictAudio>();
@@ -93,15 +95,15 @@ namespace District78.Editor
                 if(!EditorSceneManager.SaveScene(scene,ScenePath))throw new IOException("Failed to save "+ScenePath);
                 EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
                 AssetDatabase.SaveAssets();AssetDatabase.Refresh();
-                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.6 revision marker.");
+                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.7 revision marker.");
                 step="archive legacy folder";
                 DistrictLegacyCleanup.Archive();
                 Selection.activeObject=AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
-                Debug.Log("[District78 v0.6] INSTALL SUCCESS: "+ScenePath+". Press Play.");
+                Debug.Log("[District78 v0.7] INSTALL SUCCESS: "+ScenePath+". Press Play.");
             }
             catch(Exception e)
             {
-                Debug.LogError("[District78 v0.6] INSTALL FAILED at "+step+"\n"+e);
+                Debug.LogError("[District78 v0.7] INSTALL FAILED at "+step+"\n"+e);
                 EditorUtility.ClearProgressBar();
                 if(!string.IsNullOrEmpty(previousScene)&&File.Exists(previousScene))EditorSceneManager.OpenScene(previousScene);
                 EditorUtility.DisplayDialog("District78 installation failed",step+"\n"+e.Message+"\nSee Console for the full exception. Old local assets have not been intentionally deleted.","OK");
@@ -114,7 +116,7 @@ namespace District78.Editor
         }
         static void ConfigureProject()
         {
-            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.6.0";
+            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.7.0";
             UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline=null;QualitySettings.renderPipeline=null;PlayerSettings.colorSpace=ColorSpace.Gamma;PlayerSettings.defaultScreenWidth=1920;PlayerSettings.defaultScreenHeight=1080;
             PlayerSettings.runInBackground=false; // WebGL uses Unity 2022.3 platform defaults; do not override the graphics API list.
             PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;PlayerSettings.WebGL.decompressionFallback=true;

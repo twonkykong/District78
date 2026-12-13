@@ -82,7 +82,9 @@ namespace District78.Editor
             game.objective=Label("Current objective",quest,new Vector2(0,0),Vector2.zero,new Vector2(24,12),new Vector2(475,58),"",30,Ink,TextAnchor.MiddleLeft,true);
             game.prompt=Label("Context prompt",hud,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,100),new Vector2(820,70),"",35,Paper,TextAnchor.MiddleCenter,true);
             var direction=Rect("Objective direction",hud,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-29),new Vector2(360,64));game.objectivePointer=direction;ImageOn(direction,Panel,Ink,false,true);
-            var arrow=Label("Direction arrow",direction,new Vector2(0,.5f),new Vector2(0,.5f),new Vector2(12,0),new Vector2(52,52),"▲",34,GoldColor,TextAnchor.MiddleCenter,true);game.objectiveArrow=arrow.rectTransform;
+            // Rotate the centered sprite rather than a left-pivoted font glyph.
+            var arrow=Rect("Direction arrow",direction,new Vector2(0,.5f),new Vector2(.5f,.5f),new Vector2(38,0),new Vector2(30,30));
+            ImageOn(arrow,ArrowSprite,GoldColor);game.objectiveArrow=arrow;
             game.objectiveDistance=Label("Target distance",direction,new Vector2(1,.5f),new Vector2(1,.5f),new Vector2(-14,0),new Vector2(280,54),"",26,Paper,TextAnchor.MiddleCenter,true);
             direction.gameObject.SetActive(false);
             var shadow=game.prompt.gameObject.AddComponent<Shadow>();shadow.effectColor=new Color(0,0,0,.8f);shadow.effectDistance=new Vector2(2,-3);
@@ -117,7 +119,7 @@ namespace District78.Editor
             game.marker=Rect("Pointer",track,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(40,70));ImageOn(game.marker,Mark,Ink);
             game.timingText=Label("Set count",game.aimBar,new Vector2(.5f,1),new Vector2(.5f,1),Vector2.zero,new Vector2(740,42),"",28,Ink,TextAnchor.MiddleCenter,true);
             game.aimBar.gameObject.SetActive(false);modal.gameObject.SetActive(false);combat.gameObject.SetActive(false);
-            Label("Revision",safe,new Vector2(0,0),new Vector2(0,0),new Vector2(24,14),new Vector2(200,24),"DISTRICT 78  /  v0.6",18,Paper,TextAnchor.MiddleLeft,true).gameObject.AddComponent<Shadow>().effectColor=Ink;
+            Label("Revision",safe,new Vector2(0,0),new Vector2(0,0),new Vector2(24,14),new Vector2(200,24),"DISTRICT 78  /  v0.7",18,Paper,TextAnchor.MiddleLeft,true).gameObject.AddComponent<Shadow>().effectColor=Ink;
             // Notification layer above modal dialogs, without blocking clicks.
             game.toast.transform.SetParent(safe,false);game.toast.transform.SetAsLastSibling();
         }

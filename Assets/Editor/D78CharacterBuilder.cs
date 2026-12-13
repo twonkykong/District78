@@ -116,8 +116,8 @@ namespace District78.Editor
                 {"Idle",ImportClip(id,"Idle",true)},{"Walk",ImportClip(id,"Walk",true)},{"Run",ImportClip(id,"Run",true)},{"Punch",ImportClip(id,"Punch",false)},
                 {"Sit",ImportClip(id,"Sitting",true)},{"Clap",ImportClip(id,"Clapping",false)},{"Jump",ImportClip(id,"Jump",false)},{"Death",ImportClip(id,"Death",false)}
             };
-            foreach(string action in new[]{"Pullups","Rope","Weights","Bag","Guard","Dodge","Hit","Carry","CarryWalk","Pickup","Clean","Repair","Kick"})
-                clips[action]=Store(D78SportClips.Bake(actor,model.transform,action),id,action);
+            foreach(string action in new[]{"Pullups","Rope","Weights","Bag","Guard","Dodge","Hit","Carry","CarryWalk","Pickup","Drop","Clean","Repair","Kick"})
+                clips[action]=Store(D78SportClips.Bake(actor,model.transform,action,clips["Walk"]),id,action);
             string path="Assets/Animations/Characters/"+Names[id]+".controller";
             var controller=AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
             if(!controller)controller=AnimatorController.CreateAnimatorControllerAtPath(path);
@@ -129,6 +129,11 @@ namespace District78.Editor
             {
                 var state=sm.AddState(pair.Key,new Vector3(250+(i%4)*200,40+(i/4)*75));state.motion=pair.Value;state.writeDefaultValues=true;
                 if(pair.Key=="Idle")sm.defaultState=state;i++;
+            }
+            // Alternate equivalent states so a new timed input can blend from the current pose.
+            foreach(string sport in new[]{"Pullups","Weights","Rope","Bag"})
+            {
+                var repeat=sm.AddState(sport+"Repeat");repeat.motion=clips[sport];repeat.writeDefaultValues=true;
             }
             var locomotion=controller.CreateBlendTreeInController("Locomotion",out BlendTree tree,0);
             tree.blendType=BlendTreeType.Simple1D;tree.blendParameter="MoveSpeed";tree.useAutomaticThresholds=false;

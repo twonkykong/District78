@@ -14,7 +14,7 @@ namespace District78.Editor
         static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
         public static Material Wall, Brick, Roof, Glass, Frame, Asphalt, Path, Grass, Metal, Wood, Skin, Hair, Pants, Shoes, Red, Blue, Cream, Green, Gold, White;
-        public static Sprite Panel, ButtonSprite, Circle, Stick, Mark, Icon;
+        public static Sprite Panel, ButtonSprite, Circle, Stick, Mark, Icon, ArrowSprite;
         public static Font UiFont;
         public static AudioClip Music, Ambience, Step, Hit, Success, Click;
         public static void Generate()
@@ -24,13 +24,14 @@ namespace District78.Editor
             surfaceShader=Shader.Find("District78/Courtyard");
             if(!surfaceShader||!surfaceShader.isSupported||ShaderUtil.ShaderHasError(surfaceShader)){surfaceShader=Shader.Find("District78/SafeTint");Debug.LogWarning("[District78] Using SafeTint shader fallback.");}
             if(!surfaceShader||!surfaceShader.isSupported||ShaderUtil.ShaderHasError(surfaceShader))throw new InvalidOperationException("No supported tinted world shader.");
-            Wall=M("plaster",0xc2aa85,true); Brick=M("brick",0x945b45,true); Roof=M("roof",0x424945,true);
-            Glass=M("glass",0x395b69,false); Frame=M("frame",0xe4cfaa,true); Asphalt=M("asphalt",0x666860,true); Path=M("path",0xb5ab94,true);
-            Grass=M("grass",0x697b4a,true); Metal=M("metal",0x3e5555,false); Wood=M("wood",0x916345,true); Skin=M("skin",0xc58c67,false);
+            Wall=M("plaster",0xd7bd96,true); Brick=M("brick",0xb16a4e,true); Roof=M("roof",0x424945,true);
+            Glass=M("glass",0x527f98,false); Frame=M("frame",0xe4cfaa,true); Asphalt=M("asphalt",0x777d78,true); Path=M("path",0xd0c2a8,true);
+            Grass=M("grass",0x849b52,true); Metal=M("metal",0x527678,false); Wood=M("wood",0x916345,true); Skin=M("skin",0xc58c67,false);
             Hair=M("hair",0x45332a,false); Pants=M("pants",0x303d48,false); Shoes=M("shoes",0xd3cbb6,false);
-            Red=M("red",0x9b443a,false); Blue=M("blue",0x385d67,false); Cream=M("cream",0xe9d9b8,false); Green=M("green",0x6a8457,false);
-            Gold=M("gold",0xd2a14e,false); White=M("white",0xf2e5ce,false);
+            Red=M("red",0xc05443,false); Blue=M("blue",0x397d9b,false); Cream=M("cream",0xe9d9b8,false); Green=M("green",0x7d9e50,false);
+            Gold=M("gold",0xe5b94c,false); White=M("white",0xf2e5ce,false);
             Panel=SpriteAsset("paper",256,128,0); ButtonSprite=SpriteAsset("button",256,96,1); Circle=SpriteAsset("circle",128,128,2); Stick=SpriteAsset("knob",128,128,3); Mark=SpriteAsset("marker",64,64,4); Icon=SpriteAsset("badge",128,128,5);
+            ArrowSprite=SpriteAsset("direction_arrow",64,64,6);
             UiFont=AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/GolosText.ttf");
             if(!UiFont)UiFont=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Music=Wave("evening_loop",16f,0);Ambience=Wave("courtyard_air",8f,1);Step=Wave("step",.17f,2);
@@ -80,7 +81,8 @@ namespace District78.Editor
                 for(int y=0;y<h;y++)for(int x=0;x<w;x++)
                 {
                     float u=(x+.5f)/w,v=(y+.5f)/h;float d;
-                    if(type==2||type==3||type==5)d=.47f-Vector2.Distance(new Vector2(u,v),new Vector2(.5f,.5f));
+                    if(type==6)d=Mathf.Min(Mathf.Min(v-.12f,.88f-v),(.88f-v)*.62f-Mathf.Abs(u-.5f));
+                    else if(type==2||type==3||type==5)d=.47f-Vector2.Distance(new Vector2(u,v),new Vector2(.5f,.5f));
                     else if(type==4)d=.42f-(Mathf.Abs(u-.5f)+Mathf.Abs(v-.5f));
                     else {float rad=12;Vector2 q=new Vector2(Mathf.Abs(x-w*.5f)-w*.5f+rad,Mathf.Abs(y-h*.5f)-h*.5f+rad);d=(rad-new Vector2(Mathf.Max(0,q.x),Mathf.Max(0,q.y)).magnitude)/Mathf.Min(w,h);}
                     float a=Mathf.Clamp01(d*Mathf.Min(w,h));float edge=Mathf.Clamp01(d*35);

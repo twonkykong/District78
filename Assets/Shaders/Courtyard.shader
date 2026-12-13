@@ -52,8 +52,8 @@ Shader "District78/Courtyard"
                 half shadow = SHADOW_ATTENUATION(i);
                 half3 baseColor = tex2D(_MainTex,i.uv).rgb * _Color.rgb;
                 half sky = saturate(n.y*.5h+.5h);
-                half3 ambient = lerp(half3(.34,.38,.40),half3(.57,.61,.64),sky);
-                half3 sunlight = half3(.43,.36,.25) * ndl * shadow;
+                half3 ambient = lerp(half3(.50,.54,.56),half3(.72,.76,.80),sky);
+                half3 sunlight = half3(.45,.40,.32) * ndl * shadow;
                 fixed4 col = fixed4(saturate(baseColor*(ambient+sunlight)),1);
                 UNITY_APPLY_FOG(i.fogCoord,col);
                 return col;

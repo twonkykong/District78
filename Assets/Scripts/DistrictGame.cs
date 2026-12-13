@@ -46,6 +46,12 @@ namespace District78
         Transform workDestination;
         float workFinish,restAvailable;
         bool workBusy;
+        enum WorkMotion { None, CleanOrRepair, ApproachPickup, Pickup, ApproachDrop, Drop }
+        WorkMotion workMotion;
+        Transform workTarget;
+        Vector3 workFrom,workTo;
+        Quaternion workFromRotation;
+        float workStart;
         float hitAt, enemyHitAt, repDoneAt;
         bool pendingVictory, pendingHit, pendingEnemyHit;
         Vector3 trainingEntry, equipmentStart;
@@ -56,7 +62,7 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=6 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=7 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
@@ -144,7 +150,16 @@ namespace District78
             if(objectivePointer)objectivePointer.gameObject.SetActive(goal!=null);
             if(goal){Vector3 delta=goal.transform.position-motor.transform.position;float distance=delta.magnitude;if(!nearest)prompt.text=goal.Name(en)+"  •  "+Mathf.CeilToInt(distance)+" m";
                 if(objectiveDistance)objectiveDistance.text=goal.Name(en)+"  ·  "+Mathf.CeilToInt(distance)+" m";
-                if(objectiveArrow){Vector3 local=motor.view.transform.InverseTransformDirection(delta);objectiveArrow.localRotation=Quaternion.Euler(0,0,-Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg);}}
+                PointArrow(delta);}
+        }
+        void PointArrow(Vector3 delta)
+        {
+            if(!objectiveArrow||!motor.view)return;
+            delta.y=0;if(delta.sqrMagnitude<.0001f)return;
+            Vector3 forward=motor.view.transform.forward;forward.y=0;
+            if(forward.sqrMagnitude<.0001f)forward=motor.transform.forward;
+            float angle=Vector3.SignedAngle(forward,delta,Vector3.up);
+            objectiveArrow.localRotation=Quaternion.Euler(0,0,-angle);
         }
         bool ClearInteraction(Vector3 position)
         {
@@ -295,14 +310,17 @@ namespace District78
         void Rep()
         {
             if(mode!=Mode.Training || Time.time<nextPunch || repDoneAt>0)return;
-            nextPunch=Time.time+motor.actor.RepetitionDuration; float d=Mathf.Abs(phase-target); int gain=d<.06f?5:d<.12f?3:1;
+            // Only a short debounce; timing is independent of the animation length.
+            nextPunch=Time.time+.22f; float d=Mathf.Abs(phase-target); int gain=d<.06f?5:d<.12f?3:1;
             if(d<.12f)perfect++; if(save.energy<15)gain=Mathf.Max(1,gain/2);
             if(Time.realtimeSinceStartup<boostUntil)gain*=2;
             if(activeSpot.kind==SpotKind.Rope || activeSpot.kind==SpotKind.Bag)save.stamina+=gain;else save.strength+=gain;
             save.energy=Mathf.Max(0,save.energy-2); reps++; motor.actor.Exercise(); motor.actor.Shape(save.strength);
             audioBus.Play(d<.12f?audioBus.success:audioBus.hit);Notify(d<.06f?L("ИДЕАЛЬНО!","PERFECT!"):d<.12f?L("ОТЛИЧНО!","GREAT!"):L("ЕЩЁ РАЗ","KEEP GOING"));
-            target=UnityEngine.Random.Range(.24f,.76f);greenZone.anchorMin=new Vector2(target-.12f,0);greenZone.anchorMax=new Vector2(target+.12f,1);greenZone.offsetMin=greenZone.offsetMax=Vector2.zero;
-            if(reps>=5)repDoneAt=nextPunch;
+            for(int i=0;i<8;i++){target=UnityEngine.Random.Range(.20f,.80f);if(Mathf.Abs(target-phase)>.24f)break;}
+            if(Mathf.Abs(target-phase)<.22f)target=phase<.5f?.80f:.20f;
+            greenZone.anchorMin=new Vector2(target-.12f,0);greenZone.anchorMax=new Vector2(target+.12f,1);greenZone.offsetMin=greenZone.offsetMax=Vector2.zero;
+            if(reps>=5)repDoneAt=Time.time+motor.actor.RepetitionDuration;
         }
         void FinishSet()
         {
@@ -402,7 +420,7 @@ namespace District78
             workItems=kind==0?activeSpot.cargo:kind==1?activeSpot.cleaning:kind==2?activeSpot.repair:activeSpot.parcel;
             workDestination=kind==3?activeSpot.parcelDestination:activeSpot.delivery;
             if(workItems==null||workItems.Length==0||((kind==0||kind==3)&&!workDestination)){Notify(L("Работа недоступна","Job unavailable"));return;}
-            jobSpot=activeSpot;delivered=0;carried=null;workBusy=false;workFinish=0;
+            jobSpot=activeSpot;delivered=0;carried=null;workBusy=false;workFinish=0;workMotion=WorkMotion.None;workTarget=null;
             cargoStarts=new Vector3[workItems.Length];for(int i=0;i<cargoStarts.Length;i++)cargoStarts[i]=workItems[i].position;
             World();UpdateJob();
         }
@@ -412,14 +430,43 @@ namespace District78
         {
             if(workBusy)
             {
-                if(Time.time>=workFinish)
+                interact.gameObject.SetActive(false);
+                prompt.text=CarryJob?L("Работа с грузом…","Handling cargo…"):L("В процессе… ","Working… ")+Mathf.Max(0,Mathf.CeilToInt(workFinish-Time.time))+L(" сек."," sec.");
+                if(workMotion==WorkMotion.ApproachPickup||workMotion==WorkMotion.ApproachDrop)
                 {
-                    workBusy=false;motor.canMove=true;
+                    bool pickup=workMotion==WorkMotion.ApproachPickup;
+                    if(motor.StepToJob(workTarget.position,pickup?.63f:.95f))
+                    {
+                        workMotion=pickup?WorkMotion.Pickup:WorkMotion.Drop;
+                        workStart=Time.time;workFrom=pickup?workTarget.position:CarryPosition();workFromRotation=pickup?workTarget.rotation:motor.transform.rotation;
+                        workFinish=workStart+motor.actor.ActionDuration(pickup?"Pickup":"Drop");
+                        motor.actor.Gesture(pickup?"Pickup":"Drop");
+                    }
+                    else if(Time.time>=workFinish)
+                    {
+                        workBusy=false;workMotion=WorkMotion.None;workTarget=null;motor.canMove=true;
+                        Notify(L("Подойди ближе к грузу","Move closer to the cargo"));
+                    }
+                    return;
+                }
+                if(Time.time<workFinish)return;
+                if(workMotion==WorkMotion.Pickup)
+                {
+                    carried=workTarget;carried.SetParent(motor.transform,true);carried.position=CarryPosition();carried.rotation=motor.transform.rotation;
+                    motor.actor.carrying=true;motor.carrying=true;audioBus.Play(audioBus.click);
+                }
+                else if(workMotion==WorkMotion.Drop)
+                {
+                    carried.SetParent(jobSpot.transform.parent,true);carried.position=workTo;carried.rotation=Quaternion.identity;carried=null;
+                    motor.actor.carrying=false;motor.carrying=false;delivered++;audioBus.Play(audioBus.success);
+                }
+                else
+                {
                     var item=NextCargo();if(item)item.gameObject.SetActive(false);
                     delivered++;audioBus.Play(audioBus.success);
-                    if(delivered>=workItems.Length){FinishJob();return;}
                 }
-                else{interact.gameObject.SetActive(false);prompt.text=L("В процессе… ","Working… ")+Mathf.CeilToInt(workFinish-Time.time)+L(" сек."," sec.");return;}
+                workBusy=false;workMotion=WorkMotion.None;workTarget=null;motor.canMove=true;
+                if(delivered>=workItems.Length){FinishJob();return;}
             }
             foreach(var s in spots)if(s)s.markerVisible=false;
             Transform target=carried?workDestination:NextCargo();if(!target)return;
@@ -427,8 +474,7 @@ namespace District78
             objectivePointer.gameObject.SetActive(true);
             string label=workKind==1?L("УБОРКА","CLEANUP"):workKind==2?L("РЕМОНТ","REPAIR"):carried?L("ДОСТАВКА","DELIVERY"):L("СКЛАД","STORAGE");
             objectiveDistance.text=label+" · "+Mathf.CeilToInt(distance)+" m";
-            Vector3 delta=motor.view.transform.InverseTransformDirection(target.position-motor.transform.position);
-            objectiveArrow.localRotation=Quaternion.Euler(0,0,-Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg);
+            PointArrow(target.position-motor.transform.position);
             bool near=distance<2.2f&&ClearInteraction(target.position);
             interact.gameObject.SetActive(near);
             interactLabel.text=workKind==1?L("УБРАТЬ","CLEAN"):workKind==2?L("ПОЧИНИТЬ","REPAIR"):carried?L("ПОЛОЖИТЬ","DROP OFF"):L("ВЗЯТЬ","PICK UP");
@@ -442,21 +488,36 @@ namespace District78
             if(!CarryJob)
             {
                 Vector3 face=target.position-motor.transform.position;face.y=0;if(face.sqrMagnitude>.01f)motor.transform.rotation=Quaternion.LookRotation(face);
-                workBusy=true;workFinish=Time.time+(workKind==1?2.5f:4f);motor.canMove=false;motor.actor.Gesture(workKind==1?"Clean":"Repair",workKind==1?2.5f:4f);audioBus.Play(audioBus.click);return;
+                workBusy=true;workMotion=WorkMotion.CleanOrRepair;workFinish=Time.time+(workKind==1?2.5f:4f);motor.canMove=false;motor.actor.Gesture(workKind==1?"Clean":"Repair",workKind==1?2.5f:4f);audioBus.Play(audioBus.click);return;
             }
-            if(!carried)
+            workBusy=true;motor.canMove=false;workTarget=target;workFinish=Time.time+2.2f;
+            workMotion=carried?WorkMotion.ApproachDrop:WorkMotion.ApproachPickup;
+            if(carried)workTo=workDestination.position+new Vector3((delivered%2==0?-.44f:.44f),workKind==3?.20f:.31f,(delivered/2==0?-.3f:.3f));
+            audioBus.Play(audioBus.click);UpdateJob();
+        }
+        Vector3 CarryPosition()
+        {
+            var a=motor.actor;
+            return a.leftHand&&a.rightHand?(a.leftHand.position+a.rightHand.position)*.5f-motor.transform.forward*.07f:motor.transform.TransformPoint(new Vector3(0,1.06f,.48f));
+        }
+        void LateUpdate()
+        {
+            if(!jobSpot||!CarryJob)return;
+            if(workMotion==WorkMotion.Pickup&&workTarget)
             {
-                carried=target;carried.SetParent(motor.transform,false);carried.localPosition=new Vector3(0,1.08f,.48f);carried.localRotation=Quaternion.identity;motor.actor.carrying=true;motor.carrying=true;
-                motor.actor.Gesture("Pickup");audioBus.Play(audioBus.click);
+                float t=Mathf.Clamp01((Time.time-workStart)/Mathf.Max(.01f,workFinish-workStart));
+                float grip=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.36f,.59f,t));
+                workTarget.position=Vector3.Lerp(workFrom,CarryPosition(),grip);
+                workTarget.rotation=Quaternion.Slerp(workFromRotation,motor.transform.rotation,grip);
             }
-            else
+            else if(workMotion==WorkMotion.Drop&&carried)
             {
-                carried.SetParent(jobSpot.transform.parent,true);
-                carried.position=workDestination.position+new Vector3((delivered%2==0?-.44f:.44f),.31f,(delivered/2==0?-.3f:.3f));
-                carried.rotation=Quaternion.identity;carried=null;motor.actor.carrying=false;motor.carrying=false;delivered++;motor.actor.Gesture("Pickup");audioBus.Play(audioBus.success);
-                if(delivered>=workItems.Length){FinishJob();return;}
+                float t=Mathf.Clamp01((Time.time-workStart)/Mathf.Max(.01f,workFinish-workStart));
+                float release=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.35f,.59f,t));
+                carried.position=Vector3.Lerp(CarryPosition(),workTo,release);
+                carried.rotation=Quaternion.Slerp(workFromRotation,Quaternion.identity,release);
             }
-            UpdateJob();
+            else if(carried){carried.position=CarryPosition();carried.rotation=motor.transform.rotation;}
         }
         void FinishJob()
         {
@@ -467,7 +528,7 @@ namespace District78
         {
             if(!jobSpot)return;
             for(int i=0;i<cargoStarts.Length;i++){var item=workItems[i];item.SetParent(jobSpot.transform.parent,true);item.position=cargoStarts[i];item.rotation=Quaternion.identity;item.gameObject.SetActive(true);}
-            carried=null;jobSpot=null;workBusy=false;motor.canMove=true;motor.actor.carrying=false;motor.carrying=false;
+            carried=null;jobSpot=null;workBusy=false;workMotion=WorkMotion.None;workTarget=null;motor.canMove=true;motor.actor.carrying=false;motor.carrying=false;motor.actor.CancelGesture();
         }
         void CancelJob(){ResetJobCargo();Notify(L("Работа отменена","Job cancelled"));World();}
         void Upgrade()

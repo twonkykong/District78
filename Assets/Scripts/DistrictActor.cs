@@ -9,6 +9,9 @@ namespace District78
         public Transform leftForearm,rightForearm,leftShin,rightShin,leftHand,rightHand,leftFoot,rightFoot;
         public Renderer jacket;
         public Animator animator;
+        public Transform broom;
+        bool alternateRep;
+        public float ActionDuration(string name)=>Duration(name);
         public bool skinnedRig,inFight,carrying;
         public bool IsExercising=>station!=null;
         DistrictSpot station;
@@ -40,15 +43,30 @@ namespace District78
         public void Strike(){State("Punch",true);actionEnd=Time.time+PunchDuration;}
         public void React(){State("Hit",true);actionEnd=Time.time+Duration("Hit");}
         public void Dodge(){State("Dodge",true);actionEnd=Time.time+Duration("Dodge");}
-        public void Gesture(string name,float seconds=0){State(name,true);actionEnd=Time.time+Mathf.Max(Duration(name),seconds);}
+        public void Gesture(string name,float seconds=0)
+        {
+            if(animator&&animator.isActiveAndEnabled){animator.speed=1;state=name;animator.CrossFadeInFixedTime(name,.10f,0,0);}
+            actionEnd=Time.time+Mathf.Max(Duration(name),seconds);
+            if(broom)broom.gameObject.SetActive(name=="Clean");
+        }
+        public void CancelGesture()
+        {
+            actionEnd=0;state="";if(broom)broom.gameObject.SetActive(false);
+        }
         public void Exercise()
         {
             if(!station)return;
-            repStart=Time.time;repEnd=repStart+Duration(SportState());State(SportState(),true,0);
+            repStart=Time.time;repEnd=repStart+Duration(SportState());
+            alternateRep=!alternateRep;
+            string next=SportState()+(alternateRep?"Repeat":"");
+            if(animator&&animator.isActiveAndEnabled)
+            {
+                animator.speed=1;state=next;animator.CrossFadeInFixedTime(next,.10f,0,0);
+            }
         }
         public void BeginExercise(DistrictSpot spot)
         {
-            station=spot;actionEnd=0;repStart=repEnd=0;
+            station=spot;actionEnd=0;repStart=repEnd=0;alternateRep=false;
             if(spot.equipment){equipmentStart=spot.equipment.position;equipmentRotation=spot.equipment.rotation;}
             if(spot.rope)spot.rope.enabled=true;
             State(SportState(),true,0);
@@ -66,17 +84,36 @@ namespace District78
             if(!animator)return;
             if(station)
             {
-                if(repEnd>0&&Time.time>=repEnd){repEnd=0;animator.speed=0;}
+                if(repEnd>0&&Time.time>=repEnd)
+                {
+                    repEnd=0;animator.Play(state,0,1f);animator.Update(0);animator.speed=0;
+                }
                 return;
             }
             if(Time.time<actionEnd)return;
-            if(carrying){State(speed>.12f?"CarryWalk":"Carry");return;}
+            if(broom&&broom.gameObject.activeSelf)broom.gameObject.SetActive(false);
+            if(carrying)
+            {
+                State(speed>.12f?"CarryWalk":"Carry");
+                if(state=="CarryWalk")animator.speed=Mathf.Clamp(speed/2.5f,.5f,1.35f);
+                return;
+            }
             if(inFight||guard){State(speed>.45f&&!guard?"Walk":"Guard");return;}
             State("Locomotion");animator.SetFloat("MoveSpeed",speed,.12f,Time.deltaTime);animator.speed=1;
         }
         void LateUpdate()
         {
-            if(!station||!leftHand||!rightHand)return;
+            if(!leftHand||!rightHand)return;
+            if(broom&&broom.gameObject.activeSelf)
+            {
+                Vector3 axis=leftHand.position-rightHand.position;
+                if(axis.sqrMagnitude>.0001f)
+                {
+                    broom.position=(leftHand.position+rightHand.position)*.5f;
+                    broom.rotation=Quaternion.FromToRotation(Vector3.up,axis.normalized);
+                }
+            }
+            if(!station)return;
             float t=repEnd>0?Mathf.Clamp01((Time.time-repStart)/Mathf.Max(.01f,repEnd-repStart)):0;
             if(station.kind==SpotKind.Weights&&station.equipment)
             {

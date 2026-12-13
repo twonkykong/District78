@@ -64,6 +64,25 @@ namespace District78
             Vector3 focusDirection=target-view.transform.position;
             if(focusDirection.sqrMagnitude>.0001f)view.transform.rotation=Quaternion.LookRotation(focusDirection);
         }
+        // Short collision-aware approach so the hands meet the cargo instead of lifting it from a distance.
+        public bool StepToJob(Vector3 target,float stopDistance)
+        {
+            Vector3 delta=target-transform.position;delta.y=0;
+            float distance=delta.magnitude;
+            if(distance>.001f)
+            {
+                Quaternion facing=Quaternion.LookRotation(delta);
+                transform.rotation=Quaternion.RotateTowards(transform.rotation,facing,720*Time.deltaTime);
+                if(distance>stopDistance)
+                {
+                    float step=Mathf.Min(distance-stopDistance,2.1f*Time.deltaTime);
+                    controller.Move(delta.normalized*step+Vector3.down*.5f*Time.deltaTime);
+                    actor.Animate(2.1f);return false;
+                }
+                if(Quaternion.Angle(transform.rotation,facing)>5)return false;
+            }
+            return true;
+        }
         public void StartDodge(){if(dodgeTime>0)return;dodgeTime=.38f;dodgeDirection=-transform.forward*.6f+transform.right*(Random.value>.5f ? .8f : -.8f);actor.Dodge();}
         public void Teleport(Vector3 p) { controller.enabled = false; transform.position = p; controller.enabled = true; vertical = 0; dodgeTime=0; Velocity = Vector3.zero; }
     }
