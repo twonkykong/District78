@@ -1,0 +1,16 @@
+{
+  "name": "D78.Disabled.LegacyYG2.EmptyWebGL",
+  "rootNamespace": "",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "D78_ENABLE_LEGACY_YG2_EXPLICITLY"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
