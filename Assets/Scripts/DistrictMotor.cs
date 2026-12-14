@@ -70,7 +70,7 @@ namespace District78
             Quaternion angle=Quaternion.Euler(pitch,yaw,0);
             float wanted=combat?3.55f:carrying?3.45f:3.05f;
             cameraDistance=Mathf.Lerp(cameraDistance,wanted,1-Mathf.Exp(-Time.unscaledDeltaTime*6));
-            Vector3 offset=-angle*Vector3.forward*cameraDistance+angle*Vector3.right*.42f+Vector3.up*.20f;
+            Vector3 offset=angle * (Vector3.back * cameraDistance + Vector3.right * .42f) + Vector3.up * .20f;
             Vector3 desired=target+offset.normalized*ClearCameraDistance(target,offset);
             PlaceCamera(target,desired,12);
             float fov=Velocity.magnitude>4.5f?59:55;
