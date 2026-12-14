@@ -1,3 +1,7 @@
+using System;
+using System.IO;
+using System.Reflection;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 namespace District78.EditorTools
@@ -6,23 +10,54 @@ namespace District78.EditorTools
     public static class D78YG2Compatibility
     {
         static D78YG2Compatibility(){EditorApplication.delayCall+=Configure;}
+        static Type Find(string name)=>AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType(name,false)).FirstOrDefault(t=>t!=null);
+        const string Root="Assets/PluginYourGames";
         [MenuItem("Tools/District 78/Configure YG2 ads")]
         public static void Configure()
         {
+            if(EditorApplication.isPlayingOrWillChangePlaymode)return;
+            var yg=Find("YG.YG2");var infoType=Find("YG.InfoYG");
+            if(yg==null||infoType==null){Debug.LogError("[D78] YG2 core type not found. Check installed core in "+Root+". No defines added.");return;}
+            foreach(string module in new[]{"InterstitialAdv","RewardedAdv"})
+                if(!Directory.Exists(Root+"/Modules/"+module)){Debug.LogError("[D78] Missing YG2 module "+module+". Import it using official YG2 module manager.");return;}
+            try{
+                var info=infoType.GetMethod("Inst",BindingFlags.Public|BindingFlags.Static)?.Invoke(null,null) as ScriptableObject;
+                if(info==null){Debug.LogError("[D78] InfoYG unavailable.");return;}
+                var so=new SerializedObject(info);
+                var platform=so.FindProperty("Basic.platform");
+                var asset=AssetDatabase.LoadMainAssetAtPath(Root+"/Platforms/YandexGames/YandexGames.asset");
+                if(platform==null||asset==null){Debug.LogError("[D78] YandexGames platform asset missing or incompatible. Select YandexGames in YG2 settings.");return;}
+                bool platformChanged=platform.objectReferenceValue!=asset;
+                platform.objectReferenceValue=asset;
+                var auto=so.FindProperty("Basic.autoDefineSymbols");if(auto!=null)auto.boolValue=true;
+                SetInt(so,"InterstitialAdv.interAdvInterval",0);
+                SetBool(so,"InterstitialAdv.showFirstAdv",true);
+                SetBool(so,"Basic.logInEditor",true);
+                SetInt(so,"Simulation.advIntervalSimulation",0);
+                SetBool(so,"Simulation.enableInterAdv",true);
+                bool dirty=so.ApplyModifiedProperties();
+                if(dirty){EditorUtility.SetDirty(info);AssetDatabase.SaveAssets();}
+                if(platformChanged)infoType.GetMethod("SetPlatform",BindingFlags.Public|BindingFlags.Static)?.Invoke(null,new object[]{"YandexGamesPlatform"});
+                var defs=Find("YG.EditorScr.DefineSymbols");
+                defs?.GetMethod("UpdateDefineSymbols",BindingFlags.Public|BindingFlags.Static)?.Invoke(null,null);
+                // Restore only the native WebGL libraries disabled by the recovery commit.
+                foreach(var path in AssetDatabase.GetAllAssetPaths()){
+                    if(!path.StartsWith(Root+"/")||!path.EndsWith(".jslib"))continue;
+                    var pi=AssetImporter.GetAtPath(path) as PluginImporter;
+                    if(pi==null||pi.GetCompatibleWithPlatform(BuildTarget.WebGL))continue;
+                    if(path.Contains("/Platforms/")&&!path.Contains("/Platforms/YandexGames/"))continue;
+                    pi.SetCompatibleWithPlatform(BuildTarget.WebGL,true);pi.SaveAndReimport();
+                }
+                if(Directory.Exists("Assets/WebGLTemplates/YandexGames"))PlayerSettings.WebGL.template="PROJECT:YandexGames";
+                Debug.Log("[D78] YG2 configured via official platform/define manager. Active target="+EditorUserBuildSettings.activeBuildTarget+"; WebGL defines="+PlayerSettings.GetScriptingDefineSymbolsForGroup(BuildTargetGroup.WebGL));
 #if YandexGamesPlatform_yg && InterstitialAdv_yg && RewardedAdv_yg
-            var info=YG.YG2.infoYG;
-            if(info==null)return;
-            info.InterstitialAdv.interAdvInterval=0;
-            info.InterstitialAdv.showFirstAdv=true;
-            info.Basic.logInEditor=true;
-            info.Simulation.advIntervalSimulation=0;
-            info.Simulation.enableInterAdv=true;
-            EditorUtility.SetDirty(info);AssetDatabase.SaveAssets();
-            PlayerSettings.WebGL.template="PROJECT:YandexGames";
-            Debug.Log("[D78] YG2 ads configured: interval 0, first ad enabled, editor logs enabled.");
+                Debug.Log("[D78] Advertising API compiled and active.");
 #else
-            Debug.LogWarning("[D78] YG2 YandexGames, InterstitialAdv and RewardedAdv must be active.");
+                Debug.LogWarning("[D78] Advertising API not compiled yet. Check module manager and wait for Unity recompilation. Current target defines="+PlayerSettings.GetScriptingDefineSymbolsForGroup(EditorUserBuildSettings.selectedBuildTargetGroup));
 #endif
+            }catch(Exception e){Debug.LogException(e);}
         }
+        static void SetInt(SerializedObject so,string name,int value){var p=so.FindProperty(name);if(p!=null)p.intValue=value;else Debug.LogWarning("[D78] Missing YG2 setting "+name);}
+        static void SetBool(SerializedObject so,string name,bool value){var p=so.FindProperty(name);if(p!=null)p.boolValue=value;else Debug.LogWarning("[D78] Missing YG2 setting "+name);}
     }
 }
