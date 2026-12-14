@@ -22,6 +22,9 @@ namespace District78
         public Text menuLabel, attackLabel, guardLabel, dodgeLabel;
         public RectTransform energyFill, modalCard, menuBrand, objectivePointer;
         public Image modalBackdrop, cardBackground;
+        public Sprite darkCardSprite,lightCardSprite;
+        public GameObject promptPlate;
+        public DistrictRewardFlash rewardFlash;
         public RectTransform settingsPanel;
         public GameObject modalHeader;
         public Slider musicSlider, sfxSlider;
@@ -62,7 +65,7 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=8 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=9 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
@@ -205,7 +208,7 @@ namespace District78
         void LayoutMenu(bool main)
         {
             layoutWidth=Screen.width;layoutHeight=Screen.height;
-            if(cardBackground)cardBackground.color=main?new Color(.095f,.14f,.15f,.97f):new Color(.94f,.87f,.73f,1);
+            if(cardBackground){cardBackground.sprite=main?darkCardSprite:lightCardSprite;cardBackground.color=Color.white;}
             title.color=main?new Color(1,.87f,.64f):new Color(.13f,.18f,.19f);
             description.color=main?new Color(.91f,.86f,.76f):new Color(.13f,.18f,.19f);
             if(modalCard){modalCard.sizeDelta=new Vector2(950,820);modalCard.pivot=new Vector2(.5f,.5f);}
@@ -316,6 +319,7 @@ namespace District78
             if(Time.realtimeSinceStartup<boostUntil)gain*=2;
             if(activeSpot.kind==SpotKind.Rope || activeSpot.kind==SpotKind.Bag)save.stamina+=gain;else save.strength+=gain;
             save.energy=Mathf.Max(0,save.energy-2); reps++; motor.actor.Exercise(); motor.actor.Shape(save.strength);
+            if(rewardFlash)rewardFlash.Show("+"+gain+" "+(activeSpot.kind==SpotKind.Rope||activeSpot.kind==SpotKind.Bag?L("ВЫНОСЛИВОСТЬ","STAMINA"):L("СИЛА","STRENGTH")),d<.12f);
             audioBus.Play(d<.12f?audioBus.success:audioBus.hit);Notify(d<.06f?L("ИДЕАЛЬНО!","PERFECT!"):d<.12f?L("ОТЛИЧНО!","GREAT!"):L("ЕЩЁ РАЗ","KEEP GOING"));
             for(int i=0;i<8;i++){target=UnityEngine.Random.Range(.20f,.80f);if(Mathf.Abs(target-phase)>.24f)break;}
             if(Mathf.Abs(target-phase)<.22f)target=phase<.5f ? .80f : .20f;
@@ -546,7 +550,7 @@ namespace District78
             Window(heading,"+"+money+" ₽    +"+xp+" XP    +"+rep+" "+L("репутации","rep"),
                 (L("▶  УДВОИТЬ ДЕНЬГИ · РЕКЛАМА","▶  DOUBLE CASH · AD"),()=>ads.Rewarded(ok=>{if(ok&&rewardMoney>0){save.money+=rewardMoney;rewardMoney=0;save.Store();World();}else Notify(L("Реклама недоступна","Ad unavailable"));})),
                 (L("ЗАБРАТЬ","COLLECT"),()=>{rewardMoney=0;if(inter)ads.Interstitial(World);else World();}));
-            mode=Mode.Result; audioBus.Play(audioBus.success);
+            mode=Mode.Result; audioBus.Play(audioBus.success);if(rewardFlash&&money>0)rewardFlash.Show("+"+money+" ₽",true);
         }
         void Notify(string message){toast.text=message;toastUntil=Time.unscaledTime+3;}
         MaterialPropertyBlock outfitBlock;
@@ -560,7 +564,8 @@ namespace District78
             if(questHeading)questHeading.text=L("ЗАДАНИЕ","OBJECTIVE");
             objective.text=jobSpot?L("Подработка: ","Job: ")+delivered+"/"+workItems.Length:save.story==0?L("Найди тренера Михалыча","Find coach Mikhalych"):save.story==1?L("Сделай подход на турнике","Complete a pull-up set"):save.story==2?L("Выиграй первый спарринг","Win your first sparring match"):L("Тренируйся · побеждай · развивай зал","Train · win · restore the gym");
             energyFill.anchorMax=new Vector2(Mathf.Clamp01(save.energy/100),1);
-            if(motor.actor.jacket && save.outfit>0 && outfitBlock==null){outfitBlock=new MaterialPropertyBlock();var slots=motor.actor.jacket.sharedMaterials;for(int i=0;i<slots.Length;i++){if(!slots[i]||!slots[i].name.ToLowerInvariant().Contains("shirt"))continue;motor.actor.jacket.GetPropertyBlock(outfitBlock,i);outfitBlock.SetColor("_Color",new Color(.25f,.46f,.58f));motor.actor.jacket.SetPropertyBlock(outfitBlock,i);}}
+            if(promptPlate)promptPlate.SetActive(mode==Mode.World&&!string.IsNullOrEmpty(prompt.text));
+            if(save.outfit>0&&outfitBlock==null){outfitBlock=new MaterialPropertyBlock();motor.actor.SetCartoonOutfit(true);}
         }
     }
 }

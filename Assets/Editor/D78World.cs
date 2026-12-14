@@ -39,7 +39,8 @@ namespace District78.Editor
             var entrance=Node("Courtyard welcome",root,V(-3.8f,0,3.8f)).transform;
             Part("Noticeboard post",entrance,V(-.65f,.92f,0),V(.12f,1.84f,.12f),Metal);Part("Noticeboard post",entrance,V(.65f,.92f,0),V(.12f,1.84f,.12f),Metal);
             Part("Noticeboard frame",entrance,V(0,1.7f,0),V(1.7f,1.0f,.12f),Wood);Part("Noticeboard paper",entrance,V(0,1.7f,-.08f),V(1.52f,.83f,.04f),Cream);
-            Sign(entrance,"РАЙОН 78",V(0,1.86f,-.12f),Red,.021f);Sign(entrance,"СПОРТ • ДВОР",V(0,1.55f,-.12f),Roof,.014f);
+            Sign(entrance,"ОБЪЯВЛЕНИЯ",V(0,1.99f,-.12f),Red,.016f);
+            for(int i=0;i<3;i++){Part("Pinned paper",entrance,V(-.47f+i*.47f,1.62f,-.115f),V(.37f,.49f,.025f),White);for(int j=0;j<4;j++)Part("Printed line",entrance,V(-.47f+i*.47f,1.76f-j*.065f,-.135f),V(.26f,.015f,.009f),Concrete);}
             for(int i=0;i<5;i++){float x=9+i*2.5f;Part("Court boundary",root,V(x,.09f,22.0f),V(2.15f,.02f,.08f),Cream);}
             for(int i=0;i<12;i++){float z=-15+i*2.7f;for(int j=0;j<3;j++){var leaf=Part("Fallen leaf",root,V(-4.4f-j*.55f,.015f,z+Mathf.Sin(i+j)*.5f),V(.12f,.013f,.18f),j%2==0?Gold:Brick);leaf.transform.localRotation=Quaternion.Euler(0,i*41+j*68,0);}}
             // Outdoor training equipment.
@@ -85,7 +86,7 @@ namespace District78.Editor
             for(int i=-1;i<=1;i+=2){var w=Node("Ring barrier",ring,V(i*4,1,0));var c=w.AddComponent<BoxCollider>();c.size=V(.2f,2,8);w=Node("Ring barrier",ring,V(0,1,i*4));c=w.AddComponent<BoxCollider>();c.size=V(8,2,.2f);}
             spots.Add(Spot(root,"ТУРНИР","TOURNAMENT",SpotKind.Arena,V(19,0,8.7f),2));
             arenaPlayer=Node("Player start",ring,V(0,.27f,-1.7f)).transform;arenaRival=Node("Rival start",ring,V(0,.27f,1.7f)).transform;
-            var coach=Person("Coach Mikhalych",Blue);coach.transform.SetParent(root,false);coach.transform.localPosition=V(2,0,4);coach.transform.rotation=Quaternion.Euler(0,180,0);
+            var coach=Person("Coach Mikhalych",Teal);coach.transform.SetParent(root,false);coach.transform.localPosition=V(2,0,4);coach.transform.rotation=Quaternion.Euler(0,180,0);
             spots.Add(Spot(root,"ТРЕНЕР МИХАЛЫЧ","COACH MIKHALYCH",SpotKind.Trainer,V(2,0,2.8f),0));
             var shop=Node("Kiosk",root,V(6,0,-8)).transform;
             Part("Shop back",shop,V(0,1.5f,1.4f),V(4,3,.18f),Wall,true);Part("Shop left",shop,V(-2,1.5f,0),V(.18f,3,2.8f),Wall,true);Part("Shop right",shop,V(2,1.5f,0),V(.18f,3,2.8f),Wall,true);Part("Shop roof",shop,V(0,3.05f,0),V(4.3f,.18f,3),Roof);Part("Shop front",shop,V(-.65f,1.5f,-1.4f),V(2.7f,3,.18f),Wall,true);Part("Awning",shop,V(0,2.7f,-1.7f),V(4.5f,.15f,1.1f),Red);Part("Window",shop,V(-.65f,1.55f,-1.52f),V(2.1f,1.2f,.08f),Glass);

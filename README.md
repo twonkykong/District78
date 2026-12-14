@@ -29,3 +29,6 @@ Install with Tools > District 78 > INSTALL UPDATE v0.6. Six new Quaternius CC0 F
 
 ## Visual Direction v0.8
 Install with Tools > District 78 > INSTALL UPDATE v0.8. Generated athletic blend shapes preserve the original CC0 rig, new period props and facade variation, shader lighting, contact shadows, improved camera and HUD. No new third-party dependencies. See Docs/V08_ACCEPTANCE.md. Unity and browser QA are required before release.
+
+## Cartoon Edition v0.9
+Install via Tools > District 78 > INSTALL UPDATE v0.9. Original rounded avatars on existing animation rig, bright autumn courtyard, new HUD artwork and animated rewards. See Docs/V09_ACCEPTANCE.md.

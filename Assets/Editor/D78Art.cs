@@ -25,16 +25,17 @@ namespace District78.Editor
             surfaceShader=Shader.Find("District78/Courtyard");
             if(!surfaceShader||!surfaceShader.isSupported||ShaderUtil.ShaderHasError(surfaceShader)){surfaceShader=Shader.Find("District78/SafeTint");Debug.LogWarning("[District78] Using SafeTint shader fallback.");}
             if(!surfaceShader||!surfaceShader.isSupported||ShaderUtil.ShaderHasError(surfaceShader))throw new InvalidOperationException("No supported tinted world shader.");
-            Wall=M("plaster",0xd7bd96,true); Brick=M("brick",0xb16a4e,true); Roof=M("roof",0x424945,true);
-            Glass=M("glass",0x527f98,false); Frame=M("frame",0xe4cfaa,true); Asphalt=M("asphalt",0x777d78,true); Path=M("path",0xd0c2a8,true);
-            Grass=M("grass",0x849b52,true); Metal=M("metal",0x527678,false); Wood=M("wood",0x916345,true); Skin=M("skin",0xc58c67,false);
+            Wall=M("plaster",0xf0d4ae,true); Brick=M("brick",0xc96749,true); Roof=M("roof",0x394b59,true);
+            Glass=M("glass",0x69acd4,false); Frame=M("frame",0xe4cfaa,true); Asphalt=M("asphalt",0x78838a,true); Path=M("path",0xe0c7a6,true);
+            Grass=M("grass",0x8bc34a,true); Metal=M("metal",0x31789c,false); Wood=M("wood",0xac7345,true); Skin=M("skin",0xc58c67,false);
             Hair=M("hair",0x45332a,false); Pants=M("pants",0x303d48,false); Shoes=M("shoes",0xd3cbb6,false);
-            Red=M("red",0xc05443,false); Blue=M("blue",0x397d9b,false); Cream=M("cream",0xe9d9b8,false); Green=M("green",0x7d9e50,false);
-            Gold=M("gold",0xe5b94c,false); White=M("white",0xf2e5ce,false);
-            Ochre=M("ochre",0xc98d36,false);Olive=M("olive",0x637b42,false);Rust=M("rust",0xa94d37,false);
-            Teal=M("teal",0x396b70,false);DarkGlass=M("dark_glass",0x344c5c,false);Curtain=M("curtain",0xd3c0a3,false);Concrete=M("concrete",0xb4ada0,true);
+            Red=M("red",0xe34f3c,false); Blue=M("blue",0x347bd0,false); Cream=M("cream",0xe9d9b8,false); Green=M("green",0x65ae4a,false);
+            Gold=M("gold",0xffc33c,false); White=M("white",0xf2e5ce,false);
+            Ochre=M("ochre",0xf3a528,false);Olive=M("olive",0x77a53c,false);Rust=M("rust",0xe47a32,false);
+            Teal=M("teal",0x3e9a98,false);DarkGlass=M("dark_glass",0x344c5c,false);Curtain=M("curtain",0xd3c0a3,false);Concrete=M("concrete",0xc9bca6,true);
             Panel=SpriteAsset("paper",256,128,0); ButtonSprite=SpriteAsset("button",256,96,1); Circle=SpriteAsset("circle",128,128,2); Stick=SpriteAsset("knob",128,128,3); Mark=SpriteAsset("marker",64,64,4); Icon=SpriteAsset("badge",128,128,5);
             ArrowSprite=SpriteAsset("direction_arrow",64,64,6);
+            D78CommercialArt.Generate();
             UiFont=AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/GolosText.ttf");
             if(!UiFont)UiFont=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Music=Wave("evening_loop",16f,0);Ambience=Wave("courtyard_air",8f,1);Step=Wave("step",.17f,2);
@@ -63,14 +64,14 @@ namespace District78.Editor
                 var rng=new System.Random(rgb);
                 for(int y=0;y<256;y++)for(int x=0;x<256;x++)
                 {
-                    float n=.84f+(float)rng.NextDouble()*.12f;float band=Mathf.PerlinNoise(x*.065f,y*.065f);
-                    if(name=="brick" && (y%16<2 || (x+(y/16%2)*16)%32<2))n*=.68f;
+                    float n=.94f+(float)rng.NextDouble()*.05f;float band=Mathf.PerlinNoise(x*.065f,y*.065f);
+                    if(name=="brick" && (y%16<2 || (x+(y/16%2)*16)%32<2))n*=.78f;
                     if(name=="asphalt")n*=.84f+.18f*Mathf.PerlinNoise(x*.16f,y*.16f);
                     if(name=="plaster")n*=.88f+.12f*Mathf.PerlinNoise(x*.025f,y*.04f);
                     if(name=="wood")n*=.80f+.18f*Mathf.PerlinNoise(x*.16f,y*.015f);
                     if(name=="grass")n*=.91f+.10f*Mathf.PerlinNoise(x*.09f,y*.08f);
                     if(name=="concrete")n*=.82f+.18f*band;
-                    if(name=="path" && (x%32==0||y%32==0))n*=.68f;
+                    if(name=="path" && (x%32==0||y%32==0))n*=.83f;
                     n*=.93f+band*.10f;n=Mathf.Clamp01(n);tex.SetPixel(x,y,new Color(n,n,n));
                 }
                 tex.Apply();File.WriteAllBytes(tp,tex.EncodeToPNG());Object.DestroyImmediate(tex);

@@ -57,11 +57,11 @@ Shader "District78/Courtyard"
                 // Broad-scale variation breaks the repeating UV grid without an extra texture sample.
                 float2 p=i.worldPos.xz;
                 half patch=(sin(p.x*.61+sin(p.y*.35)*2)*sin(p.y*.52+p.x*.18))*.5h+.5h;
-                baseColor*=lerp(1,lerp(.83h,1.13h,patch),_GroundDetail);
+                baseColor*=lerp(1,lerp(.93h,1.08h,patch),_GroundDetail);
                 half facade=sin(i.worldPos.x*.77+i.worldPos.z*.58+sin(i.worldPos.y*1.9))*.5h+.5h;
-                baseColor*=lerp(1,lerp(.87h,1.04h,facade),_Weathering);
+                baseColor*=lerp(1,lerp(.94h,1.03h,facade),_Weathering);
                 half sky=saturate(n.y*.5h+.5h);
-                half3 ambient=lerp(half3(.39,.43,.48),half3(.65,.70,.74),sky);
+                half3 ambient=lerp(half3(.48,.54,.63),half3(.72,.79,.87),sky);
                 half3 sunlight=half3(.58,.47,.32)*smoothstep(0,.85h,ndl)*lerp(.13h,1,shadow);
                 half3 lit=baseColor*(ambient+sunlight);
                 fixed4 col=fixed4(saturate(lit),1);

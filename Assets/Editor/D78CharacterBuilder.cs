@@ -57,44 +57,9 @@ namespace District78.Editor
             model.transform.localScale*= (id>=4?1.69f:1.82f)/Mathf.Max(.001f,bounds.size.y);
             bounds=skins[0].bounds;foreach(var skin in skins)bounds.Encapsulate(skin.bounds);
             visual.transform.position-=new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
-            // Keep the visual wrapper rotation and offset outside the Animator hierarchy.
-            int skinIndex=0;
-            var characterShader=Shader.Find("District78/Character");
-            if(!characterShader||!characterShader.isSupported||ShaderUtil.ShaderHasError(characterShader))characterShader=shader;
-            foreach(var skin in skins)
-            {
-                D78CharacterShape.Build(skin,id,skinIndex++);
-                var slots=skin.sharedMaterials;
-                for(int i=0;i<slots.Length;i++)
-                {
-                    var src=slots[i];string source=src?src.name:"Default";
-                    string key=Names[id]+"_"+name.Replace(" ","_")+"_"+source;
-                    // Reuse material by clothing category rather than every resident.
-                    key=Names[id]+"_"+jacket.name+"_"+source;
-                    foreach(char ch in Path.GetInvalidFileNameChars())key=key.Replace(ch,'_');
-                    string path="Assets/Materials/"+key+".mat";
-                    var mat=AssetDatabase.LoadAssetAtPath<Material>(path);
-                    if(!mat){mat=new Material(shader);AssetDatabase.CreateAsset(mat,path);}
-                    Color color=src&&src.HasProperty("_Color")?src.color:Color.white;
-                    string lower=source.ToLowerInvariant();
-                    if(lower.Contains("skin"))color=D78Art.C(0xc58c67);
-                    else if(lower.Contains("hair"))color=D78Art.C(id%2==0?0x44332a:0x73583f);
-                    else if(lower.Contains("shirt")||lower.Contains("dress")||lower.Contains("jacket"))color=jacket.color;
-                    else if(lower.Contains("pants"))color=D78Art.C(0x39464d);
-                    else if(lower.Contains("shoes"))color=D78Art.C(0xcfc3ab);
-                    mat.shader=characterShader;mat.color=color;mat.mainTexture=src&&src.HasProperty("_MainTex")?src.mainTexture:null;
-                    if(mat.HasProperty("_Fabric"))mat.SetFloat("_Fabric",lower.Contains("skin")||lower.Contains("hair")?0:.35f);
-                    EditorUtility.SetDirty(mat);slots[i]=mat;
-                }
-                skin.sharedMaterials=slots;var boundsLocal=skin.localBounds;boundsLocal.Expand(boundsLocal.size*.65f);skin.localBounds=boundsLocal;
-            }
-            actor.jacket=skins[0];actor.bodyMeshes=skins;
-            actor.baseBuild=id>=4?12:name=="Player"?22:name=="Rival"?35:name.Contains("Coach")?45:12+Mathf.Abs(name.GetHashCode()%26);
-            foreach(var skin in skins)
-            {
-                int shape=skin.sharedMesh.GetBlendShapeIndex("D78_Athletic");
-                if(shape>=0)skin.SetBlendShapeWeight(shape,actor.baseBuild);
-            }
+            // Preserve the imported skeleton and clips, replace all visible geometry.
+            foreach(var skin in skins)skin.enabled=false;
+            actor.baseBuild=id>=4?12:name=="Player"?18:name=="Rival"?35:name.Contains("Coach")?45:24;
             actor.animator=model.GetComponent<Animator>();
             if(!actor.animator)actor.animator=model.AddComponent<Animator>();
             actor.animator.applyRootMotion=false;actor.animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
@@ -106,6 +71,7 @@ namespace District78.Editor
                 Controllers.Add(id,controller);
             }
             actor.animator.runtimeAnimatorController=controller;
+            D78CartoonPeople.Build(actor,model.transform,id,name,jacket);
             D78VisualDirection.ContactShadow(root.transform);
             return actor;
         }

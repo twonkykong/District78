@@ -9,6 +9,9 @@ namespace District78
         public Transform leftForearm,rightForearm,leftShin,rightShin,leftHand,rightHand,leftFoot,rightFoot;
         public Renderer jacket;
         public SkinnedMeshRenderer[] bodyMeshes;
+        public Transform[] cartoonGrowth;
+        public Vector3[] cartoonRestScale;
+        public Renderer[] cartoonClothing;
         public float baseBuild=22;
         float shapeTarget=-1,shapeCurrent;
         public Animator animator;
@@ -89,12 +92,31 @@ namespace District78
         }
         void ApplyShape()
         {
+            if(cartoonGrowth!=null&&cartoonRestScale!=null)
+            {
+                float build=shapeCurrent*.01f;
+                for(int i=0;i<cartoonGrowth.Length&&i<cartoonRestScale.Length;i++)
+                {
+                    if(!cartoonGrowth[i])continue;
+                    cartoonGrowth[i].localScale=Vector3.Scale(cartoonRestScale[i],new Vector3(1+build*.36f,1,1+build*.25f));
+                }
+            }
             if(bodyMeshes==null)return;
             foreach(var skin in bodyMeshes)
             {
                 if(!skin||!skin.sharedMesh)continue;
                 int index=skin.sharedMesh.GetBlendShapeIndex("D78_Athletic");
                 if(index>=0)skin.SetBlendShapeWeight(index,shapeCurrent);
+            }
+        }
+        public void SetCartoonOutfit(bool purchased)
+        {
+            if(cartoonClothing==null)return;
+            var block=new MaterialPropertyBlock();
+            foreach(var part in cartoonClothing)
+            {
+                if(!part)continue;
+                part.GetPropertyBlock(block);block.SetColor("_Color",purchased?new Color(.72f,1f,.88f):Color.white);part.SetPropertyBlock(block);
             }
         }
         void Update()

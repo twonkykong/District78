@@ -1,0 +1,4 @@
+# District78 v0.9 Cartoon Edition
+Reference: bright golden autumn 1978 courtyard, original blocky rounded avatars, expressive faces, blue tracksuit and white details, dark/gold HUD, cream quest panel, dimensional red action button. The reference is an illustration, not a Unity render. Install: Tools > District 78 > INSTALL UPDATE v0.9. Save keys unchanged.
+New original segmented meshes with baked colours on the hidden imported animation rig; visual-only muscle growth; original UI sprites, foliage, flowers, chalk, tyres, workshop decor and reward animations.
+Manual QA required (not performed here): Unity compile/setup; inspect avatar front/back/side, verify attachment, eyes, hands, sports, cargo, combat, growth 0/100/230; inspect HUD in RU/EN and narrow screens, verify prop colliders and NPC navigation; profile WebGL on mobile; compare actual game screenshots against reference. No claim of pixel-for-pixel match or verified commercial readiness.

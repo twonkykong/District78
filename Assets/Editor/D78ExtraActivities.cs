@@ -10,32 +10,7 @@ namespace District78.Editor
         static Vector3 V(float x,float y,float z)=>new Vector3(x,y,z);
         internal static GameObject Tree(Transform root,Vector3 position,float height,int seed)
         {
-            string path="Assets/Models/Vegetation/Tree"+(1+seed%4)+".fbx";
-            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if(!asset)throw new System.InvalidOperationException("Missing tree: "+path);
-            var wrapper=Node("Tree "+seed,root,position);
-            var model=(GameObject)PrefabUtility.InstantiatePrefab(asset,wrapper.transform);
-            var renderers=model.GetComponentsInChildren<Renderer>(true);if(renderers.Length==0)throw new System.InvalidOperationException("Tree renderer missing");
-            var bounds=renderers[0].bounds;foreach(var r in renderers)bounds.Encapsulate(r.bounds);
-            model.transform.localScale*=height/Mathf.Max(.01f,bounds.size.y);
-            bounds=renderers[0].bounds;foreach(var r in renderers)bounds.Encapsulate(r.bounds);
-            model.transform.position+=position-new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
-            wrapper.transform.localRotation=Quaternion.Euler(0,seed*71,0);
-            foreach(var renderer in renderers)
-            {
-                var slots=renderer.sharedMaterials;
-                for(int i=0;i<slots.Length;i++)
-                {
-                    var src=slots[i];string n=src?src.name.ToLowerInvariant():"";
-                    Color color=src&&src.HasProperty("_Color")?src.color:Color.green;
-                    bool leaves=n.Contains("leaf")||n.Contains("leav")||n.Contains("foli")||color.g>color.r*1.12f;
-                    Material[] canopy={Olive,Green,Ochre,Gold,Rust};
-                    slots[i]=leaves?canopy[Mathf.Abs(seed*7+i*3)%canopy.Length]:Wood;
-                }
-                renderer.sharedMaterials=slots;
-            }
-            var capsule=wrapper.AddComponent<CapsuleCollider>();capsule.center=V(0,height*.22f,0);capsule.height=height*.44f;capsule.radius=.25f;
-            return wrapper;
+            return D78CartoonYard.Tree(root,position,height,seed);
         }
         public static void Build(Transform root,List<DistrictSpot> spots,DistrictSpot job,Transform gym,Transform shop)
         {
