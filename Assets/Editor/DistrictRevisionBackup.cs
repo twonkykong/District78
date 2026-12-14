@@ -9,7 +9,7 @@ namespace District78.Editor
     [InitializeOnLoad]
     internal static class DistrictRevisionBackup
     {
-        const string AttemptKey = "District78.Install.v7.Attempted";
+        const string AttemptKey = "District78.Install.v8.Attempted";
         static DistrictRevisionBackup()
         {
             EditorApplication.playModeStateChanged += OnPlay;
@@ -32,11 +32,11 @@ namespace District78.Editor
             if (!legacy && DistrictProjectBuilder.CurrentSceneExists()) return;
             if (scene.isDirty)
             {
-                Debug.LogWarning("[District78 v0.7] Save your open scene, then select INSTALL UPDATE v0.7.");
+                Debug.LogWarning("[District78 v0.8] Save your open scene, then select INSTALL UPDATE v0.8.");
                 return;
             }
             SessionState.SetBool(AttemptKey, true);
-            Debug.Log("[District78 v0.7] Old project detected. Installing current Yard.");
+            Debug.Log("[District78 v0.8] Old project detected. Installing current Yard.");
             DistrictProjectBuilder.OpenOrInstall();
         }
 
@@ -45,7 +45,7 @@ namespace District78.Editor
             if (state != PlayModeStateChange.ExitingEditMode) return;
             if (EditorSceneManager.GetActiveScene().path == DistrictProjectBuilder.ScenePath && DistrictProjectBuilder.CurrentSceneExists()) return;
             EditorApplication.isPlaying = false;
-            Debug.LogWarning("[District78 v0.7] Old/wrong scene. Installing the current Yard; press Play again after successful setup.");
+            Debug.LogWarning("[District78 v0.8] Old/wrong scene. Installing the current Yard; press Play again after successful setup.");
             EditorApplication.delayCall += InstallAfterExit;
         }
 

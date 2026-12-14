@@ -11,11 +11,11 @@ namespace District78.Editor
     public static class DistrictProjectBuilder
     {
         public const string ScenePath=Root+"/Scenes/Yard.unity";
-        public const int Revision=7;
+        public const int Revision=8;
         public static bool CurrentSceneExists()=>File.Exists(ScenePath)&&System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(ScenePath),@"(?m)^\s*sceneRevision:\s*"+Revision+@"\s*$");
         [MenuItem("Tools/District 78/Setup Full Project",false,10)]
         public static void Setup()=>BuildYard(false);
-        [MenuItem("Tools/District 78/INSTALL UPDATE v0.7",false,0)]
+        [MenuItem("Tools/District 78/INSTALL UPDATE v0.8",false,0)]
         public static void InstallUpdate()=>BuildYard(false);
         public static void OpenOrInstall()=>BuildYard(false);
         [MenuItem("Tools/District 78/Rebuild Yard (Backup)",false,11)]
@@ -51,6 +51,7 @@ namespace District78.Editor
                 step="construct courtyard";
                 var spots=D78World.Build(world.transform,out var spawn,out var arenaPlayer,out var arenaRival,out var upgrades);
                 D78YardPolish.Build(world.transform);
+                D78VisualDirection.Dress(world.transform);
                 step="import player and rival";
                 var actor=Person("Player",Red);actor.transform.position=spawn.position;
                 actor.broom=D78YardPolish.Broom(actor.transform);
@@ -62,10 +63,10 @@ namespace District78.Editor
                 foreach(var t in rival.GetComponentsInChildren<Transform>())t.gameObject.layer=2;
                 PrefabUtility.SaveAsPrefabAssetAndConnect(rival.gameObject,Root+"/Prefabs/Rival.prefab",InteractionMode.AutomatedAction);
                 var cameraGo=Node("Main Camera",null,spawn.position+new Vector3(0,3,-5));cameraGo.tag="MainCamera";
-                var cam=cameraGo.AddComponent<Camera>();cam.clearFlags=CameraClearFlags.Skybox;cam.backgroundColor=C(0x94b9d1);cam.fieldOfView=61;cam.nearClipPlane=.1f;cam.farClipPlane=180;cam.allowHDR=false;cam.allowMSAA=true;
+                var cam=cameraGo.AddComponent<Camera>();cam.clearFlags=CameraClearFlags.Skybox;cam.backgroundColor=C(0x94b9d1);cam.fieldOfView=55;cam.nearClipPlane=.1f;cam.farClipPlane=180;cam.allowHDR=false;cam.allowMSAA=true;
                 cameraGo.AddComponent<AudioListener>();motor.view=cam;
-                var sun=Node("Late afternoon sun",null,Vector3.zero);sun.transform.rotation=Quaternion.Euler(43,-39,0);
-                var light=sun.AddComponent<Light>();light.type=LightType.Directional;light.color=C(0xffe6c6);light.intensity=1.05f;light.shadows=LightShadows.Soft;light.shadowStrength=.58f;
+                var sun=Node("Late afternoon sun",null,Vector3.zero);sun.transform.rotation=Quaternion.Euler(36,-44,0);
+                var light=sun.AddComponent<Light>();light.type=LightType.Directional;light.color=C(0xffe6c6);light.intensity=1.05f;light.shadows=LightShadows.Soft;light.shadowStrength=.78f;light.shadowBias=.035f;light.shadowNormalBias=.35f;
                 RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;RenderSettings.ambientSkyColor=C(0xd0e0e6);RenderSettings.ambientEquatorColor=C(0xa6b8a2);RenderSettings.ambientGroundColor=C(0x8a795e);RenderSettings.ambientIntensity=.8f;RenderSettings.reflectionIntensity=0;
                 var skyShader=Shader.Find("District78/Sky");
                 if(skyShader&&skyShader.isSupported&&!ShaderUtil.ShaderHasError(skyShader))
@@ -75,7 +76,7 @@ namespace District78.Editor
                     sky.shader=skyShader;EditorUtility.SetDirty(sky);RenderSettings.skybox=sky;
                 }
                 else cam.clearFlags=CameraClearFlags.SolidColor;
-                RenderSettings.fog=true;RenderSettings.fogColor=C(0xc3d4d7);RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=55;RenderSettings.fogEndDistance=155;
+                RenderSettings.fog=true;RenderSettings.fogColor=C(0xc8d4cb);RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=38;RenderSettings.fogEndDistance=135;
                 var core=Node("District game",null,Vector3.zero);var game=core.AddComponent<DistrictGame>();game.sceneRevision=Revision;
                 var platform=Node("D78_Platform",null,Vector3.zero).AddComponent<DistrictAds>();
                 var audio=Node("Audio mix",null,Vector3.zero).AddComponent<DistrictAudio>();
@@ -90,20 +91,21 @@ namespace District78.Editor
                 step="save scene and verify references";
                 if(!game.modalCard||!game.settingsPanel||!game.musicSlider||!game.sfxSlider||!game.motor||!game.motor.actor)throw new InvalidOperationException("Required UI or player references are missing.");
                 if(!game.motor.actor.animator || !game.motor.actor.animator.runtimeAnimatorController)throw new InvalidOperationException("Character animation controller missing.");
+                if(game.motor.actor.bodyMeshes==null||!System.Array.Exists(game.motor.actor.bodyMeshes,s=>s&&s.sharedMesh&&s.sharedMesh.GetBlendShapeIndex("D78_Athletic")>=0))throw new InvalidOperationException("Athletic mesh generation failed.");
                 var nav=world.GetComponent<DistrictNavigation>();if(!nav||!nav.data)throw new InvalidOperationException("Navigation data missing.");
                 EditorSceneManager.MarkSceneDirty(scene);
                 if(!EditorSceneManager.SaveScene(scene,ScenePath))throw new IOException("Failed to save "+ScenePath);
                 EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
                 AssetDatabase.SaveAssets();AssetDatabase.Refresh();
-                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.7 revision marker.");
+                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.8 revision marker.");
                 step="archive legacy folder";
                 DistrictLegacyCleanup.Archive();
                 Selection.activeObject=AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
-                Debug.Log("[District78 v0.7] INSTALL SUCCESS: "+ScenePath+". Press Play.");
+                Debug.Log("[District78 v0.8] INSTALL SUCCESS: "+ScenePath+". Press Play.");
             }
             catch(Exception e)
             {
-                Debug.LogError("[District78 v0.7] INSTALL FAILED at "+step+"\n"+e);
+                Debug.LogError("[District78 v0.8] INSTALL FAILED at "+step+"\n"+e);
                 EditorUtility.ClearProgressBar();
                 if(!string.IsNullOrEmpty(previousScene)&&File.Exists(previousScene))EditorSceneManager.OpenScene(previousScene);
                 EditorUtility.DisplayDialog("District78 installation failed",step+"\n"+e.Message+"\nSee Console for the full exception. Old local assets have not been intentionally deleted.","OK");
@@ -116,12 +118,12 @@ namespace District78.Editor
         }
         static void ConfigureProject()
         {
-            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.7.0";
+            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.8.0";
             UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline=null;QualitySettings.renderPipeline=null;PlayerSettings.colorSpace=ColorSpace.Gamma;PlayerSettings.defaultScreenWidth=1920;PlayerSettings.defaultScreenHeight=1080;
             PlayerSettings.runInBackground=false; // WebGL uses Unity 2022.3 platform defaults; do not override the graphics API list.
             PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;PlayerSettings.WebGL.decompressionFallback=true;
             PlayerSettings.WebGL.template="PROJECT:District78";
-            QualitySettings.vSyncCount=0;QualitySettings.antiAliasing=2;QualitySettings.shadows=ShadowQuality.All;QualitySettings.shadowDistance=32;QualitySettings.shadowCascades=0;QualitySettings.pixelLightCount=1;
+            QualitySettings.vSyncCount=0;QualitySettings.antiAliasing=2;QualitySettings.shadows=ShadowQuality.All;QualitySettings.shadowDistance=42;QualitySettings.shadowCascades=0;QualitySettings.pixelLightCount=1;
         }
         [MenuItem("Tools/District 78/Validate Project",false,20)]
         public static void Validate()

@@ -139,6 +139,11 @@ namespace District78.Editor
             var b=Node("Panel apartment block",root,pos).transform;float h=floors*2.7f;
             Part("Foundation",b,V(0,.32f,0),V(width+.04f,.64f,depth+.04f),Brick,true);
             Part("Plaster structure",b,V(0,h*.5f+.64f,0),V(width,h,depth),Wall,true);
+            if(detailed)for(int side=-1;side<=1;side+=2)
+            {
+                Part("Weathered concrete plinth",b,V(0,.82f,side*(depth*.5f+.04f)),V(width,.36f,.10f),Concrete);
+                for(int k=1;k<floors;k++)Part("Panel band",b,V(0,k*2.7f+.64f,side*(depth*.5f+.06f)),V(width,.12f,.09f),Concrete);
+            }
             for(int end=-1;end<=1;end+=2){Part("End wall cladding",b,V(end*(width*.5f+.04f),h*.5f+.64f,0),V(.045f,h-.15f,depth-.18f),Brick);for(int floor=1;floor<floors;floor++)Part("End seam",b,V(end*(width*.5f+.08f),floor*2.7f+.64f,0),V(.04f,.08f,depth),Frame);}
             Part("Roof cornice",b,V(0,h+.70f,0),V(width+.4f,.35f,depth+.4f),Roof);
             int cols=Mathf.FloorToInt(width/(detailed?2.5f:3.2f));
@@ -153,7 +158,13 @@ namespace District78.Editor
                     {
                         float x=(i-(cols-1)*.5f)*(detailed?2.5f:3.2f);
                         Part("Window surround",b,V(x,y,z),V(1.47f,1.55f,.13f),Frame);
-                        Part("Recessed glazing",b,V(x,y,z+side*.08f),V(1.23f,1.3f,.04f),Glass);
+                        int variation=Mathf.Abs(Mathf.RoundToInt(pos.x)*17+Mathf.RoundToInt(pos.z)*31+i*11+floor*7+side*3)%11;
+                        Part("Recessed glazing",b,V(x,y,z+side*.08f),V(1.23f,1.3f,.04f),variation<3?DarkGlass:Glass);
+                        if(detailed&&variation%3==0)
+                        {
+                            float curtainX=x+(variation%2==0?-.30f:.30f);
+                            Part("Window curtain",b,V(curtainX,y,z+side*.106f),V(.51f,1.24f,.025f),variation==0?Cream:Curtain);
+                        }
                         if(detailed){Part("Mullion",b,V(x,y,z+side*.115f),V(.07f,1.36f,.045f),Frame);
                         Part("Sill",b,V(x,y-.79f,z+side*.12f),V(1.54f,.095f,.3f),Cream);}
                         if(detailed&&floor>0&&i%3==1){Part("Balcony slab",b,V(x,y-.77f,z+side*.52f),V(1.9f,.15f,1.15f),Roof);Part("Balcony rail",b,V(x,y-.33f,z+side*1.02f),V(1.86f,.75f,.08f),Metal);for(int k=-1;k<=1;k+=2)Part("Balcony side",b,V(x+k*.93f,y-.33f,z+side*.53f),V(.08f,.75f,1.03f),Metal);}
@@ -163,6 +174,15 @@ namespace District78.Editor
                 {
                     Part("Entrance recess",b,V(i*width*.24f,1.25f,z+side*.15f),V(1.4f,2.45f,.12f),Metal);
                     Part("Entrance canopy",b,V(i*width*.24f,2.6f,z+side*.7f),V(2,.18f,1.5f),Roof);
+                    if(detailed)
+                    {
+                        float x=i*width*.24f;
+                        Part("Painted entrance door",b,V(x,1.25f,z+side*.22f),V(1.18f,2.12f,.06f),i==1?Teal:Wood);
+                        Part("Door glass",b,V(x,1.75f,z+side*.265f),V(.66f,.55f,.025f),DarkGlass);
+                        Part("Door pull",b,V(x+.43f,1.06f,z+side*.30f),V(.055f,.29f,.07f),Metal);
+                        Part("Entrance light",b,V(x,2.41f,z+side*.25f),V(.28f,.14f,.12f),Cream);
+                        Part("Concrete step",b,V(x,.11f,z+side*.51f),V(1.72f,.20f,.68f),Concrete,true);
+                    }
                 }
             }
             // Merge static facade mesh per material, while retaining collider objects.

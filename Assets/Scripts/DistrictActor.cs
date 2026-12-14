@@ -8,6 +8,9 @@ namespace District78
         public Transform visual, leftArm,rightArm,leftLeg,rightLeg,torso,hips;
         public Transform leftForearm,rightForearm,leftShin,rightShin,leftHand,rightHand,leftFoot,rightFoot;
         public Renderer jacket;
+        public SkinnedMeshRenderer[] bodyMeshes;
+        public float baseBuild=22;
+        float shapeTarget=-1,shapeCurrent;
         public Animator animator;
         public Transform broom;
         bool alternateRep;
@@ -78,7 +81,27 @@ namespace District78
             if(station&&station.equipment){station.equipment.position=equipmentStart;station.equipment.rotation=equipmentRotation;}
             station=null;repEnd=0;actionEnd=0;State("Idle",true);
         }
-        public void Shape(int strength){} // Body morph awaits compatible meshes; do not distort skeleton.
+        public void Shape(int strength)
+        {
+            // No bone scaling: mesh blend shape preserves all hand/foot targets.
+            shapeTarget=Mathf.Lerp(baseBuild,100,Mathf.SmoothStep(0,1,Mathf.Clamp01(strength/230f)));
+            if(shapeCurrent==0){shapeCurrent=shapeTarget;ApplyShape();}
+        }
+        void ApplyShape()
+        {
+            if(bodyMeshes==null)return;
+            foreach(var skin in bodyMeshes)
+            {
+                if(!skin||!skin.sharedMesh)continue;
+                int index=skin.sharedMesh.GetBlendShapeIndex("D78_Athletic");
+                if(index>=0)skin.SetBlendShapeWeight(index,shapeCurrent);
+            }
+        }
+        void Update()
+        {
+            if(shapeTarget<0||Mathf.Abs(shapeCurrent-shapeTarget)<.05f)return;
+            shapeCurrent=Mathf.MoveTowards(shapeCurrent,shapeTarget,Time.deltaTime*55);ApplyShape();
+        }
         public void Animate(float speed,bool guard=false)
         {
             if(!animator)return;

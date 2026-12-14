@@ -26,7 +26,7 @@ namespace District78
         public GameObject modalHeader;
         public Slider musicSlider, sfxSlider;
         public Text musicValue, sfxValue, musicCaption, sfxCaption;
-        public Text brandCaption, objectiveDistance;
+        public Text brandCaption, objectiveDistance, levelBadge, powerStats, reputationStats, energyStats, questHeading;
         public RectTransform objectiveArrow;
         public Renderer[] gymUpgrades;
         DistrictSave save;
@@ -62,7 +62,7 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=7 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=8 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
@@ -552,7 +552,12 @@ namespace District78
         MaterialPropertyBlock outfitBlock;
         void RefreshHud()
         {
-            stats.text=L("УР. ","LV. ")+save.Level+"   •   "+save.money+" ₽\n"+L("СИЛА ","STR ")+save.strength+"   "+L("ВЫНОСЛ. ","STA ")+save.stamina+"   "+L("РЕП. ","REP ")+save.reputation;
+            stats.text=save.money.ToString("N0")+" ₽";
+            if(levelBadge)levelBadge.text=save.Level.ToString();
+            if(powerStats)powerStats.text=L("СИЛА ","STR ")+save.strength+"  ·  "+L("ВЫН. ","STA ")+save.stamina;
+            if(reputationStats)reputationStats.text=L("РЕП. ","REP ")+save.reputation;
+            if(energyStats)energyStats.text=L("ЭНЕРГИЯ ","ENERGY ")+Mathf.FloorToInt(save.energy)+"%";
+            if(questHeading)questHeading.text=L("ЗАДАНИЕ","OBJECTIVE");
             objective.text=jobSpot?L("Подработка: ","Job: ")+delivered+"/"+workItems.Length:save.story==0?L("Найди тренера Михалыча","Find coach Mikhalych"):save.story==1?L("Сделай подход на турнике","Complete a pull-up set"):save.story==2?L("Выиграй первый спарринг","Win your first sparring match"):L("Тренируйся · побеждай · развивай зал","Train · win · restore the gym");
             energyFill.anchorMax=new Vector2(Mathf.Clamp01(save.energy/100),1);
             if(motor.actor.jacket && save.outfit>0 && outfitBlock==null){outfitBlock=new MaterialPropertyBlock();var slots=motor.actor.jacket.sharedMaterials;for(int i=0;i<slots.Length;i++){if(!slots[i]||!slots[i].name.ToLowerInvariant().Contains("shirt"))continue;motor.actor.jacket.GetPropertyBlock(outfitBlock,i);outfitBlock.SetColor("_Color",new Color(.25f,.46f,.58f));motor.actor.jacket.SetPropertyBlock(outfitBlock,i);}}

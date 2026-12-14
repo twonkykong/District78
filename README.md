@@ -26,3 +26,6 @@ Update via Tools > District 78 > INSTALL UPDATE v0.5. See Docs/V05_ACCEPTANCE.md
 
 ## Living District v0.6 (development slice)
 Install with Tools > District 78 > INSTALL UPDATE v0.6. Six new Quaternius CC0 FBXs with embedded motion clips, generated editable animation assets in Assets/Animations/Characters, a baked NavMesh asset, four jobs, and additional interactables. Old Kenney character FBXs are not used. See Docs/V06_ACCEPTANCE.md for scope and manual tests. This commit is not Unity-tested or WebGL-certified.
+
+## Visual Direction v0.8
+Install with Tools > District 78 > INSTALL UPDATE v0.8. Generated athletic blend shapes preserve the original CC0 rig, new period props and facade variation, shader lighting, contact shadows, improved camera and HUD. No new third-party dependencies. See Docs/V08_ACCEPTANCE.md. Unity and browser QA are required before release.

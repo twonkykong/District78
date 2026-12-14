@@ -29,7 +29,8 @@ namespace District78.Editor
                     var src=slots[i];string n=src?src.name.ToLowerInvariant():"";
                     Color color=src&&src.HasProperty("_Color")?src.color:Color.green;
                     bool leaves=n.Contains("leaf")||n.Contains("leav")||n.Contains("foli")||color.g>color.r*1.12f;
-                    slots[i]=leaves?(seed%3==0?Gold:Green):Wood;
+                    Material[] canopy={Olive,Green,Ochre,Gold,Rust};
+                    slots[i]=leaves?canopy[Mathf.Abs(seed*7+i*3)%canopy.Length]:Wood;
                 }
                 renderer.sharedMaterials=slots;
             }

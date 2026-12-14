@@ -17,7 +17,8 @@ namespace District78
         Vector3 dodgeDirection;
         public Vector3 Velocity { get; private set; }
         CharacterController controller;
-        float yaw, pitch = 12, vertical;
+        float yaw, pitch = 16, vertical;
+        float cameraDistance=3.25f;
         public float speed = 4.1f;
         void Awake() { controller = GetComponent<CharacterController>(); yaw = transform.eulerAngles.y; }
         void Update()
@@ -45,26 +46,53 @@ namespace District78
             if (!view) return;
             if(preview)
             {
-                float angleTime=Time.unscaledTime*.12f;Vector3 focus=new Vector3(3.2f,1.3f,4.0f);
-                Vector3 shot=new Vector3(5.5f+Mathf.Sin(angleTime)*1.6f,3.8f,-8.7f+Mathf.Cos(angleTime)*.7f);
+                float angleTime=Time.unscaledTime*.16f;Vector3 focus=new Vector3(0,1.1f,1.5f);
+                Vector3 shot=new Vector3(3.6f+Mathf.Sin(angleTime)*1.1f,2.45f,-5.7f+Mathf.Cos(angleTime)*.65f);
                 view.transform.position=Vector3.Lerp(view.transform.position,shot,1-Mathf.Exp(-Time.unscaledDeltaTime*4));
                 view.transform.rotation=Quaternion.Slerp(view.transform.rotation,Quaternion.LookRotation(focus-view.transform.position),1-Mathf.Exp(-Time.unscaledDeltaTime*5));return;
             }
             if(trainingView)
             {
-                Vector3 center=transform.position+Vector3.up*1.1f;Vector3 shot=center+transform.right*2.7f+transform.forward*2.5f+Vector3.up*.35f;
-                Vector3 off=shot-center;if(Physics.SphereCast(center,.15f,off.normalized,out RaycastHit trainingHit,off.magnitude,obstruction,QueryTriggerInteraction.Ignore))shot=center+off.normalized*Mathf.Max(.45f,trainingHit.distance-.18f);
-                view.transform.position=Vector3.Lerp(view.transform.position,shot,1-Mathf.Exp(-Time.unscaledDeltaTime*8));view.transform.rotation=Quaternion.LookRotation(center-view.transform.position);return;
+                Vector3 center=transform.position+Vector3.up*1.08f;
+                Vector3 best=center+transform.right*2.7f+transform.forward*1.7f+Vector3.up*.28f;float bestScore=-1;
+                // Prefer an unobstructed three-quarter angle rather than looking through equipment.
+                foreach(float a in new[]{65f,-65f,105f,-105f,150f,-150f})
+                {
+                    Vector3 off=Quaternion.AngleAxis(a,Vector3.up)*transform.forward*3.1f+Vector3.up*.36f;
+                    float clear=ClearCameraDistance(center,off);
+                    Vector3 candidate=center+off.normalized*clear;
+                    float score=clear-.12f*Vector3.Distance(candidate,view.transform.position);
+                    if(score>bestScore){bestScore=score;best=candidate;}
+                }
+                PlaceCamera(center,best,10);view.fieldOfView=Mathf.Lerp(view.fieldOfView,52,1-Mathf.Exp(-Time.unscaledDeltaTime*6));return;
             }
-            Vector3 target = transform.position + Vector3.up * 1.45f;
-            Quaternion angle = Quaternion.Euler(pitch, yaw, 0);
-            Vector3 desired = target - angle * Vector3.forward * 4.1f + angle * Vector3.right * .55f;
-            Vector3 offset = desired - target;
-            if (Physics.SphereCast(target, .19f, offset.normalized, out RaycastHit hit, offset.magnitude, obstruction, QueryTriggerInteraction.Ignore))
-                desired = target + offset.normalized * Mathf.Max(.35f, hit.distance - .18f);
-            view.transform.position = Vector3.Lerp(view.transform.position, desired, 1 - Mathf.Exp(-Time.unscaledDeltaTime * 15));
-            Vector3 focusDirection=target-view.transform.position;
-            if(focusDirection.sqrMagnitude>.0001f)view.transform.rotation=Quaternion.LookRotation(focusDirection);
+            Vector3 target=transform.position+Vector3.up*1.16f;
+            Quaternion angle=Quaternion.Euler(pitch,yaw,0);
+            float wanted=combat?3.55f:carrying?3.45f:3.05f;
+            cameraDistance=Mathf.Lerp(cameraDistance,wanted,1-Mathf.Exp(-Time.unscaledDeltaTime*6));
+            Vector3 offset=-angle*Vector3.forward*cameraDistance+angle*Vector3.right*.42f+Vector3.up*.20f;
+            Vector3 desired=target+offset.normalized*ClearCameraDistance(target,offset);
+            PlaceCamera(target,desired,12);
+            float fov=Velocity.magnitude>4.5f?59:55;
+            view.fieldOfView=Mathf.Lerp(view.fieldOfView,fov,1-Mathf.Exp(-Time.unscaledDeltaTime*5));
+        }
+        float ClearCameraDistance(Vector3 focus,Vector3 offset)
+        {
+            if(offset.sqrMagnitude<.0001f)return 0;
+            if(Physics.SphereCast(focus,.22f,offset.normalized,out RaycastHit hit,offset.magnitude,obstruction,QueryTriggerInteraction.Ignore))
+                return Mathf.Clamp(hit.distance-.16f,.32f,offset.magnitude);
+            return offset.magnitude;
+        }
+        void PlaceCamera(Vector3 focus,Vector3 desired,float rate)
+        {
+            Vector3 next=Vector3.Lerp(view.transform.position,desired,1-Mathf.Exp(-Time.unscaledDeltaTime*rate));
+            Vector3 offset=next-focus;
+            if(offset.sqrMagnitude>.0001f)
+            {
+                next=focus+offset.normalized*ClearCameraDistance(focus,offset);
+                view.transform.position=next;
+                view.transform.rotation=Quaternion.LookRotation(focus-next);
+            }
         }
         // Short collision-aware approach so the hands meet the cargo instead of lifting it from a distance.
         public bool StepToJob(Vector3 target,float stopDistance)

@@ -14,6 +14,7 @@ namespace District78.Editor
         static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
         public static Material Wall, Brick, Roof, Glass, Frame, Asphalt, Path, Grass, Metal, Wood, Skin, Hair, Pants, Shoes, Red, Blue, Cream, Green, Gold, White;
+        public static Material Ochre, Olive, Rust, Teal, DarkGlass, Curtain, Concrete;
         public static Sprite Panel, ButtonSprite, Circle, Stick, Mark, Icon, ArrowSprite;
         public static Font UiFont;
         public static AudioClip Music, Ambience, Step, Hit, Success, Click;
@@ -30,6 +31,8 @@ namespace District78.Editor
             Hair=M("hair",0x45332a,false); Pants=M("pants",0x303d48,false); Shoes=M("shoes",0xd3cbb6,false);
             Red=M("red",0xc05443,false); Blue=M("blue",0x397d9b,false); Cream=M("cream",0xe9d9b8,false); Green=M("green",0x7d9e50,false);
             Gold=M("gold",0xe5b94c,false); White=M("white",0xf2e5ce,false);
+            Ochre=M("ochre",0xc98d36,false);Olive=M("olive",0x637b42,false);Rust=M("rust",0xa94d37,false);
+            Teal=M("teal",0x396b70,false);DarkGlass=M("dark_glass",0x344c5c,false);Curtain=M("curtain",0xd3c0a3,false);Concrete=M("concrete",0xb4ada0,true);
             Panel=SpriteAsset("paper",256,128,0); ButtonSprite=SpriteAsset("button",256,96,1); Circle=SpriteAsset("circle",128,128,2); Stick=SpriteAsset("knob",128,128,3); Mark=SpriteAsset("marker",64,64,4); Icon=SpriteAsset("badge",128,128,5);
             ArrowSprite=SpriteAsset("direction_arrow",64,64,6);
             UiFont=AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/GolosText.ttf");
@@ -52,6 +55,8 @@ namespace District78.Editor
             string path=Root+"/Materials/"+name+".mat";var existing=AssetDatabase.LoadAssetAtPath<Material>(path);
             var shader=surfaceShader;
             var mat=existing?existing:new Material(shader){name=name};mat.shader=shader;mat.SetColor("_Color",C(rgb));mat.mainTexture=null;mat.mainTextureScale=Vector2.one;
+            if(mat.HasProperty("_GroundDetail"))mat.SetFloat("_GroundDetail",name=="grass"?1:name=="asphalt" ? .65f:name=="path" ? .24f:0);
+            if(mat.HasProperty("_Weathering"))mat.SetFloat("_Weathering",name=="brick"||name=="plaster"||name=="concrete" ? .75f:0);
             if(texture)
             {
                 string tp=Root+"/Textures/"+name+".png";var tex=new Texture2D(256,256,TextureFormat.RGB24,false);
@@ -63,13 +68,16 @@ namespace District78.Editor
                     if(name=="asphalt")n*=.84f+.18f*Mathf.PerlinNoise(x*.16f,y*.16f);
                     if(name=="plaster")n*=.88f+.12f*Mathf.PerlinNoise(x*.025f,y*.04f);
                     if(name=="wood")n*=.80f+.18f*Mathf.PerlinNoise(x*.16f,y*.015f);
-                    if(name=="grass")n*=.80f+.20f*Mathf.PerlinNoise(x*.09f,y*.08f);
+                    if(name=="grass")n*=.91f+.10f*Mathf.PerlinNoise(x*.09f,y*.08f);
+                    if(name=="concrete")n*=.82f+.18f*band;
                     if(name=="path" && (x%32==0||y%32==0))n*=.68f;
-                    n*=.88f+band*.14f;n=Mathf.Clamp01(n);tex.SetPixel(x,y,new Color(n,n,n));
+                    n*=.93f+band*.10f;n=Mathf.Clamp01(n);tex.SetPixel(x,y,new Color(n,n,n));
                 }
                 tex.Apply();File.WriteAllBytes(tp,tex.EncodeToPNG());Object.DestroyImmediate(tex);
                 AssetDatabase.ImportAsset(tp,ImportAssetOptions.ForceSynchronousImport);
-                mat.mainTexture=AssetDatabase.LoadAssetAtPath<Texture2D>(tp);mat.mainTextureScale=Vector2.one*(name=="grass"?110:name=="asphalt"?36:name=="path"?16:3);
+                var ti=AssetImporter.GetAtPath(tp) as TextureImporter;
+                if(ti){ti.wrapMode=TextureWrapMode.Repeat;ti.mipmapEnabled=true;ti.anisoLevel=4;ti.SaveAndReimport();}
+                mat.mainTexture=AssetDatabase.LoadAssetAtPath<Texture2D>(tp);mat.mainTextureScale=Vector2.one*(name=="grass"?74:name=="asphalt"?36:name=="path"?16:3);
             }
             if(!existing)AssetDatabase.CreateAsset(mat,path);else EditorUtility.SetDirty(mat);materials[name]=mat;return mat;
         }
