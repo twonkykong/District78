@@ -78,9 +78,9 @@ namespace District78.Editor
             }
             var g=new Geometry();
             Vector3 shoulder=(a.leftArm.position+a.rightArm.position)*.5f,waist=a.hips.position;
-            float bodyHeight=Mathf.Clamp(Vector3.Distance(waist,shoulder)+.16f,.43f,.65f);
-            float width=Mathf.Clamp(Vector3.Distance(a.leftArm.position,a.rightArm.position)+.10f,.40f,.54f);
-            Vector3 chest=Vector3.Lerp(waist,shoulder,.57f);
+            float bodyHeight=.54f;
+            float width=.40f;
+            Vector3 chest=Vector3.Lerp(waist,shoulder,.54f);
             g.Box(V(0,.025f,0),V(width,bodyHeight*.86f,.29f),outfit,.40f);
             g.Box(V(0,-bodyHeight*.40f,0),V(width*.87f,.12f,.27f),outfit*.79f);
             g.Box(V(0,bodyHeight*.46f,0),V(.21f,.09f,.20f),outfit*.78f);
@@ -89,12 +89,12 @@ namespace District78.Editor
             g.Box(V(-width*.24f,-.07f,.151f),V(.10f,.025f,.012f),outfit*.66f,.2f,-20);
             g.Box(V(width*.24f,-.07f,.151f),V(.10f,.025f,.012f),outfit*.66f,.2f,20);
             a.jacket=Segment("Cartoon jacket",a.torso,chest,root.rotation,g,true,true).GetComponent<Renderer>();
-            g=new Geometry();g.Box(Vector3.zero,V(width*.82f,.19f,.27f),lower);Segment("Cartoon waist",a.hips,waist,root.rotation,g,true);
+            g=new Geometry();g.Box(Vector3.zero,V(.36f,.22f,.28f),lower);Segment("Cartoon waist",a.hips,waist,root.rotation,g,true);
             void Limb(Transform first,Transform second,string label,float w,float depth,Color col,bool grow,bool sleeve,bool stripe)
             {
                 Vector3 dir=second.position-first.position;float length=Mathf.Max(.08f,dir.magnitude);
                 Quaternion rot=dir.sqrMagnitude>.00001f?Quaternion.FromToRotation(root.up,dir.normalized)*root.rotation:root.rotation;
-                var geo=new Geometry();geo.Box(Vector3.zero,V(w,length+.045f,depth),col,.48f);
+                var geo=new Geometry();geo.Box(Vector3.zero,V(w,length+.072f,depth),col,.48f);
                 if(stripe)
                 {
                     float sign=first.position.x<root.position.x?-1:1;
@@ -109,8 +109,8 @@ namespace District78.Editor
                 bool left=i==0;Transform arm=left?a.leftArm:a.rightArm,fore=left?a.leftForearm:a.rightForearm,hand=left?a.leftHand:a.rightHand;
                 Transform thigh=left?a.leftLeg:a.rightLeg,shin=left?a.leftShin:a.rightShin,foot=left?a.leftFoot:a.rightFoot;
                 bool bare=rival||(!hero&&!coach&&!female&&id==2);
-                Limb(arm,fore,"Upper sleeve "+i,.19f,.23f,bare?skin:outfit,true,!bare,!bare);
-                Limb(fore,hand,"Forearm "+i,.16f,.19f,bare?skin:outfit,true,!bare,!bare);
+                Limb(arm,fore,"Upper sleeve "+i,.17f,.20f,bare?skin:outfit,true,!bare,!bare);
+                Limb(fore,hand,"Forearm "+i,.155f,.18f,bare?skin:outfit,true,!bare,!bare);
                 g=new Geometry();g.Box(Vector3.zero,V(.145f,.16f,.14f),skin,.48f);g.Box(V(left ? .061f : -.061f,-.014f,.035f),V(.055f,.095f,.06f),skin,.42f);
                 Segment("Cartoon hand "+i,hand,hand.position,root.rotation,g);
                 Limb(thigh,shin,"Trouser upper "+i,.205f,.245f,lower,true,false,true);
@@ -119,7 +119,7 @@ namespace District78.Editor
                 for(int s=0;s<3;s++)g.Box(V(0,.054f,.015f+s*.039f),V(.14f,.018f,.018f),navy,.2f);
                 Segment("Sneaker "+i,foot,foot.position,root.rotation,g);
             }
-            float top=female?1.69f:1.82f;Vector3 faceCenter=root.TransformPoint(V(0,top-.10f,.01f));
+            Vector3 faceCenter=head.position+root.up*.025f;
             g=new Geometry();g.Box(Vector3.zero,V(.43f,.43f,.37f),skin,.5f);g.Box(V(0,-.15f,.012f),V(.34f,.18f,.35f),skin,.45f);
             foreach(int s in new[]{-1,1})
             {
@@ -146,7 +146,7 @@ namespace District78.Editor
             Segment("Expressive cartoon head",head,faceCenter,root.rotation,g);
             a.cartoonGrowth=growth.ToArray();a.cartoonRestScale=rest.ToArray();a.cartoonClothing=clothes.ToArray();
             float initial=a.baseBuild*.01f;
-            for(int i=0;i<growth.Count;i++)growth[i].localScale=Vector3.Scale(rest[i],V(1+initial*.36f,1,1+initial*.25f));
+            for(int i=0;i<growth.Count;i++)growth[i].localScale=Vector3.Scale(rest[i],V(1+initial*.16f,1,1+initial*.22f));
         }
     }
 }

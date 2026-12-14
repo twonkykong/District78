@@ -11,11 +11,11 @@ namespace District78.Editor
     public static class DistrictProjectBuilder
     {
         public const string ScenePath=Root+"/Scenes/Yard.unity";
-        public const int Revision=9;
+        public const int Revision=10;
         public static bool CurrentSceneExists()=>File.Exists(ScenePath)&&System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(ScenePath),@"(?m)^\s*sceneRevision:\s*"+Revision+@"\s*$");
         [MenuItem("Tools/District 78/Setup Full Project",false,10)]
         public static void Setup()=>BuildYard(false);
-        [MenuItem("Tools/District 78/INSTALL UPDATE v0.9",false,0)]
+        [MenuItem("Tools/District 78/INSTALL UPDATE v0.10",false,0)]
         public static void InstallUpdate()=>BuildYard(false);
         public static void ForceInstallCurrent()=>BuildYard(true);
         public static void OpenOrInstall()=>BuildYard(false);
@@ -58,7 +58,7 @@ namespace District78.Editor
                 var actor=Person("Player",Blue);actor.transform.position=spawn.position;
                 actor.broom=D78YardPolish.Broom(actor.transform);
                 PrefabUtility.SaveAsPrefabAssetAndConnect(actor.gameObject,Root+"/Prefabs/Player.prefab",InteractionMode.AutomatedAction);
-                var controller=actor.gameObject.AddComponent<CharacterController>();controller.height=2;controller.radius=.3f;controller.center=new Vector3(0,1,0);controller.stepOffset=.32f;controller.slopeLimit=50;
+                var controller=actor.gameObject.AddComponent<CharacterController>();controller.height=2.08f;controller.radius=.39f;controller.center=new Vector3(0,1.04f,0);controller.stepOffset=.32f;controller.slopeLimit=50;
                 foreach(var t in actor.GetComponentsInChildren<Transform>())t.gameObject.layer=2;
                 var motor=actor.gameObject.AddComponent<DistrictMotor>();motor.actor=actor;motor.obstruction=~(1<<2);
                 var rival=Person("Rival",Blue);rival.transform.position=arenaRival.position;
@@ -99,15 +99,15 @@ namespace District78.Editor
                 if(!EditorSceneManager.SaveScene(scene,ScenePath))throw new IOException("Failed to save "+ScenePath);
                 EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
                 AssetDatabase.SaveAssets();AssetDatabase.Refresh();
-                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.9 revision marker.");
+                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.10 revision marker.");
                 step="archive legacy folder";
                 DistrictLegacyCleanup.Archive();
                 Selection.activeObject=AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
-                Debug.Log("[District78 v0.9] INSTALL SUCCESS: "+ScenePath+". Press Play.");
+                Debug.Log("[District78 v0.10] INSTALL SUCCESS: "+ScenePath+". Press Play.");
             }
             catch(Exception e)
             {
-                Debug.LogError("[District78 v0.9] INSTALL FAILED at "+step+"\n"+e);
+                Debug.LogError("[District78 v0.10] INSTALL FAILED at "+step+"\n"+e);
                 EditorUtility.ClearProgressBar();
                 if(!string.IsNullOrEmpty(previousScene)&&File.Exists(previousScene))EditorSceneManager.OpenScene(previousScene);
                 EditorUtility.DisplayDialog("District78 installation failed",step+"\n"+e.Message+"\nSee Console for the full exception. Old local assets have not been intentionally deleted.","OK");
@@ -120,7 +120,7 @@ namespace District78.Editor
         }
         static void ConfigureProject()
         {
-            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.9.0";
+            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.10.0";
             UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline=null;QualitySettings.renderPipeline=null;PlayerSettings.colorSpace=ColorSpace.Gamma;PlayerSettings.defaultScreenWidth=1920;PlayerSettings.defaultScreenHeight=1080;
             PlayerSettings.runInBackground=false; // WebGL uses Unity 2022.3 platform defaults; do not override the graphics API list.
             PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;PlayerSettings.WebGL.decompressionFallback=true;

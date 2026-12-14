@@ -35,3 +35,6 @@ Install via Tools > District 78 > INSTALL UPDATE v0.9. Original rounded avatars 
 
 ### v0.9 installer recovery
 Close Unity, pull main in the actual Unity project root, reopen. Console should report `Editor installer v0.9b loaded; builder revision 9` and the project root. Use **District78 > Install v0.9 (force rebuild)** or **Tools > District 78 > INSTALL LATEST (force rebuild)**. This always regenerates the scene and backs up generated assets; PlayerPrefs is unchanged. If both menu entries are absent, compare the Console project root and the working tree (`git rev-parse --show-toplevel`, `git log -1 --oneline`, `git status --short`). The repository cannot update a different local checkout automatically.
+
+## v0.10 — animation and collision revision
+Install via Tools > District 78 > INSTALL LATEST (force rebuild). Original unit-scale joint hierarchy for cartoon characters, newly baked locomotion and action clips, side/front activity camera, larger collision envelope and prop colliders. See Docs/V010_ACCEPTANCE.md.

@@ -17,8 +17,10 @@ namespace District78
         Vector3 dodgeDirection;
         public Vector3 Velocity { get; private set; }
         CharacterController controller;
-        float yaw, pitch = 16, vertical;
-        float cameraDistance=3.25f;
+        float yaw, pitch = 25, vertical;
+        float cameraDistance=4.25f;
+        public bool workView;
+        bool actionCamera;float chosenAngle;
         public float speed = 4.1f;
         void Awake() { controller = GetComponent<CharacterController>(); yaw = transform.eulerAngles.y; }
         void Update()
@@ -37,9 +39,11 @@ namespace District78
             if (controller.isGrounded && vertical < 0) vertical = -2;
             vertical -= 19 * Time.deltaTime;
             if(dodgeTime>0){float t=Mathf.Clamp01(dodgeTime/.38f);controller.Move(dodgeDirection*4.3f*Mathf.Sin(t*Mathf.PI)*Time.deltaTime);dodgeTime-=Time.deltaTime;}
+            Vector3 before=transform.position;
             controller.Move((Velocity + Vector3.up * vertical) * Time.deltaTime);
+            Vector3 actual=transform.position-before;actual.y=0;
             if (direction.sqrMagnitude > .02f && !combat) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 12);
-            actor.Animate(Velocity.magnitude, guarding);
+            actor.Animate(actual.magnitude/Mathf.Max(.001f,Time.deltaTime), guarding);
         }
         void LateUpdate()
         {
@@ -51,29 +55,38 @@ namespace District78
                 view.transform.position=Vector3.Lerp(view.transform.position,shot,1-Mathf.Exp(-Time.unscaledDeltaTime*4));
                 view.transform.rotation=Quaternion.Slerp(view.transform.rotation,Quaternion.LookRotation(focus-view.transform.position),1-Mathf.Exp(-Time.unscaledDeltaTime*5));return;
             }
-            if(trainingView)
+            if(trainingView||workView)
             {
-                Vector3 center=transform.position+Vector3.up*1.08f;
-                Vector3 best=center+transform.right*2.7f+transform.forward*1.7f+Vector3.up*.28f;float bestScore=-1;
-                // Prefer an unobstructed three-quarter angle rather than looking through equipment.
-                foreach(float a in new[]{65f,-65f,105f,-105f,150f,-150f})
+                Vector3 center=transform.position+Vector3.up*(trainingView&&actor.ExerciseKind==SpotKind.Pullups?1.30f:1.03f);
+                // Keep the entire character above the training overlay. Prefer the face/side, never the back.
+                float distance=trainingView?4.25f:3.85f;
+                Vector3 focus=center+Vector3.down*(trainingView ? .24f:.04f);
+                Vector3 Offset(float a)=>Quaternion.AngleAxis(a,Vector3.up)*transform.forward*distance+Vector3.up*.83f;
+                if(!actionCamera||ClearCameraDistance(focus,Offset(chosenAngle))<distance*.66f)
                 {
-                    Vector3 off=Quaternion.AngleAxis(a,Vector3.up)*transform.forward*3.1f+Vector3.up*.36f;
-                    float clear=ClearCameraDistance(center,off);
-                    Vector3 candidate=center+off.normalized*clear;
-                    float score=clear-.12f*Vector3.Distance(candidate,view.transform.position);
-                    if(score>bestScore){bestScore=score;best=candidate;}
+                    float bestScore=-100;
+                    foreach(float a in new[]{65f,-65f,88f,-88f,35f,-35f,112f,-112f})
+                    {
+                        Vector3 off=Offset(a);float clear=ClearCameraDistance(focus,off);
+                        float score=clear- Mathf.Abs(a)*.008f;
+                        if(actionCamera&&Mathf.Sign(a)==Mathf.Sign(chosenAngle))score+=.20f;
+                        if(score>bestScore){bestScore=score;chosenAngle=a;}
+                    }
                 }
-                PlaceCamera(center,best,10);view.fieldOfView=Mathf.Lerp(view.fieldOfView,52,1-Mathf.Exp(-Time.unscaledDeltaTime*6));return;
+                actionCamera=true;
+                Vector3 direction=Offset(chosenAngle);
+                Vector3 shot=focus+direction.normalized*ClearCameraDistance(focus,direction);
+                PlaceCamera(focus,shot,9);view.fieldOfView=Mathf.Lerp(view.fieldOfView,56,1-Mathf.Exp(-Time.unscaledDeltaTime*6));return;
             }
-            Vector3 target=transform.position+Vector3.up*1.16f;
+            actionCamera=false;
+            Vector3 target=transform.position+Vector3.up*1.22f;
             Quaternion angle=Quaternion.Euler(pitch,yaw,0);
-            float wanted=combat?3.55f:carrying?3.45f:3.05f;
+            float wanted=combat?4.15f:carrying?4.35f:4.55f;
             cameraDistance=Mathf.Lerp(cameraDistance,wanted,1-Mathf.Exp(-Time.unscaledDeltaTime*6));
-            Vector3 offset=angle * (Vector3.back * cameraDistance + Vector3.right * .42f) + Vector3.up * .20f;
+            Vector3 offset=angle * (Vector3.back * cameraDistance + Vector3.right * .42f) + Vector3.up * .48f;
             Vector3 desired=target+offset.normalized*ClearCameraDistance(target,offset);
             PlaceCamera(target,desired,12);
-            float fov=Velocity.magnitude>4.5f?59:55;
+            float fov=Velocity.magnitude>4.5f?62:58;
             view.fieldOfView=Mathf.Lerp(view.fieldOfView,fov,1-Mathf.Exp(-Time.unscaledDeltaTime*5));
         }
         float ClearCameraDistance(Vector3 focus,Vector3 offset)

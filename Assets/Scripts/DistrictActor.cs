@@ -20,6 +20,7 @@ namespace District78
         public float ActionDuration(string name)=>Duration(name);
         public bool skinnedRig,inFight,carrying;
         public bool IsExercising=>station!=null;
+        public SpotKind? ExerciseKind=>station?station.kind:(SpotKind?)null;
         DistrictSpot station;
         string state="";
         float actionEnd,repStart,repEnd;
@@ -98,7 +99,7 @@ namespace District78
                 for(int i=0;i<cartoonGrowth.Length&&i<cartoonRestScale.Length;i++)
                 {
                     if(!cartoonGrowth[i])continue;
-                    cartoonGrowth[i].localScale=Vector3.Scale(cartoonRestScale[i],new Vector3(1+build*.36f,1,1+build*.25f));
+                    cartoonGrowth[i].localScale=Vector3.Scale(cartoonRestScale[i],new Vector3(1+build*.16f,1,1+build*.22f));
                 }
             }
             if(bodyMeshes==null)return;
@@ -140,11 +141,15 @@ namespace District78
             if(carrying)
             {
                 State(speed>.12f?"CarryWalk":"Carry");
-                if(state=="CarryWalk")animator.speed=Mathf.Clamp(speed/2.5f,.5f,1.35f);
+                if(state=="CarryWalk")animator.speed=Mathf.Clamp(speed/1.30f,.45f,2.1f);
                 return;
             }
-            if(inFight||guard){State(speed>.45f&&!guard?"Walk":"Guard");return;}
-            State("Locomotion");animator.SetFloat("MoveSpeed",speed,.12f,Time.deltaTime);animator.speed=1;
+            if(inFight||guard){State(speed>.45f&&!guard?"Walk":"Guard");animator.speed=state=="Walk"?Mathf.Clamp(speed/1.30f,.4f,2.1f):1;return;}
+            // Direct walk state for ordinary pedestrians, cadence calibrated to actual ground speed.
+            if(speed<.08f){State("Idle");animator.speed=1;return;}
+            bool running=speed>2.65f;
+            State(running?"Run":"Walk",false,.16f);
+            animator.speed=Mathf.Clamp(speed/(running?2.72f:1.30f),.38f,1.85f);
         }
         void LateUpdate()
         {

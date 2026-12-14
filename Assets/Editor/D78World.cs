@@ -38,7 +38,7 @@ namespace District78.Editor
             D78DistrictExpansion.Build(root);
             var entrance=Node("Courtyard welcome",root,V(-3.8f,0,3.8f)).transform;
             Part("Noticeboard post",entrance,V(-.65f,.92f,0),V(.12f,1.84f,.12f),Metal);Part("Noticeboard post",entrance,V(.65f,.92f,0),V(.12f,1.84f,.12f),Metal);
-            Part("Noticeboard frame",entrance,V(0,1.7f,0),V(1.7f,1.0f,.12f),Wood);Part("Noticeboard paper",entrance,V(0,1.7f,-.08f),V(1.52f,.83f,.04f),Cream);
+            Part("Noticeboard frame",entrance,V(0,1.7f,0),V(1.7f,1.0f,.12f),Wood,true);Part("Noticeboard paper",entrance,V(0,1.7f,-.08f),V(1.52f,.83f,.04f),Cream);
             Sign(entrance,"ОБЪЯВЛЕНИЯ",V(0,1.99f,-.12f),Red,.016f);
             for(int i=0;i<3;i++){Part("Pinned paper",entrance,V(-.47f+i*.47f,1.62f,-.115f),V(.37f,.49f,.025f),White);for(int j=0;j<4;j++)Part("Printed line",entrance,V(-.47f+i*.47f,1.76f-j*.065f,-.135f),V(.26f,.015f,.009f),Concrete);}
             for(int i=0;i<5;i++){float x=9+i*2.5f;Part("Court boundary",root,V(x,.09f,22.0f),V(2.15f,.02f,.08f),Cream);}

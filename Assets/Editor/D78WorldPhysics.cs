@@ -16,7 +16,7 @@ namespace District78.Editor
                 if(t.GetComponent<Collider>()||t.GetComponentInParent<DistrictActor>())continue;
                 string n=t.name;
                 if(n=="Trunk"){var c=t.gameObject.AddComponent<CapsuleCollider>();c.height=1;c.radius=.5f;continue;}
-                if(n=="Seat slat"||n=="Back slat"||n=="Post"||n.StartsWith("Upright",StringComparison.Ordinal)||n=="Corner post"||n=="Locker"||n=="Swing frame"||n=="Storage side"||n=="Noticeboard post"||n=="Noticeboard frame"||n=="Counter"||n=="Shelf frame")
+                if(n=="Seat slat"||n=="Back slat"||n=="Post"||n.StartsWith("Upright",StringComparison.Ordinal)||n=="Corner post"||n=="Locker"||n=="Swing frame"||n=="Swing seat"||n=="Storage side"||n=="Noticeboard post"||n=="Noticeboard frame"||n=="Notice frame"||n=="Notice post"||n=="Counter"||n=="Shelf frame"||n=="Shelter column"||n=="Delivery pallet"||n=="Low flower border"||n=="Soil border"||n=="Painted playground tyre"||n=="Churn body"||n=="Bin body")
                     t.gameObject.AddComponent<BoxCollider>();
                 if(n=="fence-low"||n=="planter")
                 {
@@ -29,16 +29,16 @@ namespace District78.Editor
             }
             foreach(var actor in world.GetComponentsInChildren<DistrictActor>(true))
             {
-                var capsule=actor.gameObject.AddComponent<CapsuleCollider>();capsule.center=Vector3.up*.89f;capsule.height=1.78f;capsule.radius=.28f;
+                var capsule=actor.gameObject.AddComponent<CapsuleCollider>();capsule.center=Vector3.up*.89f;capsule.height=2.02f;capsule.center=Vector3.up*1.01f;capsule.radius=.37f;
                 var resident=actor.GetComponent<DistrictResident>();
                 if(resident)
                 {
                     var agent=actor.GetComponent<NavMeshAgent>();if(!agent)agent=actor.gameObject.AddComponent<NavMeshAgent>();
-                    agent.height=1.78f;agent.radius=.28f;agent.speed=resident.speed;agent.stoppingDistance=.35f;agent.angularSpeed=300;agent.acceleration=6;
+                    agent.height=2.02f;agent.radius=.35f;agent.speed=resident.speed;agent.stoppingDistance=.35f;agent.angularSpeed=300;agent.acceleration=6;
                     resident.player=player.transform;
                 }
             }
-            var rivalController=rival.gameObject.AddComponent<CharacterController>();rivalController.height=1.8f;rivalController.radius=.28f;rivalController.center=Vector3.up*.9f;
+            var rivalController=rival.gameObject.AddComponent<CharacterController>();rivalController.height=2.04f;rivalController.radius=.37f;rivalController.center=Vector3.up*1.02f;
             // Build from scene collider geometry, excluding actors and moving props. Persist data as an ordinary asset.
             var markups=new List<NavMeshBuildMarkup>();
             foreach(var actor in world.GetComponentsInChildren<DistrictActor>(true))markups.Add(new NavMeshBuildMarkup{root=actor.transform,ignoreFromBuild=true});
@@ -46,7 +46,7 @@ namespace District78.Editor
             foreach(var body in world.GetComponentsInChildren<Rigidbody>(true))markups.Add(new NavMeshBuildMarkup{root=body.transform,ignoreFromBuild=true});
             var sources=new List<NavMeshBuildSource>();
             UnityEngine.AI.NavMeshBuilder.CollectSources(world,~0,NavMeshCollectGeometry.PhysicsColliders,0,markups,sources);
-            var settings=NavMesh.GetSettingsByID(0);settings.agentRadius=.29f;settings.agentHeight=1.75f;settings.agentClimb=.32f;settings.agentSlope=45;
+            var settings=NavMesh.GetSettingsByID(0);settings.agentRadius=.36f;settings.agentHeight=2f;settings.agentClimb=.32f;settings.agentSlope=45;
             var data=UnityEngine.AI.NavMeshBuilder.BuildNavMeshData(settings,sources,new Bounds(Vector3.zero,new Vector3(118,30,118)),Vector3.zero,Quaternion.identity);
             if(!data)throw new InvalidOperationException("NavMesh baking failed.");
             Directory.CreateDirectory("Assets/Navigation");AssetDatabase.Refresh();

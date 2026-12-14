@@ -65,7 +65,7 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=9 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=10 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
@@ -182,7 +182,7 @@ namespace District78
         void World()
         {
             EndTrainingPose();
-            mode = Mode.World; motor.preview=false;motor.trainingView=false; LayoutMenu(false); hud.gameObject.SetActive(true); modal.gameObject.SetActive(false); aimBar.gameObject.SetActive(false); fightStats.gameObject.SetActive(false);
+            mode = Mode.World; motor.preview=false;motor.trainingView=false; motor.workView=false; LayoutMenu(false); hud.gameObject.SetActive(true); modal.gameObject.SetActive(false); aimBar.gameObject.SetActive(false); fightStats.gameObject.SetActive(false);
             playerHp.gameObject.SetActive(false); enemyHp.gameObject.SetActive(false);
             motor.canMove = true; motor.combat = motor.guarding = guardHeld = false;motor.actor.inFight=false;rival.inFight=false;
             rival.gameObject.SetActive(false); ApplyControls(); save.Store(); if (started) ads.Gameplay(true);
@@ -191,7 +191,7 @@ namespace District78
         void Window(string heading, string body, params (string,Action)[] actions)
         {
             EndTrainingPose();
-            mode = Mode.Menu; motor.canMove = false; motor.trainingView=false;motor.actor.inFight=false;
+            mode = Mode.Menu; motor.canMove = false; motor.trainingView=false;motor.workView=false;motor.actor.inFight=false;
             foreach(var s in spots)if(s)s.markerVisible=false; LayoutMenu(!started);
             if(settingsPanel)settingsPanel.gameObject.SetActive(false); ads.Gameplay(false); modal.gameObject.SetActive(true);
             aimBar.gameObject.SetActive(false); title.text = heading; description.text = body; audioBus.Play(audioBus.click);
@@ -432,6 +432,7 @@ namespace District78
         bool CarryJob=>workKind==0||workKind==3;
         void UpdateJob()
         {
+            motor.workView=workBusy&&workMotion==WorkMotion.CleanOrRepair;
             if(workBusy)
             {
                 interact.gameObject.SetActive(false);
@@ -469,7 +470,7 @@ namespace District78
                     var item=NextCargo();if(item)item.gameObject.SetActive(false);
                     delivered++;audioBus.Play(audioBus.success);
                 }
-                workBusy=false;workMotion=WorkMotion.None;workTarget=null;motor.canMove=true;
+                workBusy=false;workMotion=WorkMotion.None;workTarget=null;motor.canMove=true;motor.workView=false;
                 if(delivered>=workItems.Length){FinishJob();return;}
             }
             foreach(var s in spots)if(s)s.markerVisible=false;
@@ -492,7 +493,7 @@ namespace District78
             if(!CarryJob)
             {
                 Vector3 face=target.position-motor.transform.position;face.y=0;if(face.sqrMagnitude>.01f)motor.transform.rotation=Quaternion.LookRotation(face);
-                workBusy=true;workMotion=WorkMotion.CleanOrRepair;workFinish=Time.time+(workKind==1?2.5f:4f);motor.canMove=false;motor.actor.Gesture(workKind==1?"Clean":"Repair",workKind==1?2.5f:4f);audioBus.Play(audioBus.click);return;
+                workBusy=true;workMotion=WorkMotion.CleanOrRepair;workFinish=Time.time+(workKind==1?2.5f:4f);motor.canMove=false;motor.workView=true;motor.actor.Gesture(workKind==1?"Clean":"Repair",workKind==1?2.5f:4f);audioBus.Play(audioBus.click);return;
             }
             workBusy=true;motor.canMove=false;workTarget=target;workFinish=Time.time+2.2f;
             workMotion=carried?WorkMotion.ApproachDrop:WorkMotion.ApproachPickup;
@@ -532,7 +533,7 @@ namespace District78
         {
             if(!jobSpot)return;
             for(int i=0;i<cargoStarts.Length;i++){var item=workItems[i];item.SetParent(jobSpot.transform.parent,true);item.position=cargoStarts[i];item.rotation=Quaternion.identity;item.gameObject.SetActive(true);}
-            carried=null;jobSpot=null;workBusy=false;workMotion=WorkMotion.None;workTarget=null;motor.canMove=true;motor.actor.carrying=false;motor.carrying=false;motor.actor.CancelGesture();
+            carried=null;jobSpot=null;workBusy=false;workMotion=WorkMotion.None;workTarget=null;motor.canMove=true;motor.actor.carrying=false;motor.carrying=false;motor.actor.CancelGesture();motor.workView=false;
         }
         void CancelJob(){ResetJobCargo();Notify(L("Работа отменена","Job cancelled"));World();}
         void Upgrade()

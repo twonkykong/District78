@@ -28,7 +28,7 @@ namespace District78.Editor
                 float x=i%2==0?1.5f:-3.8f,z=-17+(i/2)*6f;
                 var actor=Person("Resident "+(i+1),i%3==0?Green:i%3==1?Blue:Red,i%4==1,i%6);
                 actor.transform.SetParent(root,false);actor.transform.position=V(x,.12f,z);
-                var npc=actor.gameObject.AddComponent<DistrictResident>();npc.actor=actor;npc.route=new[]{V(x,.12f,z),V(1.5f,.12f,1),V(3.2f,.12f,5),V(3.2f,.12f,-18),V(-3.8f,.12f,-18),V(-3.8f,.12f,13)};npc.role=i%4;npc.delay=i*.7f;npc.speed=.7f+i%3*.15f;
+                var npc=actor.gameObject.AddComponent<DistrictResident>();npc.actor=actor;npc.route=new[]{V(x,.12f,z),V(1.5f,.12f,1),V(3.2f,.12f,5),V(3.2f,.12f,-18),V(-3.8f,.12f,-18),V(-3.8f,.12f,13)};npc.role=i%4;npc.delay=i*.7f;npc.speed=1.20f+i%3*.19f;
             }
         }
         public static void SetupJob(Transform root,DistrictSpot spot)

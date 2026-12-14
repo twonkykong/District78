@@ -105,7 +105,7 @@ namespace District78.Editor
         {
             var b=Node("Community notice stand",parent,p).transform;
             Rod("Notice post",b,V(0,0,0),V(0,1.9f,0),.11f,Metal).AddComponent<BoxCollider>();
-            Part("Notice frame",b,V(0,1.62f,0),V(1.45f,.85f,.10f),Wood);
+            Part("Notice frame",b,V(0,1.62f,0),V(1.45f,.85f,.10f),Wood,true);
             Part("Notice paper",b,V(0,1.62f,-.065f),V(1.30f,.72f,.035f),Cream);
             D78World.Sign(b,"ОБЪЯВЛЕНИЯ",V(0,1.85f,-.09f),Rust,.016f);
             for(int i=0;i<3;i++)for(int j=0;j<4;j++)Part("Printed line",b,V(-.43f+i*.41f,1.65f-j*.07f,-.09f),V(.28f-j*.035f,.018f,.012f),Concrete);
