@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-#if D78_YG2_SAFE_PAY && YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
+#if YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
 using YG;
 using YG.Utils.Pay;
 #endif
@@ -12,7 +12,7 @@ namespace District78
         bool paidScreen;
         static readonly string[] ProductIds={"coins_small","coins_medium","coins_large","no_interstitial"};
         static readonly int[] ProductAmounts={2500,15000,50000,0};
-#if D78_YG2_SAFE_PAY && YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
+#if YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
         readonly Queue<PaymentTransaction> paidQueue=new Queue<PaymentTransaction>();
         bool paidBusy,paidSubscribed,buyPending;
         float buyStarted;
@@ -23,7 +23,7 @@ namespace District78
             YG2.onPurchaseReceived+=ReceivePaid;YG2.onGetPendingPurchases+=PendingPaid;
             YG2.onPurchaseFailed+=FailedPaid;YG2.onGetPayments+=CatalogPaid;
             YG2.onPurchaseConsumed+=ConsumedPaid;YG2.onPurchaseConsumeFailed+=ConsumeFailedPaid;
-            Debug.Log("[D78 PAY] SDK ready; requesting pending transactions");
+            Debug.Log("[D78 PAY] SDK ready; catalog="+YG2.purchases.Length+"; requesting pending transactions");
             YG2.GetPendingPurchases();
         }
         void DisposePaid(){if(!paidSubscribed)return;YG2.onPurchaseReceived-=ReceivePaid;YG2.onGetPendingPurchases-=PendingPaid;YG2.onPurchaseFailed-=FailedPaid;YG2.onGetPayments-=CatalogPaid;YG2.onPurchaseConsumed-=ConsumedPaid;YG2.onPurchaseConsumeFailed-=ConsumeFailedPaid;}
@@ -46,7 +46,7 @@ namespace District78
             YG2.SaveProgress(ok=>{
                 if(ok){save.StoreLocal();YG2.ConsumePurchaseByToken(x.purchaseToken);Notify(L("Покупка получена","Purchase received"));}
                 else {Debug.LogWarning("[D78 PAY] Save failed; token remains unconsumed");Notify(L("Сохранение не подтверждено. Покупка будет восстановлена.","Save not confirmed. Purchase will be restored."));}
-                paidBusy=false;ProcessPaid();
+                paidBusy=false;if(paidScreen&&mode==Mode.Menu&&title.text==L("МАГАЗИН","SHOP"))PaidShop();ProcessPaid();
             });
         }
         void BuyPaid(string id){
@@ -64,7 +64,7 @@ namespace District78
         void PaidShop(){
             paidScreen=true;var actions=new List<(string,Action)>();
             string body=L("Добровольные покупки. Цены из каталога платформы.","Optional purchases. Prices from platform catalog.");
-#if D78_YG2_SAFE_PAY && YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
+#if YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
             string[] labels={"2500 ₽","15000 ₽","50000 ₽",L("БЕЗ ПРИНУДИТЕЛЬНОЙ РЕКЛАМЫ","NO FORCED ADS")};
             for(int i=0;i<ProductIds.Length;i++){string id=ProductIds[i];var product=YG2.PurchaseByID(id);if(product==null||string.IsNullOrEmpty(product.price)||(i==3&&save.noInterstitial))continue;actions.Add((labels[i]+" · "+product.price,()=>BuyPaid(id)));}
             if(actions.Count==0)body+="\n"+L("Каталог пока пуст. Проверьте товары в консоли Яндекса.","Catalog empty. Check products in Yandex console.");
@@ -76,6 +76,7 @@ namespace District78
         }
         void ReviewGame(){
 #if YandexGamesPlatform_yg && Review_yg
+            Debug.Log("[D78 REVIEW] ready="+YG.YG2.isSDKEnabled+" canShow="+YG.YG2.reviewCanShow);
             if(YG.YG2.isSDKEnabled&&YG.YG2.reviewCanShow){Debug.Log("[D78 REVIEW] Request");YG.YG2.ReviewShow();return;}
 #endif
             Notify(L("Оценка сейчас недоступна","Review currently unavailable"));

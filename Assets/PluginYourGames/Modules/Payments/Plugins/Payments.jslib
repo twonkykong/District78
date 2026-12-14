@@ -1,6 +1,8 @@
 mergeInto(LibraryManager.library,
 {
-	InitPayments_js: function()
+	D78Pending_js:function(){D78Pending();},
+    D78Consume_js:function(token){D78Consume(UTF8ToString(token));},
+    InitPayments_js: function()
 	{
 		var returnStr = paymentsData;
 		var bufferSize = lengthBytesUTF8(returnStr) + 1;

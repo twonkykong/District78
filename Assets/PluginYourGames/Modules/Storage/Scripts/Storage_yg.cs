@@ -66,6 +66,20 @@ namespace YG
             }
         }
 
+        public static void SaveProgress(Action<bool> completed){
+            if(!_SDKEnabled){completed?.Invoke(false);return;}
+            try{
+                saves.idSave++;
+#if UNITY_EDITOR
+                YGInsides.SaveEditor();completed?.Invoke(true);
+#elif YandexGamesPlatform_yg
+                if(!infoYG.Storage.saveCloud){completed?.Invoke(false);return;}
+                ((PlatformYG2)iPlatform).D78SaveConfirmed(completed);
+#else
+                completed?.Invoke(false);
+#endif
+            }catch(Exception e){Debug.LogException(e);completed?.Invoke(false);}
+        }
         public static void SaveProgress()
         {
             if (!_SDKEnabled)

@@ -1,6 +1,7 @@
 mergeInto(LibraryManager.library,
 {
-	InitCloud_js: function()
+	D78SaveConfirmed_js:function(json,id){D78SaveConfirmed(UTF8ToString(json),id);},
+    InitCloud_js: function()
 	{
 		var returnStr = cloudSaves;
 		var bufferSize = lengthBytesUTF8(returnStr) + 1;

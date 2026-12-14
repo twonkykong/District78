@@ -67,12 +67,12 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-#if D78_YG2_SAFE_PAY && YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
+#if YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
             if(!YG.YG2.isSDKEnabled){YG.YG2.onGetSDKData+=DeferredInit;enabled=false;return;}
 #endif
             InitializeGame();
         }
- #if D78_YG2_SAFE_PAY && YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
+ #if YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
         void DeferredInit(){YG.YG2.onGetSDKData-=DeferredInit;InitializeGame();if(save!=null){enabled=true;SDKReady();}}
 #endif
         void InitializeGame()
@@ -109,7 +109,7 @@ namespace District78
             if (mode == Mode.World && started) ads.Gameplay(true);
         }
         void OnDestroy() {
-#if D78_YG2_SAFE_PAY && YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
+#if YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
             YG.YG2.onGetSDKData-=DeferredInit;
 #endif
             DisposePaid(); if (ads) ads.Initialized -= SDKReady; }

@@ -44,3 +44,4 @@ function LoadCloud() {
         }
     });
 }
+function D78SaveConfirmed(json,id){if(!player){YG2Instance('D78SaveResult',id+'|0');return;}Promise.resolve().then(()=>player.setData({saves:[json]},true)).then(()=>YG2Instance('D78SaveResult',id+'|1')).catch(e=>{console.error('[D78 PAY] Cloud save',e);YG2Instance('D78SaveResult',id+'|0');});}

@@ -1,4 +1,3 @@
-﻿#if UNITY_EDITOR
 using System;
 using UnityEngine;
 using YG.Insides;
@@ -13,6 +12,8 @@ namespace YG
         [Serializable]
         public partial class PaymentsSettings
         {
+            public bool AutoConsume=false;
+#if UNITY_EDITOR
             [HeaderYG(Langs.simulation, 5), Min(0)]
             public float durationPayPanel = 1;
 #if RU_YG2
@@ -61,7 +62,7 @@ namespace YG
                     consumed = true
                 }
             };
+#endif
         }
     }
 }
-#endif

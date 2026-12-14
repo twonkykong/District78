@@ -81,9 +81,9 @@ function InitPayments(sendback) {
 function BuyPayments(id) {
     try {
         if (payments != null) {
-            payments.purchase(id).then(() => {
+            payments.purchase({id:id}).then(purchase => {
                 LogStyledMessage('Purchase Success');
-                ConsumePurchase(id, true);
+                YG2Instance('D78PurchaseReceived',JSON.stringify({productID:purchase.productID||id,purchaseToken:purchase.purchaseToken}));
                 FocusGame();
             }).catch(e => {
                 console.error('Purchase Failed', e.message);
@@ -144,3 +144,5 @@ function ConsumePurchases(onPurchaseSuccess) {
         console.error('CRASH Consume purchases: ', e.message);
     }
 }
+function D78Pending(){if(!payments){console.warn('[D78 PAY] Payments unavailable');return;}payments.getPurchases().then(items=>YG2Instance('D78PendingReceived',JSON.stringify({items:items.map(x=>({productID:x.productID,purchaseToken:x.purchaseToken}))}))).catch(e=>console.error('[D78 PAY] Pending',e));}
+function D78Consume(token){if(!payments){YG2Instance('D78ConsumeFailed',token);return;}payments.consumePurchase(token).then(()=>YG2Instance('D78PurchaseConsumed',token)).catch(e=>{console.error('[D78 PAY] Consume',e);YG2Instance('D78ConsumeFailed',token);});}

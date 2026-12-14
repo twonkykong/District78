@@ -37,7 +37,7 @@ namespace District78.EditorTools
                 SetBool(so,"Simulation.enableInterAdv",true);
                 var payType=Find("YG.Utils.Pay.PaymentTransaction");
                 bool safe=payType!=null&&yg.GetField("onPurchaseReceived")!=null&&yg.GetField("onGetPendingPurchases")!=null&&yg.GetField("onPurchaseConsumed")!=null&&yg.GetField("onPurchaseConsumeFailed")!=null&&yg.GetMethod("GetPendingPurchases",Type.EmptyTypes)!=null&&yg.GetMethod("ConsumePurchaseByToken",new[]{typeof(string)})!=null&&yg.GetMethod("SaveProgress",new[]{typeof(Action<bool>)})!=null;
-                if(safe){SetBool(so,"Payments.AutoConsume",false);SetBool(so,"Storage.saveCloud",true);SetBool(so,"Storage.saveLocal",true);SetBool(so,"Basic.syncInitSDK",true);}
+                if(safe){SetBool(so,"Payments.AutoConsume",false);SetBool(so,"Storage.saveCloud",true);SetBool(so,"Storage.saveLocal",false);SetBool(so,"Basic.syncInitSDK",true);}
                 bool dirty=so.ApplyModifiedProperties();
                 if(dirty){EditorUtility.SetDirty(info);AssetDatabase.SaveAssets();}
                 if(platformChanged)infoType.GetMethod("SetPlatform",BindingFlags.Public|BindingFlags.Static)?.Invoke(null,new object[]{"YandexGamesPlatform"});

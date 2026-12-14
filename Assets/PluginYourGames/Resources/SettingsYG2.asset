@@ -26,6 +26,7 @@ MonoBehaviour:
     postponeCallTimer: 10
     labelAdvSimLabel: 0
   Payments:
+    AutoConsume: 0
     durationPayPanel: 1
     testBuyFail: 0
     purshases:

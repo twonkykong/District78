@@ -5,6 +5,10 @@ namespace YG
 {
     public partial class PlatformYG2 : IPlatformsYG2
     {
+        [DllImport("__Internal")] static extern void D78Pending_js();
+        [DllImport("__Internal")] static extern void D78Consume_js(string token);
+        public void D78Pending(){D78Pending_js();}
+        public void D78Consume(string token){D78Consume_js(token);}
         [DllImport("__Internal")]
         private static extern string InitPayments_js();
         public void InitPayments()
@@ -43,6 +47,13 @@ namespace YG.Insides
 {
     public partial class YGSendMessage
     {
+        public void D78PurchaseReceived(string json){
+            try{YG2.onPurchaseReceived?.Invoke(UnityEngine.JsonUtility.FromJson<YG.Utils.Pay.PaymentTransaction>(json));}
+            finally{YG2.PauseGame(false);}
+        }
+        public void D78PendingReceived(string json){var list=UnityEngine.JsonUtility.FromJson<YG.Utils.Pay.TransactionList>(json);YG2.onGetPendingPurchases?.Invoke(list.items);}
+        public void D78PurchaseConsumed(string token)=>YG2.onPurchaseConsumed?.Invoke(token);
+        public void D78ConsumeFailed(string token)=>YG2.onPurchaseConsumeFailed?.Invoke(token);
         class JsonPayments
         {
             public string[] id;

@@ -12,6 +12,33 @@ namespace YG
         public static Action onGetPayments;
         public static Action<string> onPurchaseSuccess;
         public static Action<string> onPurchaseFailed;
+        public static Action<PaymentTransaction> onPurchaseReceived;
+        public static Action<PaymentTransaction[]> onGetPendingPurchases;
+        public static Action<string> onPurchaseConsumed,onPurchaseConsumeFailed;
+#if UNITY_EDITOR
+        static readonly System.Collections.Generic.List<PaymentTransaction> pending = new System.Collections.Generic.List<PaymentTransaction>();
+#endif
+        public static void GetPendingPurchases(){
+#if UNITY_EDITOR
+            onGetPendingPurchases?.Invoke(pending.ToArray());
+#elif YandexGamesPlatform_yg
+            ((PlatformYG2)iPlatform).D78Pending();
+#endif
+        }
+        public static void ConsumePurchaseByToken(string token){
+#if UNITY_EDITOR
+            int i=pending.FindIndex(x=>x.purchaseToken==token);
+            if(i>=0){pending.RemoveAt(i);onPurchaseConsumed?.Invoke(token);}else onPurchaseConsumeFailed?.Invoke(token);
+#elif YandexGamesPlatform_yg
+            ((PlatformYG2)iPlatform).D78Consume(token);
+#endif
+        }
+#if UNITY_EDITOR
+        internal static void SimulateTransaction(string id){
+            var tx=new PaymentTransaction{productID=id,purchaseToken=Guid.NewGuid().ToString("N")};
+            pending.Add(tx);onPurchaseReceived?.Invoke(tx);PauseGame(false);
+        }
+#endif
 
         [InitYG]
         private static void InitPayments()
@@ -21,6 +48,7 @@ namespace YG
             onGetPayments = null;
             onPurchaseSuccess = null;
             onPurchaseFailed = null;
+            onPurchaseReceived=null;onGetPendingPurchases=null;onPurchaseConsumed=null;onPurchaseConsumeFailed=null;pending.Clear();
 
             purchases = infoYG.Payments.purshases;
             langPayments = "ru";
@@ -79,6 +107,9 @@ namespace YG
 
 namespace YG.Utils.Pay
 {
+    [Serializable]
+    public class PaymentTransaction { public string productID,purchaseToken; }
+    [Serializable] public class TransactionList { public PaymentTransaction[] items; }
     [Serializable]
     public class Purchase
     {
