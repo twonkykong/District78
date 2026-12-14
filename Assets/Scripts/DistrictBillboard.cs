@@ -7,6 +7,7 @@ namespace District78
     {
         public DistrictSpot owner;
         public bool showWhenDistant;
+        public Sprite worldIcon;
         Camera view;TextMesh label;Renderer old;DistrictSpot spot;Canvas canvas;Text text;RectTransform rect;
         void Awake()
         {
@@ -16,6 +17,7 @@ namespace District78
             var child=new GameObject("Bold text",typeof(RectTransform),typeof(Text));var rt=(RectTransform)child.transform;rt.SetParent(rect,false);rt.anchorMin=Vector2.zero;rt.anchorMax=Vector2.one;rt.offsetMin=rt.offsetMax=Vector2.zero;
             text=child.GetComponent<Text>();text.font=label.font;text.fontSize=53;text.fontStyle=FontStyle.Bold;text.alignment=TextAnchor.MiddleCenter;text.resizeTextForBestFit=true;text.resizeTextMinSize=28;text.resizeTextMaxSize=53;text.raycastTarget=false;text.color=new Color(1,.91f,.42f);
             var outline=child.AddComponent<Outline>();outline.effectColor=new Color(.025f,.04f,.06f,1);outline.effectDistance=new Vector2(3,-3);
+            if(worldIcon){child.SetActive(false);var icon=new GameObject("World icon",typeof(RectTransform),typeof(Image));var ir=(RectTransform)icon.transform;ir.SetParent(rect,false);ir.anchorMin=ir.anchorMax=new Vector2(.5f,.5f);ir.sizeDelta=new Vector2(150,150);var image=icon.GetComponent<Image>();image.sprite=worldIcon;image.raycastTarget=false;image.preserveAspect=true;}
             canvas.enabled=false;
         }
         void LateUpdate()

@@ -91,7 +91,7 @@ namespace District78
         void MoreDistrictPlaces()
         {
             Window(L("МЕСТА РАЙОНА","DISTRICT PLACES"),L("Выбери занятие и следуй стрелке.","Pick an activity and follow the arrow."),
-                (L("ПАМЯТЬ","MEMORY"),()=>RouteTo(SpotKind.Memory)),(L("ДОМИНО","DOMINO"),()=>RouteTo(SpotKind.Domino)),(L("ПАРК","PARK"),()=>RouteTo(SpotKind.ParkChallenge)),(L("ЕЩЁ МЕСТА","MORE PLACES"),()=>Window(L("ТРЕНИРОВКИ И РАБОТА","TRAINING & WORK"),L("Выбери место","Choose a location"),(L("СКОРОСТЬ","SPEED"),()=>RouteTo(SpotKind.Speed)),(L("ПОЧТА","POST"),()=>RouteTo(SpotKind.Courier)),(L("НАЗАД","BACK"),MoreDistrictPlaces))),(L("НАЗАД","BACK"),OpenDistrictMap));
+                (L("ПАМЯТЬ","MEMORY"),()=>RouteTo(SpotKind.Memory)),(L("ДОМИНО","DOMINO"),()=>RouteTo(SpotKind.Domino)),(L("ПАРК","PARK"),()=>RouteTo(SpotKind.ParkChallenge)),(L("ЕЩЁ МЕСТА","MORE PLACES"),()=>Window(L("ТРЕНИРОВКИ И РАБОТА","TRAINING & WORK"),L("Выбери место","Choose a location"),(L("СКОРОСТЬ","SPEED"),()=>RouteTo(SpotKind.Speed)),(L("ПОЧТА","POST"),()=>RouteTo(SpotKind.Courier)),(L("ВЕЛОСИПЕД","BICYCLE"),()=>RouteTo(SpotKind.Bicycle)),(L("ПОДЪЕЗД","ENTRANCE"),()=>RouteTo(SpotKind.Entrance)),(L("НАЗАД","BACK"),MoreDistrictPlaces))),(L("НАЗАД","BACK"),OpenDistrictMap));
         }
         void RouteTo(SpotKind kind){mapWaypoint=FindContent(kind);World();}
         void ApplyChoiceIcon(int i,string value)
@@ -285,6 +285,12 @@ namespace District78
         {
             if(!empire.clubEntry)return;bool near=(empire.clubEntry.position-motor.transform.position).sqrMagnitude<1600;
             float dt=Time.deltaTime;
+            // Release old equipment for every changing owner before any new owner starts an exercise.
+            for(int i=0;i<empire.visitors.Length;i++)
+            {
+                var actor=empire.visitors[i];if(!actor||!actor.IsExercising)continue;
+                if(!near||displayedStation[i]!=visitorStation[i]||visitTime[i]<previousVisit[i]){actor.EndExercise();actor.CancelGesture();}
+            }
             for(int i=0;i<empire.visitors.Length;i++)
             {
                 var a=empire.visitors[i];if(!a)continue;int station=visitorStation[i];

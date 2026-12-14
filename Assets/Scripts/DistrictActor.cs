@@ -136,7 +136,7 @@ namespace District78
         public void Animate(float speed,bool guard=false)
         {
             if(!animator)return;
-            if(riding){State("Bike");animator.speed=speed>.12f?Mathf.Clamp(speed/8f,.55f,1.65f):0;return;}
+            if(riding){if(state!="Bike"){State("Bike",true,0);animator.Update(0);}animator.speed=speed>.12f?Mathf.Clamp(speed/8f,.55f,1.65f):0;return;}
             if(station)
             {
                 if(repEnd>0&&Time.time>=repEnd)

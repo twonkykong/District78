@@ -75,6 +75,10 @@ namespace District78.Editor
             game.interactLabel.rectTransform.offsetMin=new Vector2(58,4);
             Icon("Album icon",game.collectionButton.transform,new Vector2(0,.5f),new Vector2(30,0),new Vector2(42,42),game.finalIcons[20]);game.collectionLabel.rectTransform.offsetMin=new Vector2(48,4);
             Icon("Map icon",game.mapButton.transform,new Vector2(0,.5f),new Vector2(26,0),new Vector2(40,40),game.finalIcons[22]);game.mapLabel.rectTransform.offsetMin=new Vector2(44,4);
+            foreach(var spot in game.spots)if(spot&&(spot.kind==SpotKind.AlbumItem||spot.kind==SpotKind.DailyCache||spot.kind==SpotKind.Bicycle||spot.kind==SpotKind.Entrance))
+            {
+                var marker=spot.transform.Find("World marker");if(!marker)continue;var billboard=marker.GetComponent<DistrictBillboard>();if(billboard){billboard.worldIcon=game.finalIcons[spot.kind==SpotKind.AlbumItem?Mathf.Clamp(spot.contentId,0,19):spot.kind==SpotKind.DailyCache?25:spot.kind==SpotKind.Bicycle?24:22];billboard.showWhenDistant=true;}
+            }
             Icon("Journal icon",game.journalButton.transform,new Vector2(0,.5f),new Vector2(26,0),new Vector2(40,40),game.finalIcons[21]);game.journalLabel.rectTransform.offsetMin=new Vector2(44,4);
         }
     }

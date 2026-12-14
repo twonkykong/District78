@@ -20,7 +20,7 @@ namespace District78.Editor
                 Rod("Axle",w,V(-.12f,0,0),V(.12f,0,0),.08f,Metal);return w;
             }
             data.frontWheel=Wheel("Front wheel",.73f);data.backWheel=Wheel("Rear wheel",-.73f);
-            Vector3 seat=V(0,.88f,-.28f),crank=V(0,.39f,.02f),front=V(0,.84f,.53f);
+            Vector3 seat=V(0,.88f,-.28f),crank=V(0,.39f,.10f),front=V(0,.84f,.53f);
             Rod("Frame top",bike,seat,front,.09f,Red);Rod("Frame down",bike,front,crank,.10f,Red);Rod("Seat tube",bike,crank,seat,.09f,Red);
             Rod("Rear stay",bike,V(0,.37f,-.73f),seat,.07f,Red);Rod("Chain stay",bike,V(0,.37f,-.73f),crank,.07f,Red);Rod("Fork",bike,V(0,.37f,.73f),front,.09f,Metal);
             Rod("Steering",bike,front,V(0,1.10f,.58f),.085f,Metal);Rod("Handlebar",bike,V(-.32f,1.10f,.58f),V(.32f,1.10f,.58f),.07f,Metal);

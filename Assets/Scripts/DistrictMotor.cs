@@ -49,7 +49,7 @@ namespace District78
             Vector3 actual=transform.position-before;actual.y=0;
             if (direction.sqrMagnitude > .02f && !combat) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 12);
             actor.Animate(actual.magnitude/Mathf.Max(.001f,Time.deltaTime), guarding);
-            if(riding&&bikeModel){bikeModel.SetPositionAndRotation(transform.position,transform.rotation);wheelAngle+=actual.magnitude/.37f*Mathf.Rad2Deg;if(bikeFront)bikeFront.localRotation=Quaternion.Euler(wheelAngle,0,0);if(bikeBack)bikeBack.localRotation=Quaternion.Euler(wheelAngle,0,0);if(bikeCrank)bikeCrank.localRotation=Quaternion.Euler(wheelAngle*.42f,0,0);}
+            if(riding&&bikeModel){bikeModel.SetPositionAndRotation(transform.position,transform.rotation);wheelAngle+=actual.magnitude/.37f*Mathf.Rad2Deg;if(bikeFront)bikeFront.localRotation=Quaternion.Euler(wheelAngle,0,0);if(bikeBack)bikeBack.localRotation=Quaternion.Euler(wheelAngle,0,0);if(bikeCrank&&actor.animator){float phase=actor.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;bikeCrank.localRotation=Quaternion.Euler(90-phase*360,0,0);}}
         }
         void LateUpdate()
         {

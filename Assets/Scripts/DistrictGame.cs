@@ -148,11 +148,12 @@ namespace District78
                 float dist = (s.transform.position - motor.transform.position).sqrMagnitude;
                 if (dist < best && ClearInteraction(s.transform.position)) { best = dist; nearest = s; }
             }
+            FindNearbyResident();
             if(nearest)nearest.markerVisible=true;
             UpdateStoryMarkers();
-            prompt.text = nearest ? nearest.Name(en) + L("  •  E","  •  E") : "";
-            interact.gameObject.SetActive(nearest != null||motor.riding);
-            interactLabel.text = motor.riding?L("СЛЕЗТЬ","DISMOUNT"):L("ДЕЙСТВИЕ","INTERACT");
+            prompt.text = nearest ? nearest.Name(en) + L("  •  E","  •  E") : nearResident?L("ПОГОВОРИТЬ  •  E","TALK  •  E"):"";
+            interact.gameObject.SetActive(nearest != null||motor.riding||nearResident);
+            interactLabel.text = motor.riding?L("СЛЕЗТЬ","DISMOUNT"):!nearest&&nearResident?L("ПОГОВОРИТЬ","TALK"):L("ДЕЙСТВИЕ","INTERACT");
             DistrictSpot goal=null;
             if(save.story<3){SpotKind kind=save.story==0?SpotKind.Trainer:save.story==1?SpotKind.Pullups:SpotKind.Arena;foreach(var s in spots)if(s&&s.kind==kind){goal=s;break;}}
             if(save.story>=3||save.storyTracked>=0){var storyGoal=StoryGoal();if(storyGoal)goal=storyGoal;}
@@ -160,7 +161,7 @@ namespace District78
             if(mapWaypoint&&mapWaypoint.gameObject.activeInHierarchy){goal=mapWaypoint;if(Vector3.Distance(motor.transform.position,mapWaypoint.transform.position)<3.2f)mapWaypoint=null;}
             if(raceRunning&&RaceGoal())goal=RaceGoal();
             if(objectivePointer)objectivePointer.gameObject.SetActive(goal!=null);
-            if(goal){goal.markerVisible=true;Vector3 delta=goal.transform.position-motor.transform.position;float distance=delta.magnitude;if(!nearest)prompt.text=goal.Name(en)+"  •  "+Mathf.CeilToInt(distance)+" m";
+            if(goal){goal.markerVisible=true;Vector3 delta=goal.transform.position-motor.transform.position;float distance=delta.magnitude;if(!nearest&&!nearResident)prompt.text=goal.Name(en)+"  •  "+Mathf.CeilToInt(distance)+" m";
                 if(objectiveDistance)objectiveDistance.text=goal.Name(en)+"  ·  "+Mathf.CeilToInt(distance)+" m";
                 PointArrow(RouteDirection(goal,delta));}
             UpdateRadar(goal);
@@ -212,7 +213,7 @@ namespace District78
             if(sprintButton)sprintButton.gameObject.SetActive(touch&&mode==Mode.World);UpdateSprintButton();
             if(objectivePointer && mode!=Mode.World)objectivePointer.gameObject.SetActive(false);
             combatControls.gameObject.SetActive(mode == Mode.Fight);
-            interact.gameObject.SetActive(mode == Mode.World && (nearest != null||motor.riding));
+            interact.gameObject.SetActive(mode == Mode.World && (nearest != null||motor.riding||nearResident));
             menuButton.gameObject.SetActive(mode == Mode.World);
             if(journalButton){journalButton.gameObject.SetActive(mode==Mode.World);journalLabel.text=L("ЗАДАНИЯ","QUESTS");}
             if(mapButton){mapButton.gameObject.SetActive(mode==Mode.World);mapLabel.text=L("РАЙОН","MAP");}
@@ -278,6 +279,7 @@ namespace District78
         }
         void Menu()
         {
+            if(motor.riding)DismountBike();
             if(jobSpot){CancelJob();return;}
             if(raceRunning){CancelRace();return;}
             if(!started){OpenWelcome();return;}
@@ -311,7 +313,8 @@ namespace District78
             if(motor.riding){DismountBike();return;}
             if(jobSpot){JobInteract();return;}
             if(raceRunning){Notify(L("Беги к следующей отметке","Run to the next checkpoint"));return;}
-            if(!nearest || !ClearInteraction(nearest.transform.position))return;
+            if(!nearest){if(nearResident)ChatResident();return;}
+            if(!ClearInteraction(nearest.transform.position))return;
             activeSpot=nearest;
             audioBus.UI(DistrictAudio.Sound.Use);if(InteractFinal(nearest)||InteractCollection(nearest)||InteractEmpire(nearest)||InteractDistrictContent(nearest))return;
             switch(nearest.kind)
@@ -359,8 +362,8 @@ namespace District78
             greenZone.anchorMin=new Vector2(target-.12f,0);greenZone.anchorMax=new Vector2(target+.12f,1);greenZone.offsetMin=greenZone.offsetMax=Vector2.zero;
             if(activeSpot.standPoint){motor.Teleport(activeSpot.standPoint.position);motor.transform.rotation=activeSpot.standPoint.rotation;}
             nextPunch=Time.time;
-            if(activeSpot.equipment){equipmentStart=activeSpot.equipment.position;equipmentRotation=activeSpot.equipment.rotation;}
             VacateClubStation(activeSpot);
+            if(activeSpot.equipment){equipmentStart=activeSpot.equipment.position;equipmentRotation=activeSpot.equipment.rotation;}
             motor.actor.BeginExercise(activeSpot);
         }
         void Rep()

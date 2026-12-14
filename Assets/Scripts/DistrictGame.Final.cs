@@ -14,7 +14,18 @@ namespace District78
         float radarAt,dayAt;
         int dailySlot=-1;
         string Day()=>DateTime.UtcNow.ToString("yyyy-MM-dd");
-        void InitializeFinalFeatures(){RefreshDailyCache();}
+        DistrictResident[] chatResidents;
+        DistrictResident nearResident;
+        float nextResidentCheck;
+        void InitializeFinalFeatures(){chatResidents=FindObjectsOfType<DistrictResident>();RefreshDailyCache();}
+        void FindNearbyResident()
+        {
+            if(nearest||motor.riding){nearResident=null;nextResidentCheck=0;return;}
+            if(Time.time<nextResidentCheck)return;nextResidentCheck=Time.time+.2f;nearResident=null;float best=2.6f*2.6f;
+            if(chatResidents==null)return;
+            foreach(var resident in chatResidents){if(!resident||!resident.isActiveAndEnabled)continue;float d=(resident.transform.position-motor.transform.position).sqrMagnitude;if(d<best&&ClearInteraction(resident.transform.position)){best=d;nearResident=resident;}}
+        }
+        void ChatResident(){if(!nearResident)return;audioBus.At(DistrictAudio.Sound.Dialogue,nearResident.transform.position,.65f);Window(L("ЖИТЕЛЬ РАЙОНА","NEIGHBOR"),ResidentLine(0),(L("УЙТИ","LEAVE"),World));}
         void RefreshDailyCache()
         {
             if(!finalFeatures||finalFeatures.caches==null||finalFeatures.caches.Length==0)return;
@@ -116,7 +127,7 @@ namespace District78
         {
             if(finalIcons==null||finalIcons.Length<56)return;
             if(goalIcon){goalIcon.gameObject.SetActive(goal);if(goal)goalIcon.sprite=finalIcons[SpotSymbol(goal)];}
-            if(interactionIcon){interactionIcon.gameObject.SetActive(nearest||motor.riding);interactionIcon.sprite=finalIcons[motor.riding?24:SpotSymbol(nearest)];}
+            if(interactionIcon){interactionIcon.gameObject.SetActive(nearest||motor.riding||nearResident);interactionIcon.sprite=finalIcons[motor.riding?24:nearResident&&!nearest?21:SpotSymbol(nearest)];}
             if(!radarRoot||radarBlips==null||Time.unscaledTime<radarAt)return;radarAt=Time.unscaledTime+.2f;
             for(int i=0;i<radarNearest.Length;i++){radarNearest[i]=null;radarDistances[i]=1600;}
             Vector3 p=motor.transform.position;
