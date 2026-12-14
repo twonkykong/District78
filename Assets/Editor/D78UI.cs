@@ -79,13 +79,16 @@ namespace District78.Editor
             var knob=Rect("Joystick thumb",stick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(98,98));ImageOn(knob,Stick,new Color(.92f,.85f,.7f,.85f));
             var input=stick.gameObject.AddComponent<DistrictTouch>();input.knob=knob;game.motor.stick=input;
             var hud=Stretch("HUD",safe,Vector2.zero,Vector2.one);game.hud=hud;
-            var status=Rect("Player card",hud,new Vector2(0,1),new Vector2(0,1),new Vector2(28,-26),new Vector2(530,174));ImageOn(status,D78CommercialArt.DarkPanel,Color.white,false,true);
+            game.sprintButton=MakeButton("Sprint toggle",mobile,new Vector2(1,0),new Vector2(1,0),new Vector2(-48,192),new Vector2(152,108),"БЕГ",out game.sprintLabel,Ink);
+            game.sprintLabel.fontSize=32;game.sprintLabel.resizeTextMaxSize=32;
+            var status=Rect("Player card",hud,new Vector2(0,1),new Vector2(0,1),new Vector2(28,-26),new Vector2(530,205));ImageOn(status,D78CommercialArt.DarkPanel,Color.white,false,true);
             var emblem=Rect("District badge",status,new Vector2(0,1),new Vector2(0,1),new Vector2(16,-15),new Vector2(84,84));ImageOn(emblem,D78CommercialArt.Badge,Color.white);
             game.levelBadge=Label("Level",emblem,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(70,70),"1",40,Ink,TextAnchor.MiddleCenter,true);
             game.stats=Label("Player statistics",status,new Vector2(0,1),new Vector2(0,1),new Vector2(116,-13),new Vector2(388,44),"",40,Color.white,TextAnchor.MiddleLeft,true);
             game.powerStats=Label("Power and stamina",status,new Vector2(0,1),new Vector2(0,1),new Vector2(149,-64),new Vector2(355,30),"",25,Color.white,TextAnchor.MiddleLeft,true);
             game.reputationStats=Label("Reputation",status,new Vector2(0,1),new Vector2(0,1),new Vector2(52,-111),new Vector2(204,30),"",24,Color.white,TextAnchor.MiddleLeft,true);
             game.energyStats=Label("Energy",status,new Vector2(1,1),new Vector2(1,1),new Vector2(-18,-111),new Vector2(235,30),"",24,Color.white,TextAnchor.MiddleRight,true);
+            game.speedLabel=Label("Speed statistic",status,new Vector2(0,1),new Vector2(0,1),new Vector2(52,-144),new Vector2(445,30),"",24,GoldColor,TextAnchor.MiddleLeft,true);OutlineLabel(game.speedLabel);
             var energy=Rect("Energy track",status,new Vector2(0,0),new Vector2(0,0),new Vector2(20,15),new Vector2(490,12));ImageOn(energy,null,C(0x445363));
             game.energyFill=Stretch("Energy fill",energy,Vector2.zero,Vector2.one);ImageOn(game.energyFill,null,C(0x84e34d));
             IconAt("Dumbbell",status,new Vector2(113,-62),D78CommercialArt.Dumbbell,new Vector2(30,30));
@@ -115,7 +118,7 @@ namespace District78.Editor
             game.menuButton=MakeButton("Menu",hud,new Vector2(1,1),new Vector2(1,1),new Vector2(-28,-160),new Vector2(210,68),"МЕНЮ",out game.menuLabel,Ink);
             var journal=MakeButton("Journal",hud,new Vector2(1,1),new Vector2(1,1),new Vector2(-250,-160),new Vector2(250,68),"ЗАДАНИЯ",out game.journalLabel,Ink);game.journalButton=journal;
             game.mapButton=MakeButton("District map",hud,new Vector2(0,1),new Vector2(0,1),new Vector2(28,-260),new Vector2(235,68),"РАЙОН",out game.mapLabel,Ink);
-            game.tycoonLabel=Label("Club income",hud,new Vector2(0,1),new Vector2(0,1),new Vector2(28,-210),new Vector2(330,45),"",28,GoldColor,TextAnchor.MiddleLeft,true);OutlineLabel(game.tycoonLabel,2);
+            game.tycoonLabel=Label("Club income",hud,new Vector2(0,1),new Vector2(0,1),new Vector2(28,-216),new Vector2(330,45),"",28,GoldColor,TextAnchor.MiddleLeft,true);OutlineLabel(game.tycoonLabel,2);
             game.dominoDot=Circle;game.dominoTileSprite=D78CommercialArt.CreamPanel;
             game.interactLabel.fontSize=42;game.interactLabel.resizeTextMaxSize=42;
             var combat=Stretch("Combat controls",safe,Vector2.zero,Vector2.one);game.combatControls=combat;

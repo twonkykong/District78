@@ -91,7 +91,7 @@ namespace District78
         void MoreDistrictPlaces()
         {
             Window(L("МЕСТА РАЙОНА","DISTRICT PLACES"),L("Выбери занятие и следуй стрелке.","Pick an activity and follow the arrow."),
-                (L("ПАМЯТЬ","MEMORY"),()=>RouteTo(SpotKind.Memory)),(L("ДОМИНО","DOMINO"),()=>RouteTo(SpotKind.Domino)),(L("ПАРК","PARK"),()=>RouteTo(SpotKind.ParkChallenge)),(L("ПОЧТА","POST"),()=>RouteTo(SpotKind.Courier)),(L("НАЗАД","BACK"),OpenDistrictMap));
+                (L("ПАМЯТЬ","MEMORY"),()=>RouteTo(SpotKind.Memory)),(L("ДОМИНО","DOMINO"),()=>RouteTo(SpotKind.Domino)),(L("ПАРК","PARK"),()=>RouteTo(SpotKind.ParkChallenge)),(L("ЕЩЁ МЕСТА","MORE PLACES"),()=>Window(L("ТРЕНИРОВКИ И РАБОТА","TRAINING & WORK"),L("Выбери место","Choose a location"),(L("СКОРОСТЬ","SPEED"),()=>RouteTo(SpotKind.Speed)),(L("ПОЧТА","POST"),()=>RouteTo(SpotKind.Courier)),(L("НАЗАД","BACK"),MoreDistrictPlaces))),(L("НАЗАД","BACK"),OpenDistrictMap));
         }
         void RouteTo(SpotKind kind){mapWaypoint=FindContent(kind);World();}
         void ApplyChoiceIcon(int i,string value)

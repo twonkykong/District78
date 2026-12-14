@@ -21,7 +21,10 @@ namespace District78
         float cameraDistance=4.25f;
         public bool workView;
         bool actionCamera;float chosenAngle;
-        public float speed = 4.1f;
+        public float speed = 4.8f;
+        public bool mobileSprint;
+        public bool Sprinting=>!combat&&!carrying&&(mobileSprint||Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift));
+        public void SetSpeedTraining(int points){speed=4.8f+Mathf.Clamp(points,0,100)*.034f;}
         void Awake() { controller = GetComponent<CharacterController>(); yaw = transform.eulerAngles.y; }
         void Update()
         {
@@ -34,7 +37,7 @@ namespace District78
             if (look) { Vector2 v = look.ConsumeLook(); yaw += v.x * .16f; pitch -= v.y * .12f; }
             pitch = Mathf.Clamp(pitch, 5, 58);
             Vector3 direction = Quaternion.Euler(0, yaw, 0) * new Vector3(input.x,0,input.y);
-            float run = combat ? 2.7f : carrying ? 2.7f : speed * (Input.GetKey(KeyCode.LeftShift) ? 1.4f : 1);
+            float run = combat ? 2.7f : carrying ? 2.7f : speed * (Sprinting ? 1.45f : 1);
             Velocity = Vector3.Lerp(Velocity, direction * run, 1 - Mathf.Exp(-Time.deltaTime * 12));
             if (controller.isGrounded && vertical < 0) vertical = -2;
             vertical -= 19 * Time.deltaTime;
@@ -86,7 +89,7 @@ namespace District78
             Vector3 offset=angle * (Vector3.back * cameraDistance + Vector3.right * .42f) + Vector3.up * .48f;
             Vector3 desired=target+offset.normalized*ClearCameraDistance(target,offset);
             PlaceCamera(target,desired,12);
-            float fov=Velocity.magnitude>4.5f?62:58;
+            float fov=Velocity.magnitude>speed*1.12f?63:58;
             view.fieldOfView=Mathf.Lerp(view.fieldOfView,fov,1-Mathf.Exp(-Time.unscaledDeltaTime*5));
         }
         float ClearCameraDistance(Vector3 focus,Vector3 offset)

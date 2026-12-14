@@ -19,7 +19,8 @@ namespace District78
         public Button[] options;
         public Text[] optionLabels;
         public Slider playerHp, enemyHp;
-        public Button interact, attackButton, guardButton, dodgeButton, menuButton;
+        public Button interact, attackButton, guardButton, dodgeButton, menuButton, sprintButton;
+        public Text sprintLabel,speedLabel;
         public Text menuLabel, attackLabel, guardLabel, dodgeLabel;
         public RectTransform energyFill, modalCard, menuBrand, objectivePointer;
         public Image modalBackdrop, cardBackground;
@@ -66,17 +67,18 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=15 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=16 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
             Application.targetFrameRate = 60;
             save = DistrictSave.Load(); InitializeStories(); InitializeEmpire(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
-            audioBus.Mix(save.music, save.effects); motor.actor.Shape(save.strength);
+            audioBus.Mix(save.music, save.effects); motor.actor.Shape(save.strength);save.speedTraining=Mathf.Clamp(save.speedTraining,0,100);motor.SetSpeedTraining(save.speedTraining);
             touch = Application.isMobilePlatform || Input.touchSupported;
             if(touch){Application.targetFrameRate=30;QualitySettings.antiAliasing=0;QualitySettings.shadowDistance=26;QualitySettings.shadowResolution=ShadowResolution.Low;QualitySettings.shadows=ShadowQuality.HardOnly;}
             ads.Initialized += SDKReady;
             interact.onClick.AddListener(Interact); attackButton.onClick.AddListener(Attack); guardButton.onClick.AddListener(ToggleGuard);
+            if(sprintButton)sprintButton.onClick.AddListener(()=>{motor.mobileSprint=!motor.mobileSprint;UpdateSprintButton();});
             dodgeButton.onClick.AddListener(Dodge); menuButton.onClick.AddListener(Menu);if(journalButton)journalButton.onClick.AddListener(OpenJournalButton);if(mapButton)mapButton.onClick.AddListener(OpenDistrictMap);
             rival.gameObject.SetActive(false); RefreshGym();
             started=false; OpenWelcome(); RefreshHud();
@@ -112,14 +114,14 @@ namespace District78
                 if(jobSpot)UpdateJob();else FindSpot();
                 if (Input.GetKeyDown(KeyCode.E)) Interact();
                 if (Input.GetKeyDown(KeyCode.Escape)){if(jobSpot)CancelJob();else if(raceRunning)CancelRace();else Menu();}
-                if (motor.Velocity.magnitude > .8f && Time.time >= stepAt) { stepAt = Time.time + .4f; audioBus.Footstep(motor.transform.position); }
+                if (motor.Velocity.magnitude > .8f && Time.time >= stepAt) { stepAt = Time.time + Mathf.Clamp(1.7f/motor.Velocity.magnitude,.18f,.45f); audioBus.Footstep(motor.transform.position); }
                 if (motor.transform.position.y < -8) motor.Teleport(spawn.position);
             }
             else if (mode == Mode.Training)
             {
                 if(repDoneAt>0 && Time.time>=repDoneAt){repDoneAt=0;FinishSet();return;}
                 trainingClock += Time.deltaTime;
-                float tempo=activeSpot.kind==SpotKind.Rope?1.12f:activeSpot.kind==SpotKind.Bag?1.35f:activeSpot.kind==SpotKind.Weights ? .48f : .72f;
+                float tempo=activeSpot.kind==SpotKind.Speed?1.05f:activeSpot.kind==SpotKind.Rope?1.12f:activeSpot.kind==SpotKind.Bag?1.35f:activeSpot.kind==SpotKind.Weights ? .48f : .72f;
                 phase = Mathf.PingPong(trainingClock*tempo,1);
                 marker.anchorMin = marker.anchorMax = new Vector2(phase,.5f); marker.anchoredPosition = Vector2.zero;
                 timingText.text = L("ПОДХОД ","SET ") + reps + "/5  •  " + L("ИДЕАЛЬНО ","PERFECT ") + perfect;
@@ -205,6 +207,8 @@ namespace District78
         void ApplyControls()
         {
             mobile.gameObject.SetActive(touch && (mode == Mode.World || mode == Mode.Fight));
+            if(mode!=Mode.World||!touch)motor.mobileSprint=false;
+            if(sprintButton)sprintButton.gameObject.SetActive(touch&&mode==Mode.World);UpdateSprintButton();
             if(objectivePointer && mode!=Mode.World)objectivePointer.gameObject.SetActive(false);
             combatControls.gameObject.SetActive(mode == Mode.Fight);
             interact.gameObject.SetActive(mode == Mode.World && nearest != null);
@@ -212,6 +216,12 @@ namespace District78
             if(journalButton){journalButton.gameObject.SetActive(mode==Mode.World);journalLabel.text=L("ЗАДАНИЯ","QUESTS");}
             if(mapButton){mapButton.gameObject.SetActive(mode==Mode.World);mapLabel.text=L("РАЙОН","MAP");}
             menuLabel.text = L("МЕНЮ","MENU"); attackLabel.text = L("УДАР","PUNCH"); guardLabel.text = L("БЛОК","BLOCK"); dodgeLabel.text = L("УХОД","DODGE");
+        }
+        void UpdateSprintButton()
+        {
+            if(!sprintButton)return;
+            if(sprintLabel)sprintLabel.text=motor.mobileSprint?L("БЕГ: ВКЛ","RUN: ON"):L("БЕГ","RUN");
+            if(sprintButton.targetGraphic)sprintButton.targetGraphic.color=motor.mobileSprint?new Color(.54f,1f,.60f):Color.white;
         }
         void World()
         {
@@ -327,7 +337,7 @@ namespace District78
         void TrainingIntro()
         {
             var name=activeSpot.Name(en);
-            Window(name,L("Останови метку в зелёной зоне. Пять повторений за подход. Чем точнее, тем больше силы и опыта.","Stop the marker in the green zone. Five reps per set. Accuracy earns extra stats and XP."),
+            Window(name,activeSpot.kind==SpotKind.Speed?L("Пять точных нажатий в ритм бега. Повышает скорость ходьбы и спринта навсегда. Скорость: ","Five timed running intervals. Permanently improves movement speed. Speed: ")+save.speedTraining+"/100":L("Останови метку в зелёной зоне. Пять повторений за подход. Чем точнее, тем больше силы и опыта.","Stop the marker in the green zone. Five reps per set. Accuracy earns extra stats and XP."),
                 (L("ТРЕНИРОВАТЬСЯ","TRAIN"),BeginTraining),
                 (L("▶  ×2 СИЛА НА 3 МИН · РЕКЛАМА","▶  ×2 STRENGTH FOR 3 MIN · AD"),()=>ads.Rewarded(ok=>{if(ok){boostUntil=Time.realtimeSinceStartup+180;Notify(L("Ускорение активировано!","Boost activated!"));}else Notify(L("Реклама недоступна","Ad unavailable"));TrainingIntro();})),
                 (L("НАЗАД","BACK"),World));
@@ -355,10 +365,11 @@ namespace District78
             nextPunch=Time.time+.22f; float d=Mathf.Abs(phase-target); int gain=d<.06f?5:d<.12f?3:1;
             if(d<.12f)perfect++; if(save.energy<15)gain=Mathf.Max(1,gain/2);
             if(Time.realtimeSinceStartup<boostUntil)gain*=2;
-            if(activeSpot.kind==SpotKind.Rope || activeSpot.kind==SpotKind.Bag)save.stamina+=gain;else save.strength+=gain;
+            if(activeSpot.kind==SpotKind.Speed){int before=save.speedTraining;save.speedTraining=Mathf.Min(100,before+gain);gain=save.speedTraining-before;motor.SetSpeedTraining(save.speedTraining);}
+            else if(activeSpot.kind==SpotKind.Rope || activeSpot.kind==SpotKind.Bag)save.stamina+=gain;else save.strength+=gain;
             save.energy=Mathf.Max(0,save.energy-2); reps++; motor.actor.Exercise(); motor.actor.Shape(save.strength);
-            if(rewardFlash)rewardFlash.Show("+"+gain+" "+(activeSpot.kind==SpotKind.Rope||activeSpot.kind==SpotKind.Bag?L("ВЫНОСЛИВОСТЬ","STAMINA"):L("СИЛА","STRENGTH")),d<.12f);
-            audioBus.At(activeSpot.kind==SpotKind.Bag?DistrictAudio.Sound.Bag:activeSpot.kind==SpotKind.Rope?DistrictAudio.Sound.Rope:DistrictAudio.Sound.Iron,motor.transform.position+motor.transform.forward*.45f);audioBus.Play(d<.12f?audioBus.success:audioBus.hit);Notify(d<.06f?L("ИДЕАЛЬНО!","PERFECT!"):d<.12f?L("ОТЛИЧНО!","GREAT!"):L("ЕЩЁ РАЗ","KEEP GOING"));
+            if(rewardFlash)rewardFlash.Show("+"+gain+" "+(activeSpot.kind==SpotKind.Speed?L("СКОРОСТЬ","SPEED"):activeSpot.kind==SpotKind.Rope||activeSpot.kind==SpotKind.Bag?L("ВЫНОСЛИВОСТЬ","STAMINA"):L("СИЛА","STRENGTH")),d<.12f);
+            audioBus.At(activeSpot.kind==SpotKind.Speed?DistrictAudio.Sound.Asphalt:activeSpot.kind==SpotKind.Bag?DistrictAudio.Sound.Bag:activeSpot.kind==SpotKind.Rope?DistrictAudio.Sound.Rope:DistrictAudio.Sound.Iron,motor.transform.position+motor.transform.forward*.45f);audioBus.Play(d<.12f?audioBus.success:audioBus.hit);Notify(d<.06f?L("ИДЕАЛЬНО!","PERFECT!"):d<.12f?L("ОТЛИЧНО!","GREAT!"):L("ЕЩЁ РАЗ","KEEP GOING"));
             for(int i=0;i<8;i++){target=UnityEngine.Random.Range(.20f,.80f);if(Mathf.Abs(target-phase)>.24f)break;}
             if(Mathf.Abs(target-phase)<.22f)target=phase<.5f ? .80f : .20f;
             greenZone.anchorMin=new Vector2(target-.12f,0);greenZone.anchorMax=new Vector2(target+.12f,1);greenZone.offsetMin=greenZone.offsetMax=Vector2.zero;
@@ -600,6 +611,7 @@ namespace District78
             stats.text=save.money.ToString("N0")+" ₽";
             if(levelBadge)levelBadge.text=save.Level.ToString();
             if(powerStats)powerStats.text=L("СИЛА ","STR ")+save.strength+"  ·  "+L("ВЫН. ","STA ")+save.stamina;
+            if(speedLabel)speedLabel.text=L("СКОРОСТЬ ","SPEED ")+save.speedTraining+"/100";
             if(reputationStats)reputationStats.text=L("РЕП. ","REP ")+save.reputation;
             if(energyStats)energyStats.text=L("ЭНЕРГИЯ ","ENERGY ")+Mathf.FloorToInt(save.energy)+"%";
             if(questHeading)questHeading.text=L("ЗАДАНИЕ","OBJECTIVE");

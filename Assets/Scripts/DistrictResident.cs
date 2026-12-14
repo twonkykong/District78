@@ -15,6 +15,9 @@ namespace District78
         int target;
         float resume,nextCheck;
         float yieldUntil;
+        public float activeDistance=48f;
+        bool sleeping;
+        NavMeshPath cachedPath;
         bool waiting=true;
         void Start()
         {
@@ -25,6 +28,10 @@ namespace District78
         void Update()
         {
             if(!agent||!agent.isOnNavMesh||route==null||route.Length==0){actor.Animate(0);return;}
+            // Pause pathfinding for distant residents, preserving their local route.
+            if(player&&(player.position-transform.position).sqrMagnitude>activeDistance*activeDistance)
+            {if(!sleeping){sleeping=true;agent.isStopped=true;actor.Animate(0);}return;}
+            if(sleeping){sleeping=false;waiting=true;resume=Time.time+Random.Range(.1f,1.3f);}
             // Residents yield laterally on the NavMesh; player cannot be physically trapped.
             if(player)
             {
@@ -49,11 +56,11 @@ namespace District78
                 if(Time.time<resume)return;
                 for(int tries=0;tries<route.Length;tries++)
                 {
-                    target=(target+1+Random.Range(0,2))%route.Length;
+                    target=(target+1)%route.Length;
                     if(!NavMesh.SamplePosition(route[target],out NavMeshHit hit,2,NavMesh.AllAreas))continue;
-                    var path=new NavMeshPath();
+                    if(cachedPath==null)cachedPath=new NavMeshPath();var path=cachedPath;
                     if(!agent.CalculatePath(hit.position,path)||path.status!=NavMeshPathStatus.PathComplete)continue;
-                    agent.isStopped=false;agent.SetPath(path);waiting=false;nextCheck=Time.time+18;return;
+                    agent.isStopped=false;agent.SetPath(path);waiting=false;nextCheck=Time.time+Mathf.Max(18,path.corners.Length*5);return;
                 }
                 resume=Time.time+2;return;
             }

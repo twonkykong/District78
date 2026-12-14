@@ -21,7 +21,7 @@ namespace District78
         public int furnitureMask,ownedClothes=1,ownedHair=1,clothesStyle,hairStyle;
         public int deliveryCount;
         public bool appearanceMigrated,homeVisited,homeExpanded,clubFloor2;
-        public int courierTarget,courierRuns;
+        public int courierTarget,courierRuns,speedTraining;
         public int Level => 1 + xp / 100;
         public static DistrictSave Load()
         {

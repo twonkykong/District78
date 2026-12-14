@@ -53,7 +53,8 @@ namespace District78
             new Quest(31,11,30,1,2000,600,50,3,"Новые высоты","New heights","Построй второй этаж спортклуба.","Build the second floor of the sports club.","club_floor"),
             new Quest(32,9,-1,3,220,150,15,0,"Почта района","District post","Доставь три посылки между почтовыми пунктами кварталов.","Deliver three parcels between the neighborhood post points.","courier_runs"),
             new Quest(33,8,29,15,850,300,25,0,"Уютный дом","Cozy home","Купи 15 предметов мебели, кроме кровати.","Buy 15 furnishings besides the bed.","home_items"),
-            new Quest(34,11,31,24,3500,1000,60,3,"Клуб чемпионов","Champions club","Заполни все 24 станции своего клуба.","Unlock all 24 stations.","club_stations")
+            new Quest(34,11,31,24,3500,1000,60,3,"Клуб чемпионов","Champions club","Заполни все 24 станции своего клуба.","Unlock all 24 stations.","club_stations"),
+            new Quest(35,4,0,15,160,100,15,1,"Быстрее ветра","Faster than wind","Тренируй скорость на беговой дорожке в северном парке. Набери 15 очков скорости.","Train on the running machine in the northern park. Reach 15 speed points.","speed_points")
         };
         static readonly string[] PeopleRu={"Славка","Ренат","Лена","Аркадий","Гена","Вера","Саныч","Костя","Нина Петровна","Дядя Федя","Кладовщик Игорь","Тренер Олег"};
         static readonly string[] PeopleEn={"Slava","Renat","Lena","Arkady","Gena","Vera","Sanych","Kostya","Nina","Uncle Fedya","Igor","Coach Oleg"};
@@ -90,6 +91,7 @@ namespace District78
                 case "club_staff":return save.clubStaff;
                 case "club_floor":return save.clubFloor2?1:0;
                 case "courier_runs":return save.courierRuns;
+                case "speed_points":return save.speedTraining;
                 default:return save.questProgress[q.id];
             }
         }
@@ -146,7 +148,7 @@ namespace District78
             if(available.Count>3&&npc!=5)choices.Add((L("ВСЕ ЗАДАНИЯ","ALL QUESTS"),()=>NpcQuests(npc,0)));
             if(npc==5)choices.Add((L("ВЫБРАТЬ КОМПАНИЮ","CHOOSE A CREW"),CrewDialog));
             if(npc==3&&choices.Count<4)choices.Add((L("ЧТО СЛУЧИЛОСЬ?","WHAT HAPPENED?"),()=>ConflictDialog(npc)));
-            if(npc==0&&choices.Count<4)choices.Add((L("КТО ЕСТЬ КТО?","WHO IS WHO?"),()=>Window(L("ДВОР 78","YARD 78"),L("Северные держатся вместе у гаражей. Заводские тренируются на площадке. Дружина хочет спокойных улиц. У тебя всегда есть выбор.","North gathers by the garages. Factory trains at the court. The patrol wants safe streets. Your choice is yours."),(L("НАЗАД","BACK"),()=>Talk(npc)))));
+            if(npc==0&&choices.Count<4)choices.Add((L("КТО ЕСТЬ КТО?","WHO IS WHO?"),()=>Window(L("ДВОР 78","YARD 78"),L("Северные собираются у юго-западных гаражей. Заводские тренируются в северном парке. Дружина хочет спокойных улиц. У тебя всегда есть выбор.","North gathers by the southwest garages. Factory trains in the northern park. The patrol wants safe streets. Your choice is yours."),(L("НАЗАД","BACK"),()=>Talk(npc)))));
             choices.Add((L("УЙТИ","LEAVE"),World));
             string body=choices.Count>1?L("Привет. Есть дело, если хочешь помочь.","Hi. I've got something if you'd like to help."):L("Хорошего дня! Загляни позже.","Have a good day. Come back later.");
             Window(PName(npc),body,choices.ToArray());
@@ -253,6 +255,7 @@ namespace District78
             if(key=="club_stations")return FindContent(SpotKind.ClubEquipment);
             if(key=="club_staff")return FindContent(SpotKind.ClubStaff);
             if(key=="club_floor")return FindContent(SpotKind.ClubFloor);
+            if(key=="speed_points")return FindContent(SpotKind.Speed);
             if(key=="courier_runs")return FindContent(SpotKind.Courier,save.courierTarget>0?save.courierTarget-1:0);
             return FindContent(SpotKind.Quest,q.npc);
         }

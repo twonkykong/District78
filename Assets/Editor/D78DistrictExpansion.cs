@@ -23,7 +23,7 @@ namespace District78.Editor
             for(int j=-1;j<=1;j+=2){foreach(float k in new[]{-.3f,.3f})Rod("Swing chain",playground,V(j*1.1f+k,2.7f,0),V(j*1.1f+k,.63f,0),.026f,Metal);Part("Swing seat",playground,V(j*1.1f,.61f,0),V(.68f,.09f,.35f),Wood);}
             for(int i=0;i<6;i++){D78World.Tree(root,V(7+i*7,0,-34),4.4f+i%2,i+30);D78World.Lamp(root,V(7+i*7,0,-29));D78World.Bench(root,V(8+i*7,0,-31));}
             // NPC paths use short, unobstructed segments, not arbitrary destinations through buildings.
-            for(int i=0;i<12;i++)
+            for(int i=0;i<8;i++)
             {
                 float x=i%2==0?1.5f:-3.8f,z=-17+(i/2)*6f;
                 var actor=Person("Resident "+(i+1),i%3==0?Green:i%3==1?Blue:Red,i%4==1,i%6);

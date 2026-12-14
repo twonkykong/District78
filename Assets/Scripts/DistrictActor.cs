@@ -39,7 +39,7 @@ namespace District78
             foreach(var clip in animator.runtimeAnimatorController.animationClips)if(clip)durations[clip.name]=clip.length;
         }
         float Duration(string name)=>durations.TryGetValue(name,out float length)?Mathf.Max(.1f,length):1f;
-        string SportState()=>station.kind==SpotKind.Pullups?"Pullups":station.kind==SpotKind.Rope?"Rope":station.kind==SpotKind.Bag?"Bag":"Weights";
+        string SportState()=>station.kind==SpotKind.Speed?"Run":station.kind==SpotKind.Pullups?"Pullups":station.kind==SpotKind.Rope?"Rope":station.kind==SpotKind.Bag?"Bag":"Weights";
         void State(string name,bool restart=false,float blend=.12f)
         {
             if(!animator||!animator.isActiveAndEnabled)return;
@@ -64,6 +64,7 @@ namespace District78
         public void Exercise()
         {
             if(!station)return;
+            if(station.kind==SpotKind.Speed){if(animator){animator.speed=1.35f;State("Run");animator.speed=1.35f;}return;}
             repStart=Time.time;repEnd=repStart+Duration(SportState());
             alternateRep=!alternateRep;
             string next=SportState()+(alternateRep?"Repeat":"");
@@ -78,7 +79,7 @@ namespace District78
             if(spot.equipment){equipmentStart=spot.equipment.position;equipmentRotation=spot.equipment.rotation;}
             if(spot.rope)spot.rope.enabled=true;
             State(SportState(),true,0);
-            if(animator){animator.Update(0);animator.speed=0;}
+            if(animator){animator.Update(0);animator.speed=spot.kind==SpotKind.Speed?1.2f:0;}
         }
         public void EndExercise()
         {

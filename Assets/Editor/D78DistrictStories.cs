@@ -14,7 +14,8 @@ namespace District78.Editor
             var root=Node("Living neighborhood",world,Vector3.zero).transform;
             string[] ru={"Славка","Ренат","Лена","Аркадий","Гена","Вера","Саныч","Костя","Нина Петровна","Дядя Федя","Кладовщик Игорь","Тренер Олег"};
             string[] en={"Slava","Renat","Lena","Arkady","Gena","Vera","Sanych","Kostya","Nina","Uncle Fedya","Igor","Coach Oleg"};
-            Vector3[] positions={V(-3.9f,0,1.1f),V(-48,0,-35),V(31,0,56),V(-57,0,22),V(20,0,68),V(5,0,67),V(60,0,22),V(48,0,-35),V(-70,0,29),V(-52,0,-60),V(-9.8f,0,-5.7f),V(58,0,48)};
+            // Each quest giver stands next to their actual activity/landmark, not in an arbitrary field.
+            Vector3[] positions={V(-3.9f,0,1.1f),V(-48,0,-35),V(31,0,56),V(-59.7f,0,24),V(20,0,68),V(5,0,67),V(61,0,24),V(23.5f,0,7.8f),V(-70,0,29),V(2.6f,0,-57),V(-9.8f,0,-5.7f),V(50,0,45)};
             Material[] outfits={Blue,Red,Teal,Wood,Ochre,Green,Blue,Red,Olive,Wood,Teal,Blue};
             for(int i=0;i<ru.Length;i++)
             {
@@ -54,7 +55,7 @@ namespace District78.Editor
                 foreach(var collider in cp.GetComponentsInChildren<Collider>(true))collider.enabled=false;
                 cp.gameObject.SetActive(false);
             }
-            Vector3[] items={V(-60,0,27),V(-49,0,-58),V(-15,0,70),V(42,0,-59)};
+            Vector3[] items={V(-60,0,27),V(6,0,-57),V(-15,0,70),V(42,0,-59)};
             string[] ir={"ПИСЬМО","КЛЮЧ","КНИГА","ГРАМОТА"},ie={"LETTER","KEY","BOOK","CERTIFICATE"};
             for(int i=0;i<items.Length;i++)
             {
