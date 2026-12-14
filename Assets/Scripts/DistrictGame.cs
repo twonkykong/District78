@@ -85,7 +85,7 @@ namespace District78
             save = DistrictSave.Load(); InitializePaid(); ads.NoInterstitial=save.noInterstitial; InitializeStories(); InitializeEmpire(); InitializeCollection(); InitializeFinalFeatures(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
             audioBus.Mix(save.music, save.effects); motor.actor.Shape(save.strength);save.speedTraining=Mathf.Clamp(save.speedTraining,0,DistrictMotor.MaxSpeedTraining);motor.SetSpeedTraining(save.speedTraining);
             touch = Application.isMobilePlatform || Input.touchSupported;
-            if(touch){Application.targetFrameRate=30;QualitySettings.antiAliasing=0;QualitySettings.shadowDistance=26;QualitySettings.shadowResolution=ShadowResolution.Low;QualitySettings.shadows=ShadowQuality.HardOnly;}
+            if(touch) ApplyMobilePerformance();
             ads.Initialized += SDKReady;
             interact.onClick.AddListener(Interact); attackButton.onClick.AddListener(Attack); guardButton.onClick.AddListener(ToggleGuard);
             if(sprintButton)sprintButton.onClick.AddListener(()=>{motor.mobileSprint=!motor.mobileSprint;UpdateSprintButton();});
@@ -122,7 +122,7 @@ namespace District78
             if (ads.Busy || !started && mode != Mode.Menu) return;
             if(!started && mode==Mode.Menu && settingsPanel && !settingsPanel.gameObject.activeSelf && (layoutWidth!=Screen.width||layoutHeight!=Screen.height))LayoutMenu(true);
             if(started && mode==Mode.Menu && Input.GetKeyDown(KeyCode.Escape)){World();return;}
-            if (touch == false && Input.touchCount > 0) { touch = true; ApplyControls(); }
+            if (!touch && Input.touchCount > 0) { touch = true; ApplyMobilePerformance(); ApplyControls(); }
             if (Time.unscaledTime > toastUntil && toast) toast.text = "";
             TickDistrictActivities(); TickEmpire(); TickCollection(); TickFinalFeatures();
             if (mode == Mode.World)
@@ -147,9 +147,9 @@ namespace District78
             }
             else if (mode == Mode.Fight)
             {
-                if (Input.GetMouseButtonDown(0) && Input.touchCount == 0 && (UnityEngine.EventSystems.EventSystem.current == null || !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())) Attack();
+                if (!touch && Input.GetMouseButtonDown(0) && Input.touchCount == 0 && (UnityEngine.EventSystems.EventSystem.current == null || !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())) Attack();
                 if (Input.GetKeyDown(KeyCode.Space)) Dodge();
-                motor.guarding = guardHeld || Input.GetMouseButton(1) || Input.GetKey(KeyCode.F);
+                motor.guarding = guardHeld || (!touch && (Input.GetMouseButton(1) || Input.GetKey(KeyCode.F)));
                 FightTick();
             }
             RefreshHud();
@@ -169,8 +169,8 @@ namespace District78
             FindNearbyResident();
             if(nearest)nearest.markerVisible=true;
             UpdateStoryMarkers();
-            prompt.text = nearest ? nearest.Name(en) + L("  •  E","  •  E") : nearResident?L("ПОГОВОРИТЬ  •  E","TALK  •  E"):"";
-            interact.gameObject.SetActive(nearest != null||motor.riding||nearResident);
+            prompt.text = motor.riding ? L("СЛЕЗТЬ","DISMOUNT") + ActionHint : nearest ? nearest.Name(en) + ActionHint : nearResident ? L("ПОГОВОРИТЬ","TALK") + ActionHint : "";
+            interact.gameObject.SetActive(touch && (nearest != null||motor.riding||nearResident));
             interactLabel.text = motor.riding?L("СЛЕЗТЬ","DISMOUNT"):!nearest&&nearResident?L("ПОГОВОРИТЬ","TALK"):L("ДЕЙСТВИЕ","INTERACT");
             DistrictSpot goal=null;
             if(save.story<3){SpotKind kind=save.story==0?SpotKind.Trainer:save.story==1?SpotKind.Pullups:SpotKind.Arena;foreach(var s in spots)if(s&&s.kind==kind){goal=s;break;}}
@@ -226,6 +226,19 @@ namespace District78
             Vector3 end=new Vector3(position.x,position.y+1.1f,position.z);
             return !Physics.Linecast(start,end,~(1<<2),QueryTriggerInteraction.Ignore);
         }
+        string ActionHint => touch ? "" : "  •  E";
+        void ApplyMobilePerformance()
+        {
+            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 0;
+            QualitySettings.antiAliasing = 0;
+            QualitySettings.shadows = ShadowQuality.Disable;
+            QualitySettings.shadowDistance = 12;
+            QualitySettings.shadowResolution = ShadowResolution.Low;
+            QualitySettings.pixelLightCount = 1;
+            QualitySettings.realtimeReflectionProbes = false;
+            QualitySettings.lodBias = .65f;
+        }
         void ApplyControls()
         {
             mobile.gameObject.SetActive(touch && (mode == Mode.World || mode == Mode.Fight));
@@ -233,8 +246,8 @@ namespace District78
             if(sprintButton)sprintButton.gameObject.SetActive(touch&&mode==Mode.World);UpdateSprintButton();
             if(objectivePointer && mode!=Mode.World)objectivePointer.gameObject.SetActive(false);
             if(mode!=Mode.World)SetNavigation(null,Vector3.zero);
-            combatControls.gameObject.SetActive(mode == Mode.Fight);
-            interact.gameObject.SetActive(mode == Mode.World && (nearest != null||motor.riding||nearResident));
+            combatControls.gameObject.SetActive(touch && mode == Mode.Fight);
+            interact.gameObject.SetActive(touch && mode == Mode.World && (nearest != null||motor.riding||nearResident));
             menuButton.gameObject.SetActive(mode == Mode.World);
             if(journalButton){journalButton.gameObject.SetActive(mode==Mode.World);journalLabel.text=L("ЗАДАНИЯ","QUESTS");}
             if(mapButton){mapButton.gameObject.SetActive(mode==Mode.World);mapLabel.text=L("РАЙОН","MAP");}
@@ -422,7 +435,7 @@ namespace District78
         void Arena()
         {
             foe=Mathf.Min(save.wins,foeStrength.Length-1);
-            Window(L("ДВОРОВЫЙ ТУРНИР","YARD TOURNAMENT"),L("Соперник: ","Opponent: ")+(en?foeEn[foe]:foeRu[foe])+"\n"+L("Рекомендуемая сила: ","Suggested strength: ")+foeStrength[foe]+"\n"+L("Удар: ЛКМ · Блок: ПКМ · Уклонение: пробел","Punch: LMB · Block: RMB · Dodge: Space"),
+            Window(L("ДВОРОВЫЙ ТУРНИР","YARD TOURNAMENT"),L("Соперник: ","Opponent: ")+(en?foeEn[foe]:foeRu[foe])+"\n"+L("Рекомендуемая сила: ","Suggested strength: ")+foeStrength[foe]+"\n"+(touch ? L("Используй кнопки удара, блока и уклонения","Use the punch, block and dodge buttons") : L("Удар: ЛКМ · Блок: ПКМ · Уклонение: пробел","Punch: LMB · Block: RMB · Dodge: Space")),
                 (L("НА РИНГ","ENTER RING"),BeginFight),(L("НАЗАД","BACK"),World));
         }
         void BeginFight()
@@ -565,9 +578,9 @@ namespace District78
             SetNavigation(target,target.position-motor.transform.position);
             UpdateRadar(null);
             bool near=distance<2.2f&&ClearInteraction(target.position);
-            interact.gameObject.SetActive(near);
+            interact.gameObject.SetActive(touch && near);
             interactLabel.text=workKind==1?L("УБРАТЬ","CLEAN"):workKind==2?L("ПОЧИНИТЬ","REPAIR"):carried?L("ПОЛОЖИТЬ","DROP OFF"):L("ВЗЯТЬ","PICK UP");
-            prompt.text=(workKind==1?L("Убери мусор","Clean up"):workKind==2?L("Почини оборудование","Repair equipment"):carried?L("Отнеси груз к цели","Deliver the cargo"):L("Забери груз","Collect the cargo"))+" · "+delivered+"/"+workItems.Length+(near?"  •  E":"");
+            prompt.text=(workKind==1?L("Убери мусор","Clean up"):workKind==2?L("Почини оборудование","Repair equipment"):carried?L("Отнеси груз к цели","Deliver the cargo"):L("Забери груз","Collect the cargo"))+" · "+delivered+"/"+workItems.Length+(near?ActionHint:"");
         }
         void JobInteract()
         {

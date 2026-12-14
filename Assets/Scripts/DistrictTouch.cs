@@ -21,11 +21,13 @@ namespace District78
         public void OnDrag(PointerEventData e)
         {
             if (finger != e.pointerId) return;
-            if (cameraPad) { delta += e.position - previous; previous = e.position; return; }
+            if (cameraPad) { delta += (e.position - previous) * (1080f / Mathf.Max(1f, Screen.height)); previous = e.position; return; }
             var rect = (RectTransform)transform;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, e.position, e.pressEventCamera, out Vector2 p);
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, e.position, e.pressEventCamera, out Vector2 p)) return;
+            p -= rect.rect.center;
             float radius = Mathf.Min(rect.rect.width, rect.rect.height) * .35f;
-            Value = Vector2.ClampMagnitude(p / Mathf.Max(1, radius), 1);
+            Vector2 raw = Vector2.ClampMagnitude(p / Mathf.Max(1, radius), 1);
+            Value = raw.magnitude < .12f ? Vector2.zero : raw.normalized * Mathf.InverseLerp(.12f, 1f, raw.magnitude);
             if (knob) knob.anchoredPosition = Value * radius;
         }
         public void OnPointerUp(PointerEventData e) { if (finger == e.pointerId) ResetPad(); }

@@ -37,7 +37,7 @@ namespace District78
             Vector2 input = new Vector2((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0), (Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0));
             if (stick) input += stick.Value;
             input = Vector2.ClampMagnitude(input, 1);
-            bool mouseLook = Input.GetMouseButton(1) && !combat && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject());
+            bool mouseLook = !(look && look.isActiveAndEnabled) && Input.GetMouseButton(1) && !combat && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject());
             if (mouseLook) { yaw += Input.GetAxisRaw("Mouse X") * 3; pitch -= Input.GetAxisRaw("Mouse Y") * 2; }
             if (look) { Vector2 v = look.ConsumeLook(); yaw += v.x * .16f; pitch -= v.y * .12f; }
             pitch = Mathf.Clamp(pitch, 5, 58);
