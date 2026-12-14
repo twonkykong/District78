@@ -17,6 +17,7 @@ namespace District78.Editor
         public static void Setup()=>BuildYard(false);
         [MenuItem("Tools/District 78/INSTALL UPDATE v0.9",false,0)]
         public static void InstallUpdate()=>BuildYard(false);
+        public static void ForceInstallCurrent()=>BuildYard(true);
         public static void OpenOrInstall()=>BuildYard(false);
         [MenuItem("Tools/District 78/Rebuild Yard (Backup)",false,11)]
         public static void Rebuild()=>BuildYard(true);

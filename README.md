@@ -32,3 +32,6 @@ Install with Tools > District 78 > INSTALL UPDATE v0.8. Generated athletic blend
 
 ## Cartoon Edition v0.9
 Install via Tools > District 78 > INSTALL UPDATE v0.9. Original rounded avatars on existing animation rig, bright autumn courtyard, new HUD artwork and animated rewards. See Docs/V09_ACCEPTANCE.md.
+
+### v0.9 installer recovery
+Close Unity, pull main in the actual Unity project root, reopen. Console should report `Editor installer v0.9b loaded; builder revision 9` and the project root. Use **District78 > Install v0.9 (force rebuild)** or **Tools > District 78 > INSTALL LATEST (force rebuild)**. This always regenerates the scene and backs up generated assets; PlayerPrefs is unchanged. If both menu entries are absent, compare the Console project root and the working tree (`git rev-parse --show-toplevel`, `git log -1 --oneline`, `git status --short`). The repository cannot update a different local checkout automatically.

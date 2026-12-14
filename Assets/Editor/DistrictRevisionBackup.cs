@@ -9,7 +9,7 @@ namespace District78.Editor
     [InitializeOnLoad]
     internal static class DistrictRevisionBackup
     {
-        const string AttemptKey = "District78.Install.v9.Attempted";
+        const string AttemptKey = "District78.Install.v9b.Attempted";
         static DistrictRevisionBackup()
         {
             EditorApplication.playModeStateChanged += OnPlay;
