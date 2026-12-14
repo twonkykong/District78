@@ -174,7 +174,9 @@ namespace District78.Editor
             var groups=new Dictionary<Material,List<CombineInstance>>();var objects=new List<MeshRenderer>();
             foreach(var mf in root.GetComponentsInChildren<MeshFilter>(true))
             {
-                if(excluded&&mf.transform.IsChildOf(excluded))continue;var mr=mf.GetComponent<MeshRenderer>();if(!mr||!mr.enabled||!mf.sharedMesh||!mr.sharedMaterial||mf.GetComponentInParent<DistrictActor>())continue;
+                if(excluded&&mf.transform.IsChildOf(excluded))continue;
+                if(D78DistrictFiller.IsTree(mf.transform))continue;
+                var mr=mf.GetComponent<MeshRenderer>();if(!mr||!mr.enabled||!mf.sharedMesh||!mr.sharedMaterial||mf.GetComponentInParent<DistrictActor>())continue;
                 if(!groups.TryGetValue(mr.sharedMaterial,out var items)){items=new List<CombineInstance>();groups.Add(mr.sharedMaterial,items);}
                 items.Add(new CombineInstance{mesh=mf.sharedMesh,transform=root.worldToLocalMatrix*mf.transform.localToWorldMatrix});objects.Add(mr);
             }
