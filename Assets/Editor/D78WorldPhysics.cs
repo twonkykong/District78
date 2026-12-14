@@ -59,6 +59,35 @@ namespace District78.Editor
             const string path="Assets/Navigation/YardNavMesh.asset";
             if(AssetDatabase.LoadAssetAtPath<NavMeshData>(path))AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(data,path);
+            // Diagnostic checks run against the newly baked data during installation,
+            // not against stale scene navigation. They do not alter any quest state.
+            var test=NavMesh.AddNavMeshData(data);
+            try
+            {
+                if(NavMesh.SamplePosition(player.transform.position,out NavMeshHit origin,2f,NavMesh.AllAreas))
+                {
+                    var route=new NavMeshPath();
+                    foreach(var s in world.GetComponentsInChildren<DistrictSpot>(true))
+                    {
+                        if(s.kind!=SpotKind.Crew&&(s.kind!=SpotKind.Quest||(s.contentId!=4&&s.contentId!=5)))continue;
+                        bool reachable=NavMesh.SamplePosition(s.transform.position,out NavMeshHit target,.65f,NavMesh.AllAreas)
+                            &&NavMesh.CalculatePath(origin.position,target.position,NavMesh.AllAreas,route)
+                            &&route.status==NavMeshPathStatus.PathComplete;
+                        if(reachable)Debug.Log("[District78] Reachable story interaction: "+s.russian);
+                        else Debug.LogWarning("[District78] Check access to story interaction: "+s.russian);
+                    }
+                    foreach(float x in new[]{0f,5.25f})
+                    {
+                        bool reachable=NavMesh.SamplePosition(new Vector3(x,0,23),out NavMeshHit south,.65f,NavMesh.AllAreas)
+                            &&NavMesh.SamplePosition(new Vector3(x,0,25),out NavMeshHit north,.65f,NavMesh.AllAreas)
+                            &&NavMesh.CalculatePath(south.position,north.position,NavMesh.AllAreas,route)
+                            &&route.status==NavMeshPathStatus.PathComplete;
+                        if(!reachable)Debug.LogWarning("[District78] Check playground entrance at x="+x);
+                    }
+                }
+                else Debug.LogWarning("[District78] Could not sample player spawn for story access checks.");
+            }
+            finally{if(test.valid)test.Remove();}
             world.gameObject.AddComponent<DistrictNavigation>().data=data;
             Debug.Log("[District78] Baked navigation from "+sources.Count+" collider sources.");
         }

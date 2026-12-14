@@ -32,7 +32,23 @@ namespace District78.Editor
                 float x=(i%2==0?-1:1)*(9+i%3*3);float z=-16+i*3.1f;
                 Tree(root,V(x,0,z),3.7f+i%4*.55f,i);
             }
-            for(int i=0;i<9;i++){var fence=Imported("fence-low",root,V(-8+i*2.3f,0,24),.95f,Metal);fence.transform.rotation=Quaternion.Euler(0,90,0);}
+            // Explicit fence geometry and collision sizes. Leave a 5 m central opening
+            // and a second 3.5 m opening on the east approach to the playground.
+            var playgroundFence=Node("Playground fence with entrances",root,V(0,0,24)).transform;
+            void FenceSection(float left,float right)
+            {
+                float width=right-left;
+                var section=Node("Fence section",playgroundFence,V((left+right)*.5f,0,0)).transform;
+                Part("Fence lower rail",section,V(0,.27f,0),V(width,.16f,.12f),Blue);
+                Part("Fence upper rail",section,V(0,.81f,0),V(width,.13f,.12f),Blue);
+                int count=Mathf.Max(2,Mathf.CeilToInt(width/.55f)+1);
+                for(int k=0;k<count;k++)
+                    Part("Fence picket",section,V(Mathf.Lerp(-width*.5f,width*.5f,k/(float)(count-1)),.49f,0),V(.11f,.98f,.15f),Blue);
+                var solid=section.gameObject.AddComponent<BoxCollider>();solid.center=V(0,.50f,0);solid.size=V(width+.12f,1f,.18f);
+            }
+            FenceSection(-9.0f,-2.5f);
+            FenceSection(2.5f,3.5f);
+            FenceSection(7.0f,10.5f);
             for(int i=0;i<5;i++){Bench(root,V(-5,0,-12+i*7));Lamp(root,V(4,0,-16+i*9));}
             DressCourtyard(root);
             D78DistrictExpansion.Build(root);

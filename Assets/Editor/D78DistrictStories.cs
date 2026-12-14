@@ -14,7 +14,7 @@ namespace District78.Editor
             var root=Node("Living neighborhood",world,Vector3.zero).transform;
             string[] ru={"Славка","Ренат","Лена","Аркадий","Гена","Вера","Саныч","Костя","Нина Петровна","Дядя Федя","Кладовщик Игорь","Тренер Олег"};
             string[] en={"Slava","Renat","Lena","Arkady","Gena","Vera","Sanych","Kostya","Nina","Uncle Fedya","Igor","Coach Oleg"};
-            Vector3[] positions={V(-3.9f,0,1.1f),V(-10.2f,0,-25),V(3.9f,0,7.8f),V(-5.4f,0,15.5f),V(10.3f,0,22.7f),V(5.5f,0,24),V(-16.5f,0,5),V(23.5f,0,7.8f),V(-9,0,-13.6f),V(-3.4f,0,-26),V(-9.8f,0,-5.7f),V(-8.2f,0,7.1f)};
+            Vector3[] positions={V(-3.9f,0,1.1f),V(-10.2f,0,-25),V(3.9f,0,7.8f),V(-5.4f,0,15.5f),V(4.0f,0,10.5f),V(3.6f,0,16.2f),V(-16.5f,0,5),V(23.5f,0,7.8f),V(-9,0,-13.6f),V(-3.4f,0,-26),V(-9.8f,0,-5.7f),V(-8.2f,0,7.1f)};
             Material[] outfits={Blue,Red,Teal,Wood,Ochre,Green,Blue,Red,Olive,Wood,Teal,Blue};
             for(int i=0;i<ru.Length;i++)
             {
@@ -35,11 +35,11 @@ namespace District78.Editor
             }
             Add("ЖУРНАЛ","JOURNAL",SpotKind.Journal,V(-3.4f,0,4.2f));
             Add("ДЕЛА ДНЯ","DAILY TASKS",SpotKind.Contract,V(4.5f,0,-3.0f));
-            Add("ВЫБОР КОМПАНИИ","CHOOSE CREW",SpotKind.Crew,V(5.5f,0,22.6f));
+            Add("ВЫБОР КОМПАНИИ","CHOOSE CREW",SpotKind.Crew,V(4.8f,0,17.8f));
             var north=Node("North meeting place",root,V(-10.2f,0,-23.3f)).transform;
             Part("Crew board",north,V(0,1.55f,0),V(1.7f,.52f,.09f),Blue,true);Rod("Crew board support",north,V(0,0,0),V(0,1.55f,0),.09f,Metal);
             D78World.Sign(north,"СЕВЕРНЫЕ",V(0,1.55f,-.065f),Cream,.024f);
-            var factory=Node("Factory meeting place",root,V(12.2f,0,24.3f)).transform;
+            var factory=Node("Factory meeting place",root,V(6.0f,0,17.4f)).transform;
             Part("Crew board",factory,V(0,1.55f,0),V(1.7f,.52f,.09f),Red,true);Rod("Crew board support",factory,V(0,0,0),V(0,1.55f,0),.09f,Metal);
             D78World.Sign(factory,"ЗАВОДСКИЕ",V(0,1.55f,-.065f),Cream,.022f);
             Add("ЗАБЕГ","RACE",SpotKind.Race,V(0,0,15));

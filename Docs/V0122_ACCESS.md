@@ -1,0 +1,2 @@
+# v0.12.2 — playground and story access
+Replaces the imported fence row with explicit visible fence sections and matching colliders. Central opening 5 m and east opening 3.5 m (nominal before post clearance). Moves Gena, Vera, crew selection and Factory meeting board to the accessible approach. Adds editor-time NavMesh connectivity diagnostics for the two NPCs, crew selection and both openings. Scene revision 14. Existing quest IDs, save data and gameplay retained. Manual Unity validation still required; no runtime test executed here.
