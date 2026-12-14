@@ -26,11 +26,14 @@ namespace District78
         public Transform bikeModel,bikeFront,bikeBack,bikeCrank;
         float wheelAngle;
         public bool Sprinting=>!combat&&!carrying&&(mobileSprint||Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift));
-        public void SetSpeedTraining(int points){speed=4.8f+Mathf.Clamp(points,0,100)*.034f;}
+        public const int MaxSpeedTraining=200;
+        public static float TrainedSpeed(int points){points=Mathf.Clamp(points,0,MaxSpeedTraining);return 4.8f+Mathf.Min(points,100)*.034f+Mathf.Max(0,points-100)*.082f;}
+        public void SetSpeedTraining(int points){speed=TrainedSpeed(points);}
+        float groundSpeed;
         void Awake() { controller = GetComponent<CharacterController>(); yaw = transform.eulerAngles.y; }
         void Update()
         {
-            if (!canMove) { Velocity = Vector3.zero; actor.Animate(Time.frameCount-jobStepFrame<=1?jobStepSpeed:0, guarding); return; }
+            if (!canMove) { Velocity = Vector3.zero;groundSpeed=0; actor.Animate(Time.frameCount-jobStepFrame<=1?jobStepSpeed:0, guarding); return; }
             Vector2 input = new Vector2((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0), (Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0));
             if (stick) input += stick.Value;
             input = Vector2.ClampMagnitude(input, 1);
@@ -45,10 +48,12 @@ namespace District78
             vertical -= 19 * Time.deltaTime;
             if(dodgeTime>0){float t=Mathf.Clamp01(dodgeTime/.38f);controller.Move(dodgeDirection*4.3f*Mathf.Sin(t*Mathf.PI)*Time.deltaTime);dodgeTime-=Time.deltaTime;}
             Vector3 before=transform.position;
-            controller.Move((Velocity + Vector3.up * vertical) * Time.deltaTime);
-            Vector3 actual=transform.position-before;actual.y=0;
+            Vector3 motion=(Velocity+Vector3.up*vertical)*Time.deltaTime;
+            int substeps=Mathf.Clamp(Mathf.CeilToInt(motion.magnitude/.45f),1,12);
+            for(int i=0;i<substeps;i++)controller.Move(motion/substeps);
+            Vector3 actual=transform.position-before;actual.y=0;groundSpeed=actual.magnitude/Mathf.Max(.001f,Time.deltaTime);
             if (direction.sqrMagnitude > .02f && !combat) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 12);
-            actor.Animate(actual.magnitude/Mathf.Max(.001f,Time.deltaTime), guarding);
+            actor.Animate(groundSpeed, guarding);
             if(riding&&bikeModel){bikeModel.SetPositionAndRotation(transform.position,transform.rotation);wheelAngle+=actual.magnitude/.37f*Mathf.Rad2Deg;if(bikeFront)bikeFront.localRotation=Quaternion.Euler(wheelAngle,0,0);if(bikeBack)bikeBack.localRotation=Quaternion.Euler(wheelAngle,0,0);if(bikeCrank&&actor.animator){float phase=actor.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;bikeCrank.localRotation=Quaternion.Euler(90-phase*360,0,0);}}
         }
         void LateUpdate()
@@ -87,12 +92,12 @@ namespace District78
             actionCamera=false;
             Vector3 target=transform.position+Vector3.up*1.22f;
             Quaternion angle=Quaternion.Euler(pitch,yaw,0);
-            float wanted=riding?5.8f:combat?4.15f:carrying?4.35f:4.55f;
+            float wanted=riding?5.8f:combat?4.15f:carrying?4.35f:4.55f+Mathf.InverseLerp(8,24,groundSpeed)*.95f;
             cameraDistance=Mathf.Lerp(cameraDistance,wanted,1-Mathf.Exp(-Time.unscaledDeltaTime*6));
             Vector3 offset=angle * (Vector3.back * cameraDistance + Vector3.right * .42f) + Vector3.up * .48f;
             Vector3 desired=target+offset.normalized*ClearCameraDistance(target,offset);
             PlaceCamera(target,desired,12);
-            float fov=Velocity.magnitude>speed*1.12f?63:58;
+            float fov=58+Mathf.InverseLerp(4.8f,23.78f,groundSpeed)*14;
             view.fieldOfView=Mathf.Lerp(view.fieldOfView,fov,1-Mathf.Exp(-Time.unscaledDeltaTime*5));
         }
         float ClearCameraDistance(Vector3 focus,Vector3 offset)
@@ -134,6 +139,6 @@ namespace District78
             return true;
         }
         public void StartDodge(){if(dodgeTime>0)return;dodgeTime=.38f;dodgeDirection=-transform.forward*.6f+transform.right*(Random.value>.5f ? .8f : -.8f);actor.Dodge();}
-        public void Teleport(Vector3 p) { controller.enabled = false; transform.position = p; controller.enabled = true; vertical = 0; dodgeTime=0; Velocity = Vector3.zero; }
+        public void Teleport(Vector3 p) { controller.enabled = false; transform.position = p; controller.enabled = true; vertical = 0; dodgeTime=0; Velocity = Vector3.zero;groundSpeed=0; }
     }
 }

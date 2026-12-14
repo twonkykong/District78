@@ -158,7 +158,7 @@ namespace District78
             if(speed<.08f){State("Idle");animator.speed=1;return;}
             bool running=speed>2.65f;
             State(running?"Run":"Walk",false,.16f);
-            animator.speed=Mathf.Clamp(speed/(running?2.72f:1.30f),.38f,1.85f);
+            animator.speed=Mathf.Clamp(speed/(running?2.72f:1.30f),.38f,running?2.55f:1.85f);
         }
         void LateUpdate()
         {

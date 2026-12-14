@@ -6,7 +6,7 @@ namespace District78.Editor
     {
         internal static Sprite[] Generate()
         {
-            var icons=new Sprite[56];for(int i=0;i<icons.Length;i++)icons[i]=Draw(i);return icons;
+            var icons=new Sprite[58];for(int i=0;i<icons.Length;i++)icons[i]=Draw(i);return icons;
         }
         static Sprite Draw(int id)
         {
@@ -41,6 +41,12 @@ namespace District78.Editor
             else if(id==29){Tile(7,15,50,34,red);Line(25,23,25,41,3,cream);Line(25,41,43,32,3,cream);Line(43,32,25,23,3,cream);}
             else if(id==30){Disc(32,32,25,ink);Disc(32,32,21,blue);Disc(23,36,6,red);Disc(41,36,6,gold);Disc(32,20,6,green);}
             else if(id==31){Tile(14,5,36,54,cream);Line(15,32,49,32,2,ink);foreach(int x in new[]{24,40})foreach(int y in new[]{15,25,42,52})Disc(x,y,3,ink);}
+            else if(id==56||id==57)
+            {
+                Disc(32,32,31,ink);Disc(32,32,27,id==56?new Color32(35,153,75,255):gray);Disc(32,32,23,id==56?new Color32(47,183,91,255):new Color32(90,110,132,255));
+                if(id==56){Line(18,31,28,21,6,Color.white);Line(28,21,47,44,6,Color.white);}
+                else{Line(23,43,32,47,4,Color.white);Line(32,47,42,42,4,Color.white);Line(42,42,40,33,4,Color.white);Line(40,33,32,27,4,Color.white);Disc(32,16,5,Color.white);}
+            }
             else
             {
                 int n=id-32;
@@ -68,11 +74,12 @@ namespace District78.Editor
             game.radarRoot=Rect("Icon radar",hud,new Vector2(1,1),new Vector2(-142,-345),new Vector2(194,194));
             var bg=game.radarRoot.gameObject.AddComponent<Image>();bg.sprite=D78CommercialArt.DarkPanel;bg.type=Image.Type.Sliced;bg.color=new Color(1,1,1,.88f);bg.raycastTarget=false;
             Icon("You",game.radarRoot,new Vector2(.5f,.5f),Vector2.zero,new Vector2(22,27),D78CommercialArt.CompassArrow);
-            game.radarBlips=new Image[13];for(int i=0;i<game.radarBlips.Length;i++)game.radarBlips[i]=Icon("Radar marker "+i,game.radarRoot,new Vector2(.5f,.5f),Vector2.zero,new Vector2(i==0?32:22,i==0?32:22),game.finalIcons[21]);
-            game.goalIcon=Icon("Goal icon",game.objectivePointer,new Vector2(0,.5f),new Vector2(98,0),new Vector2(36,36),game.finalIcons[21]);
-            game.objectiveDistance.rectTransform.sizeDelta=new Vector2(240,54);
-            game.interactionIcon=Icon("Action icon",game.interact.transform,new Vector2(0,.5f),new Vector2(35,0),new Vector2(48,48),game.finalIcons[23]);
-            game.interactLabel.rectTransform.offsetMin=new Vector2(58,4);
+            game.radarBlips=new Image[13];for(int i=0;i<game.radarBlips.Length;i++)game.radarBlips[i]=Icon("Radar marker "+i,game.radarRoot,new Vector2(.5f,.5f),Vector2.zero,new Vector2(i==0?38:26,i==0?38:26),game.finalIcons[21]);
+            game.navigationGold=D78Art.Gold;game.navigationEdge=D78Art.Ochre;
+            game.goalIcon=Icon("Goal icon",game.objectivePointer,new Vector2(0,.5f),new Vector2(34,0),new Vector2(42,42),game.finalIcons[21]);
+            game.objectiveDistance.rectTransform.sizeDelta=new Vector2(306,54);
+            game.interactionIcon=Icon("Action icon",game.interact.transform,new Vector2(0,.5f),new Vector2(61,0),new Vector2(62,62),game.finalIcons[23]);
+            game.interactLabel.rectTransform.offsetMin=new Vector2(100,4);game.interactLabel.rectTransform.offsetMax=new Vector2(-16,-4);
             Icon("Album icon",game.collectionButton.transform,new Vector2(0,.5f),new Vector2(30,0),new Vector2(42,42),game.finalIcons[20]);game.collectionLabel.rectTransform.offsetMin=new Vector2(48,4);
             Icon("Map icon",game.mapButton.transform,new Vector2(0,.5f),new Vector2(26,0),new Vector2(40,40),game.finalIcons[22]);game.mapLabel.rectTransform.offsetMin=new Vector2(44,4);
             foreach(var spot in game.spots)if(spot&&(spot.kind==SpotKind.AlbumItem||spot.kind==SpotKind.DailyCache||spot.kind==SpotKind.Bicycle||spot.kind==SpotKind.Entrance))

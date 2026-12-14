@@ -17,7 +17,7 @@ namespace District78
         DistrictResident[] chatResidents;
         DistrictResident nearResident;
         float nextResidentCheck;
-        void InitializeFinalFeatures(){chatResidents=FindObjectsOfType<DistrictResident>();RefreshDailyCache();}
+        void InitializeFinalFeatures(){chatResidents=FindObjectsOfType<DistrictResident>();RefreshDailyCache();var presentation=gameObject.AddComponent<DistrictNavigationPresentation>();presentation.game=this;}
         void FindNearbyResident()
         {
             if(nearest||motor.riding){nearResident=null;nextResidentCheck=0;return;}
@@ -121,14 +121,17 @@ namespace District78
                 default:return 23;
             }
         }
-        readonly DistrictSpot[] radarNearest=new DistrictSpot[12];
+        readonly DistrictSpot[] radarNearest=new DistrictSpot[12],radarSlots=new DistrictSpot[12];
         readonly float[] radarDistances=new float[12];
+        DistrictSpot radarGoal;
         void UpdateRadar(DistrictSpot goal)
         {
-            if(finalIcons==null||finalIcons.Length<56)return;
-            if(goalIcon){goalIcon.gameObject.SetActive(goal);if(goal)goalIcon.sprite=finalIcons[SpotSymbol(goal)];}
-            if(interactionIcon){interactionIcon.gameObject.SetActive(nearest||motor.riding||nearResident);interactionIcon.sprite=finalIcons[motor.riding?24:nearResident&&!nearest?21:SpotSymbol(nearest)];}
-            if(!radarRoot||radarBlips==null||Time.unscaledTime<radarAt)return;radarAt=Time.unscaledTime+.2f;
+            if(finalIcons==null||finalIcons.Length<58)return;
+            radarGoal=goal;
+            if(goalIcon){goalIcon.gameObject.SetActive(goal||jobSpot);goalIcon.sprite=finalIcons[jobSpot?20:SpotSymbol(goal)];}
+            if(interactionIcon){interactionIcon.gameObject.SetActive(nearest||motor.riding||nearResident||jobSpot);interactionIcon.sprite=finalIcons[motor.riding?24:jobSpot?20:nearResident&&!nearest?21:SpotSymbol(nearest)];}
+            if(!radarRoot||radarBlips==null||Time.unscaledTime<radarAt)return;
+            radarAt=Time.unscaledTime+.15f;
             for(int i=0;i<radarNearest.Length;i++){radarNearest[i]=null;radarDistances[i]=1600;}
             Vector3 p=motor.transform.position;
             foreach(var s in spots)
@@ -137,12 +140,29 @@ namespace District78
                 float d=(s.transform.position-p).sqrMagnitude;if(s.kind==SpotKind.AlbumItem&&d>169)continue;
                 for(int j=0;j<radarNearest.Length;j++)if(d<radarDistances[j]){for(int k=radarNearest.Length-1;k>j;k--){radarNearest[k]=radarNearest[k-1];radarDistances[k]=radarDistances[k-1];}radarNearest[j]=s;radarDistances[j]=d;break;}
             }
-            Vector3 forward=motor.view.transform.forward;forward.y=0;forward.Normalize();Vector3 right=Vector3.Cross(Vector3.up,forward);
+            for(int i=0;i<radarSlots.Length;i++)if(!radarSlots[i]||Array.IndexOf(radarNearest,radarSlots[i])<0)radarSlots[i]=null;
+            foreach(var s in radarNearest)if(s&&Array.IndexOf(radarSlots,s)<0)
+                for(int i=0;i<radarSlots.Length;i++)if(!radarSlots[i]){radarSlots[i]=s;break;}
+        }
+        void RenderRadar()
+        {
+            if(!radarRoot||!radarRoot.gameObject.activeInHierarchy||radarBlips==null||finalIcons==null||!motor.view)return;
+            Vector3 p=motor.transform.position;
+            Vector3 forward=motor.view.transform.forward;forward.y=0;
+            if(forward.sqrMagnitude<.001f)forward=motor.transform.forward;forward.Normalize();
+            Vector3 right=Vector3.Cross(Vector3.up,forward);
             for(int i=0;i<radarBlips.Length;i++)
             {
-                var s=i==0?goal:radarNearest[i-1];var image=radarBlips[i];image.gameObject.SetActive(s);if(!s)continue;
-                Vector3 d=s.transform.position-p;Vector2 point=Vector2.ClampMagnitude(new Vector2(Vector3.Dot(d,right),Vector3.Dot(d,forward))*1.85f,78);
-                image.rectTransform.anchoredPosition=point;image.sprite=finalIcons[SpotSymbol(s)];image.color=i==0?Color.white:new Color(1,1,1,.75f);
+                var s=i==0?radarGoal:radarSlots[i-1];var image=radarBlips[i];
+                bool visible=s&&s.gameObject.activeInHierarchy&&(i==0||s!=radarGoal);
+                if(visible&&i>0){float d=(s.transform.position-p).sqrMagnitude;visible=d<1600&&(s.kind!=SpotKind.AlbumItem||d<169)&&Mathf.Abs(s.transform.position.y-p.y)<3;}
+                if(i==0&&jobSpot)visible=navigationTarget;
+                if(image.gameObject.activeSelf!=visible)image.gameObject.SetActive(visible);if(!visible)continue;
+                Vector3 dpos=(i==0&&jobSpot?navigationTarget.position:s.transform.position)-p;
+                Vector2 point=Vector2.ClampMagnitude(new Vector2(Vector3.Dot(dpos,right),Vector3.Dot(dpos,forward))*1.85f,78);
+                image.rectTransform.anchoredPosition=point;
+                Sprite art=finalIcons[i==0&&jobSpot?20:SpotSymbol(s)];if(image.sprite!=art)image.sprite=art;
+                image.color=i==0?Color.white:new Color(1,1,1,.85f);
             }
         }
         void HideAlbumGrid(){if(albumGrid)albumGrid.gameObject.SetActive(false);}
@@ -158,9 +178,9 @@ namespace District78
             {
                 int id=i;bool found=(save.albumMask&(1<<i))!=0;
                 var cell=DominoRect("Album "+i,albumGrid,new Vector2(-310+(i%5)*155,-(i/5)*125),new Vector2(143,115));
-                var bg=cell.gameObject.AddComponent<Image>();bg.sprite=dominoTileSprite;bg.type=Image.Type.Sliced;bg.color=found?new Color(.83f,1,.73f):new Color(.73f,.75f,.78f);
-                var art=DominoRect("Item icon",cell,new Vector2(0,-6),new Vector2(83,83)).gameObject.AddComponent<Image>();art.sprite=finalIcons[i];art.color=found?Color.white:new Color(.15f,.19f,.24f,.50f);art.raycastTarget=false;
-                DominoText(cell,found?"✓":"?",new Vector2(0,-83),new Vector2(120,30),24,new Color(.18f,.24f,.31f));
+                var bg=cell.gameObject.AddComponent<Image>();bg.sprite=dominoTileSprite;bg.type=Image.Type.Sliced;bg.color=found?new Color(.93f,1,.86f):new Color(.72f,.75f,.79f);
+                var art=DominoRect("Item icon",cell,new Vector2(-4,-10),new Vector2(85,85)).gameObject.AddComponent<Image>();art.sprite=finalIcons[i];art.color=found?Color.white:new Color(.15f,.19f,.24f,.50f);art.raycastTarget=false;art.preserveAspect=true;
+                var badge=DominoRect("Collection status badge",cell,new Vector2(49,-70),new Vector2(40,40)).gameObject.AddComponent<Image>();badge.sprite=finalIcons[found?56:57];badge.preserveAspect=true;badge.raycastTarget=false;
                 var button=cell.gameObject.AddComponent<Button>();button.targetGraphic=bg;button.onClick.AddListener(()=>AlbumDetails(id));
             }
         }

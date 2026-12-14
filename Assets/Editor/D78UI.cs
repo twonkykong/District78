@@ -111,6 +111,7 @@ namespace District78.Editor
             arrow.sizeDelta=new Vector2(42,42);
             game.compassText=Label("Direction hint",direction,new Vector2(0,.5f),new Vector2(0,.5f),new Vector2(62,0),new Vector2(26,42),"",25,GoldColor,TextAnchor.MiddleCenter,true);
             game.objectiveDistance=Label("Target distance",direction,new Vector2(1,.5f),new Vector2(1,.5f),new Vector2(-14,0),new Vector2(276,54),"",27,Color.white,TextAnchor.MiddleCenter,true);
+            arrow.gameObject.SetActive(false);game.compassText.gameObject.SetActive(false);
             direction.gameObject.SetActive(false);
             var shadow=game.prompt.gameObject.AddComponent<Shadow>();shadow.effectColor=new Color(0,0,0,.8f);shadow.effectDistance=new Vector2(2,-3);
             game.toast=Label("Toast",hud,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-195),new Vector2(1000,70),"",34,GoldColor,TextAnchor.MiddleCenter,true);
