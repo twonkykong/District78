@@ -215,6 +215,7 @@ namespace District78
             menuButton.gameObject.SetActive(mode == Mode.World);
             if(journalButton){journalButton.gameObject.SetActive(mode==Mode.World);journalLabel.text=L("ЗАДАНИЯ","QUESTS");}
             if(mapButton){mapButton.gameObject.SetActive(mode==Mode.World);mapLabel.text=L("РАЙОН","MAP");}
+            if(collectionButton)collectionButton.gameObject.SetActive(mode==Mode.World);
             menuLabel.text = L("МЕНЮ","MENU"); attackLabel.text = L("УДАР","PUNCH"); guardLabel.text = L("БЛОК","BLOCK"); dodgeLabel.text = L("УХОД","DODGE");
         }
         void UpdateSprintButton()
@@ -279,7 +280,7 @@ namespace District78
             if(raceRunning){CancelRace();return;}
             if(!started){OpenWelcome();return;}
             Window(L("ПАУЗА","PAUSED"),L("Двор ждёт. Весь прогресс сохранён.","Your progress is saved."),
-                (L("ПРОДОЛЖИТЬ","RESUME"),World), (L("НАСТРОЙКИ","SETTINGS"),Settings), (L("СТАТИСТИКА","STATS"),Statistics),
+                (L("ПРОДОЛЖИТЬ","RESUME"),World), (L("НАСТРОЙКИ","SETTINGS"),Settings), (L("ЕЩЁ","MORE"),ExtrasMenu),
                 (L("ЖУРНАЛ ЗАДАНИЙ","QUEST JOURNAL"),StoryJournal),
                 (L("МОБИЛЬНОЕ УПРАВЛЕНИЕ: ","TOUCH CONTROLS: ")+(touch?"ON":"OFF"),()=>{touch=!touch;Menu();}));
         }

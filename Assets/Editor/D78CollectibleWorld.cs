@@ -27,23 +27,41 @@ namespace District78.Editor
                 if(i<5)
                 {
                     Form("Badge",model,V(0,0,0),V(.40f,.085f,.40f),paint,"tube");
-                    Form("Badge emblem",model,V(0,.07f,0),V(.21f,.09f,.21f),Cream,"tube");
+                    if(i==2){for(int j=0;j<5;j++){float angle=j*Mathf.PI*2/5;Rod("Star point",model,V(0,.075f,0),V(Mathf.Sin(angle)*.18f,.075f,Mathf.Cos(angle)*.18f),.085f,Cream);}}
+                    else if(i==4){Part("Ribbon",model,V(0,0,.24f),V(.17f,.06f,.24f),Red);Form("Medal emblem",model,V(0,.06f,0),V(.24f,.06f,.24f),Gold,"tube");}
+                    else{Form("Badge emblem",model,V(0,.07f,0),V(.21f,.09f,.21f),Cream,"tube");}
                 }
-                else if(i<10)
+                else if(i<8)
                 {
-                    Part("Toy body",model,V(0,0,0),V(.48f,.23f,.31f),paint);
-                    Part("Toy roof",model,V(0,.17f,0),V(.30f,.13f,.26f),Cream);
+                    float length=i==5 ? .66f:i==6 ? .48f:.58f;
+                    Part("Toy body",model,V(0,0,0),V(length,.23f,.31f),paint);
+                    Part("Toy roof",model,V(i==7?-.13f:0,.17f,0),V(i==5 ? .57f:.30f,.13f,.26f),Cream);
                     for(int j=0;j<4;j++)Form("Toy wheel",model,V(j%2==0?-.17f:.17f,-.09f,j<2?-.15f:.15f),V(.13f,.13f,.08f),Roof);
+                    if(i==7)Rod("Train chimney",model,V(.19f,.10f,0),V(.19f,.29f,0),.09f,Roof);
+                }
+                else if(i==8)
+                {
+                    Form("Spinning top",model,V(0,0,0),V(.44f,.24f,.44f),paint);Rod("Spindle",model,V(0,-.17f,0),V(0,.25f,0),.06f,Wood);
+                }
+                else if(i==9)
+                {
+                    Part("Toy cube",model,V(0,.06f,0),V(.35f,.35f,.35f),paint);Part("Cube symbol",model,V(0,.24f,0),V(.15f,.02f,.15f),Cream);
                 }
                 else if(i<15)
                 {
-                    Part("Collectible paper",model,V(0,0,0),V(.43f,.04f,.31f),Cream);
-                    Part("Printed emblem",model,V(-.08f,.028f,0),V(.15f,.012f,.18f),paint);
+                    Part("Collectible paper",model,V(0,0,0),V(i==14 ? .52f:.43f,.04f,i==14 ? .20f:.31f),Cream);
+                    if(i==10){Rod("Rocket",model,V(-.11f,.028f,-.08f),V(.08f,.028f,.08f),.065f,Red);}
+                    else if(i==11){Part("Bridge illustration",model,V(0,.028f,0),V(.29f,.015f,.075f),Blue);foreach(float x in new[]{-.10f,.10f})Part("Bridge pier",model,V(x,.028f,-.05f),V(.04f,.015f,.15f),Blue);}
+                    else{Part("Printed emblem",model,V(-.08f,.028f,0),V(.15f,.012f,.18f),paint);}
                 }
+                else if(i==15)Form("Puck",model,V(0,0,0),V(.35f,.12f,.35f),Roof,"tube");
+                else if(i==16)Form("Tennis ball",model,V(0,.04f,0),V(.32f,.32f,.32f),Gold);
+                else if(i==17){Part("Whistle",model,V(0,0,0),V(.39f,.17f,.23f),Metal);Form("Whistle ring",model,V(-.19f,0,0),V(.20f,.06f,.20f),Metal,"tube");}
+                else if(i==18){Form("Trophy cup",model,V(0,.16f,0),V(.30f,.26f,.30f),Gold);Rod("Trophy stem",model,V(0,-.08f,0),V(0,.11f,0),.085f,Gold);Part("Trophy stand",model,V(0,-.13f,0),V(.27f,.09f,.27f),Wood);}
                 else
                 {
-                    Form("Sports souvenir",model,V(0,0,0),V(.35f,.31f,.35f),paint,i==15?"tube":"round");
-                    if(i==18)Part("Trophy stand",model,V(0,-.17f,0),V(.30f,.09f,.30f),Wood);
+                    for(int j=0;j<12;j++){float a=j*Mathf.PI/6,b=(j+1)*Mathf.PI/6;Rod("Rope coil",model,V(Mathf.Cos(a)*.16f,0,Mathf.Sin(a)*.16f),V(Mathf.Cos(b)*.16f,0,Mathf.Sin(b)*.16f),.025f,Blue);}
+                    foreach(float x in new[]{-.12f,.12f})Rod("Rope handle",model,V(x,0,-.20f),V(x,0,-.34f),.055f,Red);
                 }
                 Form("Collectible glow base",s.transform,V(0,.08f,0),V(.75f,.025f,.75f),Gold,"tube");
                 var label=s.transform.Find("World marker");if(label){var billboard=label.GetComponent<DistrictBillboard>();if(billboard)billboard.showWhenDistant=true;}

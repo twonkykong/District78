@@ -36,6 +36,15 @@ namespace District78.Editor
                     npc.delay=.2f+i*1.3f;npc.speed=1.35f+(i%3)*.18f;npc.role=(zone+i)%4;
                 }
             }
+            // Two smaller residents on pedestrian loops; no new model or animation assets.
+            if(templates.Length>0)for(int i=0;i<2;i++)
+            {
+                int zone=i==0?0:2;
+                var kid=UnityEngine.Object.Instantiate(templates[(i+2)%templates.Length].gameObject,root).GetComponent<DistrictResident>();
+                kid.name="Young resident "+i;kid.transform.localScale=Vector3.one*.73f;
+                kid.route=loops[zone];kid.transform.position=loops[zone][1]+V(.5f,.12f,.4f);
+                kid.delay=1.5f+i;kid.speed=1.65f;kid.role=0;
+            }
             // Small recognizable service/meeting points rather than more empty blocks.
             var garage=Node("Southwest garage yard",root,V(-48,0,-39)).transform;
             for(int i=0;i<3;i++)

@@ -1,0 +1,31 @@
+Kenney — Impact Sounds, RPG Audio, Interface Sounds. CC0 1.0. Original pack pages: https://kenney.nl/assets/impact-sounds ; https://kenney.nl/assets/rpg-audio ; https://kenney.nl/assets/interface-sounds . Mirror: https://github.com/Mcamento8/open-game-sfx-index . Bundled files:
+0.ogg = impact-sounds/footstep_grass_000.ogg
+1.ogg = impact-sounds/footstep_concrete_000.ogg
+2.ogg = impact-sounds/footstep_wood_000.ogg
+3.ogg = impact-sounds/impactMetal_medium_000.ogg
+4.ogg = impact-sounds/impactSoft_heavy_000.ogg
+5.ogg = rpg-audio/cloth1.ogg
+6.ogg = impact-sounds/impactWood_heavy_000.ogg
+7.ogg = rpg-audio/cloth2.ogg
+8.ogg = impact-sounds/impactMetal_heavy_001.ogg
+9.ogg = rpg-audio/doorOpen_1.ogg
+10.ogg = impact-sounds/impactSoft_medium_001.ogg
+11.ogg = rpg-audio/handleCoins2.ogg
+12.ogg = rpg-audio/cloth3.ogg
+17.ogg = impact-sounds/impactBell_heavy_002.ogg
+18.ogg = impact-sounds/impactWood_light_000.ogg
+19.ogg = rpg-audio/handleCoins.ogg
+21.ogg = rpg-audio/cloth4.ogg
+22.ogg = interface-sounds/open_002.ogg
+23.ogg = interface-sounds/select_001.ogg
+24.ogg = interface-sounds/question_001.ogg
+25.ogg = interface-sounds/confirmation_001.ogg
+26.ogg = interface-sounds/confirmation_004.ogg
+27.ogg = interface-sounds/click_003.ogg
+28.ogg = impact-sounds/footstep_concrete_001.ogg
+29.ogg = interface-sounds/bong_001.ogg
+30.ogg = interface-sounds/confirmation_002.ogg
+31.ogg = interface-sounds/tick_001.ogg
+32.ogg = interface-sounds/pluck_001.ogg
+33.ogg = interface-sounds/confirmation_003.ogg
+Optional 13.ogg: Joseph Sardin / BigSoundBank, Passer domesticus tschilp call, CC0 1.0, https://commons.wikimedia.org/wiki/File:Joseph_Sardin_-_Passer_domesticus_tschilp_call.oga .

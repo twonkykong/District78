@@ -22,8 +22,16 @@ namespace District78.Editor
         internal static AudioClip[] Load()
         {
             var clips=new AudioClip[Files.Length];
-            for(int i=0;i<Files.Length;i++)if(Files[i]!=null)clips[i]=AssetDatabase.LoadAssetAtPath<AudioClip>(Root+"/"+i+".ogg");
+            for(int i=0;i<Files.Length;i++)if(Files[i]!=null){string path=Root+"/"+i+".ogg";Configure(path);clips[i]=AssetDatabase.LoadAssetAtPath<AudioClip>(path);}
+            string bird=Root+"/13.ogg";Configure(bird);clips[13]=AssetDatabase.LoadAssetAtPath<AudioClip>(bird);
             return clips;
+        }
+        static void Configure(string path)
+        {
+            var importer=AssetImporter.GetAtPath(path) as AudioImporter;if(!importer)return;
+            var settings=importer.defaultSampleSettings;
+            if(importer.forceToMono&&settings.compressionFormat==AudioCompressionFormat.Vorbis&&Mathf.Abs(settings.quality-.38f)<.001f&&settings.sampleRateSetting==AudioSampleRateSetting.OverrideSampleRate&&settings.sampleRateOverride==22050)return;
+            importer.forceToMono=true;settings.compressionFormat=AudioCompressionFormat.Vorbis;settings.quality=.38f;settings.sampleRateSetting=AudioSampleRateSetting.OverrideSampleRate;settings.sampleRateOverride=22050;importer.defaultSampleSettings=settings;importer.SaveAndReimport();
         }
         [MenuItem("Tools/District 78/Download CC0 sound effects",false,32)]
         public static void Download()
@@ -31,12 +39,12 @@ namespace District78.Editor
             Directory.CreateDirectory(Root);int count=0;
             for(int i=0;i<Files.Length;i++)
             {
-                if(Files[i]==null)continue;string path=Root+"/"+i+".ogg";
+                if(Files[i]==null&&i!=13)continue;string path=Root+"/"+i+".ogg";
                 try
                 {
                     if(!File.Exists(path))
                     {
-                        var request=(HttpWebRequest)WebRequest.Create(Base+Files[i]);request.Timeout=5000;request.ReadWriteTimeout=5000;
+                        var request=(HttpWebRequest)WebRequest.Create(i==13?"https://upload.wikimedia.org/wikipedia/commons/a/aa/Joseph_Sardin_-_Passer_domesticus_tschilp_call.oga":Base+Files[i]);request.UserAgent="District78Editor/0.16 (CC0 game audio import)";request.Timeout=5000;request.ReadWriteTimeout=5000;
                         using(var response=request.GetResponse())using(var stream=response.GetResponseStream())using(var memory=new MemoryStream())
                         {stream.CopyTo(memory);var bytes=memory.ToArray();if(bytes.Length<4||bytes.Length>200000||bytes[0]!=79||bytes[1]!=103||bytes[2]!=103||bytes[3]!=83)throw new IOException("Invalid OGG");File.WriteAllBytes(path,bytes);}
                     }
