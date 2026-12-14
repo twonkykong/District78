@@ -65,7 +65,7 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=14 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=15 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
@@ -206,7 +206,7 @@ namespace District78
             aimBar.gameObject.SetActive(false); title.text = heading; description.text = body; audioBus.Play(audioBus.click);
             for (int i=0;i<options.Length;i++)
             {
-                options[i].onClick.RemoveAllListeners(); options[i].interactable=true; bool show = i < actions.Length; options[i].gameObject.SetActive(show);
+                options[i].onClick.RemoveAllListeners(); options[i].interactable=true;if(options[i].targetGraphic)options[i].targetGraphic.color=Color.white; bool show = i < actions.Length; options[i].gameObject.SetActive(show);
                 if (show) { optionLabels[i].text = actions[i].Item1; ApplyChoiceIcon(i,actions[i].Item1); Action a=actions[i].Item2; options[i].onClick.AddListener(()=>a()); }
             }
             float panelHeight=Mathf.Clamp(425+actions.Length*75,570,820);

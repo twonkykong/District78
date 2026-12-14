@@ -25,7 +25,7 @@ namespace District78
             new Quest(3,3,2,1,90,90,20,0,"Разговор у подъезда","A doorstep conversation","Две компании поссорились. Сыграй партию в домино с Аркадием, потом мы попробуем договориться.","Two crews have fallen out. Win a domino game with Arkady, then we can talk.","domino"),
             new Quest(4,4,3,1,110,110,25,1,"Не только кулаки","More than fists","Мы устроим честное состязание: пройди маршрут двора на время. Результат решает спор, а не драка.","Settle this with a timed run around the yard, not a street fight.","race"),
             new Quest(5,5,4,1,120,125,25,3,"Свой выбор","Your choice","Кому ты доверяешь? Северным, Заводским или дружине? Выбирай по поступкам, а не из страха. После выбора поговорим снова.","Whom do you trust: North, Factory or the patrol? Choose for yourself, then talk to me again.","choose"),
-            new Quest(6,6,5,1,145,140,25,0,"Общий зал","A gym for everyone","Площадка должна быть открыта всем. Вложись в ремонт спортклуба хотя бы один раз.","Invest in a gym upgrade so everyone can train.","gym"),
+            new Quest(6,6,28,1,145,140,25,0,"Общий зал","A gym for everyone","Площадка должна быть открыта всем. Вложись в ремонт спортклуба хотя бы один раз.","Invest in a gym upgrade so everyone can train.","gym"),
             new Quest(7,7,6,2,160,160,30,3,"Осенний кубок","Autumn cup","Пройди два спарринга по правилам. Нужен чемпион, который умеет держать слово.","Win two regulated sparring matches. Be a champion who keeps their word.","win"),
             new Quest(8,0,7,1,240,240,45,0,"Двор без страха","A yard without fear","Мы можем провести общий праздник. Принеси потерянную грамоту со двора у остановки, чтобы закончить подготовку.","Find the lost certificate near the bus stop to finish the celebration preparations.","collect_3"),
             new Quest(9,8,-1,1,55,45,12,0,"Письмо для мамы","A letter for mum","Почтальон оставил письмо у синей лавочки. Найди его и вернись ко мне.","Find the letter near the blue bench and bring it back.","collect_0"),
@@ -42,7 +42,18 @@ namespace District78
             new Quest(20,4,5,2,130,100,30,1,"Заводские: скорость","Factory: speed","Наши ребята вызвали соседей на спортивное состязание. Заверши два забега по двору.","Finish two yard races to prepare for the friendly competition.","race",2),
             new Quest(21,4,20,2,180,150,40,1,"Заводские: мастерство","Factory: mastery","Теперь покажи себя в зале. Два подхода на штанге — и мы отправимся на общий турнир.","Finish two barbell training sets.","sport_Weights",2),
             new Quest(22,2,5,1,130,100,30,2,"Дружина: забота","Patrol: care","После спора на площадке осталось много мусора. Помоги привести двор в порядок.","Finish one cleanup job after the dispute.","job_1",3),
-            new Quest(23,2,22,1,180,150,40,2,"Дружина: внимание","Patrol: awareness","Нам нужны внимательные ребята, а не грубая сила. Пройди испытание на память.","Complete the memory challenge.","memory",3)
+            new Quest(23,2,22,1,180,150,40,2,"Дружина: внимание","Patrol: awareness","Нам нужны внимательные ребята, а не грубая сила. Пройди испытание на память.","Complete the memory challenge.","memory",3),
+            new Quest(24,8,5,1,100,80,10,0,"Свой угол","A place of your own","Зайди в квартиру на западной стороне района.","Enter your apartment in the western neighborhood.","home_visit"),
+            new Quest(25,8,24,3,200,120,15,0,"Первый ремонт","First renovation","Купи три предмета мебели, кроме стартовой кровати.","Buy three furnishings besides the starter bed.","home_items"),
+            new Quest(26,6,25,1,200,150,15,3,"Свой клуб","Your own club","Открой собственный спортклуб в восточном квартале.","Open your sports club in the eastern neighborhood.","club_open"),
+            new Quest(27,6,26,4,350,180,20,3,"Первые клиенты","First clients","Построй четыре тренажёра в своём клубе.","Build four stations in your own club.","club_stations"),
+            new Quest(28,11,27,1,450,200,25,3,"Команда клуба","Club team","Найми первого сотрудника.","Hire your first employee.","club_staff"),
+            new Quest(29,8,8,1,500,250,25,0,"Кухня и кабинет","Kitchen and study","Расширь квартиру и открой вторую комнату.","Expand your apartment and unlock the second room.","home_expand"),
+            new Quest(30,6,29,12,1000,350,35,3,"Большой спорт","Big sport","Заполни первый этаж клуба — 12 станций.","Complete the ground floor: 12 stations.","club_stations"),
+            new Quest(31,11,30,1,2000,600,50,3,"Новые высоты","New heights","Построй второй этаж спортклуба.","Build the second floor of the sports club.","club_floor"),
+            new Quest(32,9,-1,3,220,150,15,0,"Почта района","District post","Доставь три посылки между почтовыми пунктами кварталов.","Deliver three parcels between the neighborhood post points.","courier_runs"),
+            new Quest(33,8,29,15,850,300,25,0,"Уютный дом","Cozy home","Купи 15 предметов мебели, кроме кровати.","Buy 15 furnishings besides the bed.","home_items"),
+            new Quest(34,11,31,24,3500,1000,60,3,"Клуб чемпионов","Champions club","Заполни все 24 станции своего клуба.","Unlock all 24 stations.","club_stations")
         };
         static readonly string[] PeopleRu={"Славка","Ренат","Лена","Аркадий","Гена","Вера","Саныч","Костя","Нина Петровна","Дядя Федя","Кладовщик Игорь","Тренер Олег"};
         static readonly string[] PeopleEn={"Slava","Renat","Lena","Arkady","Gena","Vera","Sanych","Kostya","Nina","Uncle Fedya","Igor","Coach Oleg"};
@@ -67,7 +78,22 @@ namespace District78
             RefreshCollectibles();
         }
         bool QuestAvailable(Quest q)=>save.questState[q.id]==0&&(q.requiredCrew==0||q.requiredCrew==save.crew)&&(q.previous<0||save.questState[q.previous]==2);
-        bool QuestReady(Quest q)=>save.questState[q.id]==1&&save.questProgress[q.id]>=q.count;
+        int PersistentProgress(Quest q)
+        {
+            switch(q.eventKey)
+            {
+                case "home_visit":return save.homeVisited?1:0;
+                case "home_items":return Mathf.Max(0,FurnitureCount()-1);
+                case "home_expand":return save.homeExpanded?1:0;
+                case "club_open":return ClubOwned?1:0;
+                case "club_stations":return save.clubStations;
+                case "club_staff":return save.clubStaff;
+                case "club_floor":return save.clubFloor2?1:0;
+                case "courier_runs":return save.courierRuns;
+                default:return save.questProgress[q.id];
+            }
+        }
+        bool QuestReady(Quest q)=>save.questState[q.id]==1&&PersistentProgress(q)>=q.count;
         string QName(Quest q)=>L(q.ru,q.en);
         string PName(int i)=>i>=0&&i<PeopleRu.Length?L(PeopleRu[i],PeopleEn[i]):L("Житель","Resident");
         string CrewName(int crew)=>crew==1?L("Северные","North crew"):crew==2?L("Заводские","Factory crew"):crew==3?L("Дружина","Patrol"):L("Независимый","Independent");
@@ -130,7 +156,7 @@ namespace District78
         {
             string body=L(q.bodyRu,q.bodyEn)+"\n\n"+L("Награда: ","Reward: ")+q.money+" ₽ · "+q.xp+" XP";
             if(QuestReady(q))Window(QName(q),L("Отлично, ты справился! ","Great work! ")+body,(L("ПОЛУЧИТЬ НАГРАДУ","CLAIM REWARD"),()=>CompleteQuest(q)),(L("НАЗАД","BACK"),()=>Talk(q.npc)));
-            else if(save.questState[q.id]==1)Window(QName(q),body+"\n"+save.questProgress[q.id]+"/"+q.count,(L("ОТСЛЕЖИВАТЬ","TRACK"),()=>{save.storyTracked=q.id;save.Store();World();}),(L("НАЗАД","BACK"),()=>Talk(q.npc)));
+            else if(save.questState[q.id]==1)Window(QName(q),body+"\n"+Mathf.Min(q.count,PersistentProgress(q))+"/"+q.count,(L("ОТСЛЕЖИВАТЬ","TRACK"),()=>{save.storyTracked=q.id;save.Store();World();}),(L("НАЗАД","BACK"),()=>Talk(q.npc)));
             else Window(QName(q),body,(L("ПРИНЯТЬ","ACCEPT"),()=>AcceptQuest(q)),(L("НАЗАД","BACK"),()=>Talk(q.npc)));
         }
         void CrewDialog()
@@ -154,7 +180,7 @@ namespace District78
             var actions=new List<(string,Action)>();
             for(int i=page*3;i<Mathf.Min(list.Count,page*3+3);i++)
             {
-                Quest q=list[i];actions.Add(((QuestReady(q)?"✓ ":save.questState[q.id]==1?save.questProgress[q.id]+"/"+q.count+" ":"! ")+QName(q),()=>JournalDetail(q,page)));
+                Quest q=list[i];actions.Add(((QuestReady(q)?"✓ ":save.questState[q.id]==1?Mathf.Min(q.count,PersistentProgress(q))+"/"+q.count+" ":"! ")+QName(q),()=>JournalDetail(q,page)));
             }
             if(pages>1)actions.Add((L("СТРАНИЦА ","PAGE ")+(page+1)+"/"+pages+" →",()=>JournalPage((page+1)%pages)));
             actions.Add((L("НАЗАД","BACK"),World));
@@ -171,7 +197,7 @@ namespace District78
             {
                 var q=Quests[save.storyTracked];if(save.questState[q.id]==1||QuestAvailable(q))return q;
             }
-            foreach(var q in Quests)if(q.id<9&&(save.questState[q.id]==1||QuestAvailable(q)))return q;
+            foreach(var q in Quests)if((q.id<9||q.id>=24&&q.id<=31)&&(save.questState[q.id]==1||QuestAvailable(q)))return q;
             foreach(var q in Quests)if(save.questState[q.id]==1)return q;
             return null;
         }
@@ -180,7 +206,7 @@ namespace District78
             var q=Tracked();if(q==null)return L("Район свободен — ставь рекорды!","The yard is yours — set records!");
             if(save.questState[q.id]==0)return L("Поговори: ","Talk to ")+PName(q.npc);
             if(QuestReady(q))return L("Вернись: ","Return to ")+PName(q.npc);
-            return QName(q)+"  "+save.questProgress[q.id]+"/"+q.count;
+            return QName(q)+"  "+Mathf.Min(q.count,PersistentProgress(q))+"/"+q.count;
         }
         DistrictSpot FindContent(SpotKind kind,int id=-1)
         {
@@ -203,6 +229,14 @@ namespace District78
             if(key=="memory")return FindContent(SpotKind.Memory);
             if(key=="reaction")return FindContent(SpotKind.Reaction);
             if(key=="choose")return FindContent(SpotKind.Crew);
+            if(key=="home_visit")return FindContent(SpotKind.ApartmentEntry);
+            if(key=="home_items")return FindContent(SpotKind.Furniture);
+            if(key=="home_expand")return FindContent(SpotKind.HomeExpansion);
+            if(key=="club_open")return FindContent(SpotKind.ClubOffice);
+            if(key=="club_stations")return FindContent(SpotKind.ClubEquipment);
+            if(key=="club_staff")return FindContent(SpotKind.ClubStaff);
+            if(key=="club_floor")return FindContent(SpotKind.ClubFloor);
+            if(key=="courier_runs")return FindContent(SpotKind.Courier,save.courierTarget>0?save.courierTarget-1:0);
             return FindContent(SpotKind.Quest,q.npc);
         }
         void UpdateStoryMarkers()
@@ -317,20 +351,22 @@ namespace District78
         void BeginTable(TableGame game)
         {
             Window(game==TableGame.Domino?L("ДОМИНО","DOMINO"):game==TableGame.Memory?L("ПАМЯТЬ","MEMORY"):L("РЕАКЦИЯ","REACTION"),
-                game==TableGame.Domino?L("28 костяшек, по 7 на руки. Приставляй совпадающие числа к любому концу цепочки. Если хода нет — тяни из базара. Побеждает тот, кто первым избавится от костяшек.","28 tiles, seven each. Match either open end. Draw when blocked. First to empty their hand wins."):game==TableGame.Memory?L("Запомни последовательность из пяти символов. Затем повтори её.","Memorize and repeat five symbols."):L("Дождись зелёного сигнала. Нажми после него, но не раньше. 3 из 5 точных реакций.","Wait for green. Press after it, not before. Three of five timely reactions."),
+                game==TableGame.Domino?L("28 костяшек, по 7 на руки. Приставляй совпадающие числа к любому концу цепочки. Если хода нет — тяни из базара. Побеждает тот, кто первым избавится от костяшек.","28 tiles, seven each. Match either open end. Draw when blocked. First to empty their hand wins."):game==TableGame.Memory?L("Запомни порядок цветов. Первый раз три цвета, затем пять. Нажми ГОТОВ и повтори.","Memorize the colors. Three on your first win, then five. Press READY and repeat."):L("Дождись зелёного сигнала. Нажми после него, но не раньше. 3 из 5 точных реакций.","Wait for green. Press after it, not before. Three of five timely reactions."),
                 (L("ИГРАТЬ","PLAY"),()=>{tableGame=game;tableRound=tableScore=0;if(game==TableGame.Domino)StartRealDomino();else if(game==TableGame.Memory)MemoryPreview();else ReactionRound();}),(L("НАЗАД","BACK"),World));
         }
         void CancelTableActivity(){tableGame=TableGame.None;reactionReady=false;}
-        string Symbol(int i)=>new[]{"●","▲","■"}[i];
+        string Symbol(int i)=>en?new[]{"RED","YELLOW","GREEN"}[i]:new[]{"КРАСНЫЙ","ЖЁЛТЫЙ","ЗЕЛЁНЫЙ"}[i];
         void MemoryPreview()
         {
-            memorySequence=new int[5];for(int i=0;i<5;i++)memorySequence[i]=UnityEngine.Random.Range(0,3);
-            memoryIndex=0;string sequence="";foreach(int i in memorySequence)sequence+=Symbol(i)+"   ";
+            memorySequence=new int[save.memoryWins==0?3:5];for(int i=0;i<memorySequence.Length;i++)memorySequence[i]=UnityEngine.Random.Range(0,3);
+            memoryIndex=0;string sequence="";foreach(int i in memorySequence)sequence+=Symbol(i)+"  ";
             Window(L("ЗАПОМНИ","MEMORIZE"),sequence+"\n"+L("Когда готов — повтори комбинацию.","When ready, repeat the sequence."),(L("ГОТОВ","READY"),MemoryRound),(L("ВЫЙТИ","EXIT"),World));
         }
         void MemoryRound()
         {
-            Window(L("ПОВТОРИ","REPEAT"),L("Символ ","Symbol ")+(memoryIndex+1)+"/5",(Symbol(0),()=>MemoryAnswer(0)),(Symbol(1),()=>MemoryAnswer(1)),(Symbol(2),()=>MemoryAnswer(2)),(L("ВЫЙТИ","EXIT"),World));
+            Window(L("ПОВТОРИ","REPEAT"),L("Цвет ","Color ")+(memoryIndex+1)+"/"+memorySequence.Length,(Symbol(0),()=>MemoryAnswer(0)),(Symbol(1),()=>MemoryAnswer(1)),(Symbol(2),()=>MemoryAnswer(2)),(L("ВЫЙТИ","EXIT"),World));
+            Color[] colors={new Color(1,.54f,.48f),new Color(1,.9f,.40f),new Color(.49f,1,.48f)};
+            for(int i=0;i<3;i++){options[i].targetGraphic.color=colors[i];}
         }
         void MemoryAnswer(int value)
         {

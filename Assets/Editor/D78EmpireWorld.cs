@@ -66,7 +66,7 @@ namespace District78.Editor
             Spot("ВЫХОД","EXIT",SpotKind.ApartmentExit,apt.position+V(0,0,-3.9f));
             Spot("МЕБЕЛЬ","FURNITURE",SpotKind.Furniture,apt.position+V(0,0,.8f));
             Spot("ГАРДЕРОБ","WARDROBE",SpotKind.Wardrobe,apt.position+V(3.1f,0,-1.7f));
-            data.furniture=new GameObject[10];
+            data.furniture=new GameObject[24];
             for(int i=0;i<10;i++){var g=Node("Furniture "+i,apt,Vector3.zero);data.furniture[i]=g;var t=g.transform;
                 switch(i)
                 {
@@ -82,6 +82,7 @@ namespace District78.Editor
                     case 9:Part("Trophy shelf",t,V(0,2.16f,4.68f),V(2.0f,.12f,.45f),Wood);for(int j=0;j<4;j++)Form("Trophy",t,V(-.75f+j*.5f,2.4f,4.68f),V(.30f,.39f,.30f),Gold,"tube");break;
                 }
             }
+            D78LongTycoon.Home(apt,data,all);
             // Large open-front sports club: two banks of six stations, clear center corridor.
             var gym=Node("Tycoon club",east,V(0,0,4)).transform;
             Part("Club floor",gym,V(0,.06f,0),V(20,.12f,22),Path,true);
@@ -99,17 +100,18 @@ namespace District78.Editor
             Spot("АБОНЕМЕНТЫ","PASSES",SpotKind.ClubAdvertising,gym.position+V(3.2f,0,-5.7f));
             Part("Reception desk",gym,V(-5,.60f,-8.6f),V(2.2f,1.2f,1.1f),Wood,true);
             Part("Information board",gym,V(5,1.6f,-8.2f),V(2.0f,1.1f,.11f),Blue,true);
-            data.equipment=new GameObject[12];data.stations=new Transform[12];data.trainingSpots=new DistrictSpot[12];data.staff=new GameObject[3];data.visitors=new DistrictActor[6];
-            for(int i=0;i<12;i++)
+            data.equipment=new GameObject[24];data.stations=new Transform[24];data.trainingSpots=new DistrictSpot[24];data.staff=new GameObject[3];data.visitors=new DistrictActor[6];
+            var upper=D78LongTycoon.Upper(gym,data,all);
+            for(int i=0;i<24;i++)
             {
-                float x=i%2==0?-5.7f:5.7f,z=-4.5f+(i/2)*2.65f;
-                var g=Node("Station equipment "+i,gym,V(x,0,z));data.equipment[i]=g;
+                int local=i%12;float x=local%2==0?-5.7f:5.7f,z=-4.5f+(local/2)*2.65f;
+                var g=Node("Station equipment "+i,i<12?gym:upper,V(x,0,z));data.equipment[i]=g;
                 g.transform.localRotation=Quaternion.Euler(0,i%2==0?-90:90,0);
                 Part("Rubber exercise mat",g.transform,V(0,.13f,-.25f),V(2.15f,.055f,2.4f),i%2==0?Blue:Teal);
                 string[] ru={"ГАНТЕЛИ","ТУРНИК","ГРУША","СКАКАЛКА","ШТАНГА","ВЫСОКИЙ ТУРНИК","ТЯЖЁЛАЯ ГРУША","КАРДИО","ТЯЖЁЛАЯ ШТАНГА","УСИЛЕННЫЙ ТУРНИК","БОКС","ПРЫЖКИ"};
                 string[] en={"DUMBBELLS","PULL-UPS","BAG","JUMP ROPE","BARBELL","HIGH BAR","HEAVY BAG","CARDIO","HEAVY BARBELL","REINFORCED BAR","BOXING","JUMP ZONE"};
                 var trainingKinds=new[]{SpotKind.Weights,SpotKind.Pullups,SpotKind.Bag,SpotKind.Rope};
-                var activity=D78World.Spot(g.transform,ru[i],en[i],trainingKinds[i%4],V(0,0,-1.2f),0);
+                var activity=D78World.Spot(g.transform,ru[local],en[local],trainingKinds[i%4],V(0,0,-1.2f),0);
                 activity.standPoint.position=g.transform.TransformPoint(V(0,.16f,i%4==1?-.22f:i%4==2?-.68f:-.38f));
                 activity.standPoint.rotation=g.transform.rotation;
                 Station(g.transform,i,activity);
@@ -126,6 +128,7 @@ namespace District78.Editor
             void Ambient(Transform parent,Vector3 pos,DistrictAudio.Sound kind){ambience.Add(Node("Ambient "+kind,parent,pos).transform);ambientKinds.Add((int)kind);}
             Ambient(park,V(0,2,0),DistrictAudio.Sound.Bird);Ambient(west,V(0,1,-12),DistrictAudio.Sound.Crowd);Ambient(apt,V(-4,1,-2),DistrictAudio.Sound.Radio);Ambient(gym,V(0,1,0),DistrictAudio.Sound.Iron);Ambient(root,V(61,1,-62),DistrictAudio.Sound.Traffic);Ambient(root,V(-62,1,-22),DistrictAudio.Sound.Traffic);Ambient(root,V(8,1,9),DistrictAudio.Sound.Bird);Ambient(root,V(-12,1,10),DistrictAudio.Sound.Iron);Ambient(root,V(-7,1,-8),DistrictAudio.Sound.Box);
             data.ambiencePoints=ambience.ToArray();data.ambienceKinds=ambientKinds.ToArray();
+            D78LongTycoon.Outer(root,all);
             original=all.ToArray();
             // Bake static decoration per local zone/material; leave dynamic furniture and characters independent.
             Batch(west,apt);Batch(east,gym);Batch(park,null);

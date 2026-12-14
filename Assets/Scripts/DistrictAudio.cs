@@ -6,6 +6,7 @@ namespace District78
         public AudioSource music, ambience, sfx;
         public AudioClip step, success, hit, click;
         public enum Sound { Grass, Asphalt, Tile, Iron, Bag, Rope, Box, Broom, Hammer, Door, Ball, Coin, Paper, Bird, Traffic, Radio, Crowd, Bell, Domino, Purchase, Whistle, Cloth }
+        public AudioClip[] recorded;
         AudioSource[] emitters; AudioClip[] clips;int cursor;float volume=.8f;
         void Awake(){Prepare();}
         void Prepare()
@@ -25,7 +26,7 @@ namespace District78
         }
         public void At(Sound sound,Vector3 position,float gain=.8f)
         {
-            Prepare();int id=(int)sound;if(!clips[id])clips[id]=Generate(sound);
+            Prepare();int id=(int)sound;if(!clips[id])clips[id]=recorded!=null&&id<recorded.Length&&recorded[id]?recorded[id]:Generate(sound);
             AudioSource chosen=null;for(int i=0;i<emitters.Length;i++){var a=emitters[(cursor+i)%emitters.Length];if(!a.isPlaying){chosen=a;break;}}
             if(!chosen){if(gain<.5f)return;chosen=emitters[cursor];chosen.Stop();}
             cursor=(cursor+1)%emitters.Length;chosen.transform.position=position;chosen.volume=volume*gain;chosen.pitch=Random.Range(.94f,1.06f);chosen.clip=clips[id];chosen.Play();

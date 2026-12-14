@@ -14,7 +14,7 @@ namespace District78.Editor
             var root=Node("Living neighborhood",world,Vector3.zero).transform;
             string[] ru={"Славка","Ренат","Лена","Аркадий","Гена","Вера","Саныч","Костя","Нина Петровна","Дядя Федя","Кладовщик Игорь","Тренер Олег"};
             string[] en={"Slava","Renat","Lena","Arkady","Gena","Vera","Sanych","Kostya","Nina","Uncle Fedya","Igor","Coach Oleg"};
-            Vector3[] positions={V(-3.9f,0,1.1f),V(-10.2f,0,-25),V(3.9f,0,7.8f),V(-5.4f,0,15.5f),V(4.0f,0,10.5f),V(3.6f,0,16.2f),V(-16.5f,0,5),V(23.5f,0,7.8f),V(-9,0,-13.6f),V(-3.4f,0,-26),V(-9.8f,0,-5.7f),V(-8.2f,0,7.1f)};
+            Vector3[] positions={V(-3.9f,0,1.1f),V(-48,0,-35),V(31,0,56),V(-54,0,22),V(20,0,68),V(5,0,67),V(60,0,22),V(48,0,-35),V(-70,0,29),V(-52,0,-60),V(-9.8f,0,-5.7f),V(58,0,48)};
             Material[] outfits={Blue,Red,Teal,Wood,Ochre,Green,Blue,Red,Olive,Wood,Teal,Blue};
             for(int i=0;i<ru.Length;i++)
             {
@@ -35,11 +35,11 @@ namespace District78.Editor
             }
             Add("ЖУРНАЛ","JOURNAL",SpotKind.Journal,V(-3.4f,0,4.2f));
             Add("ДЕЛА ДНЯ","DAILY TASKS",SpotKind.Contract,V(4.5f,0,-3.0f));
-            Add("ВЫБОР КОМПАНИИ","CHOOSE CREW",SpotKind.Crew,V(4.8f,0,17.8f));
-            var north=Node("North meeting place",root,V(-10.2f,0,-23.3f)).transform;
+            Add("ВЫБОР КОМПАНИИ","CHOOSE CREW",SpotKind.Crew,V(5,0,69));
+            var north=Node("North meeting place",root,V(-48,0,-33)).transform;
             Part("Crew board",north,V(0,1.55f,0),V(1.7f,.52f,.09f),Blue,true);Rod("Crew board support",north,V(0,0,0),V(0,1.55f,0),.09f,Metal);
             D78World.Sign(north,"СЕВЕРНЫЕ",V(0,1.55f,-.065f),Cream,.024f);
-            var factory=Node("Factory meeting place",root,V(6.0f,0,17.4f)).transform;
+            var factory=Node("Factory meeting place",root,V(20,0,70)).transform;
             Part("Crew board",factory,V(0,1.55f,0),V(1.7f,.52f,.09f),Red,true);Rod("Crew board support",factory,V(0,0,0),V(0,1.55f,0),.09f,Metal);
             D78World.Sign(factory,"ЗАВОДСКИЕ",V(0,1.55f,-.065f),Cream,.022f);
             Add("ЗАБЕГ","RACE",SpotKind.Race,V(0,0,15));
@@ -54,7 +54,7 @@ namespace District78.Editor
                 foreach(var collider in cp.GetComponentsInChildren<Collider>(true))collider.enabled=false;
                 cp.gameObject.SetActive(false);
             }
-            Vector3[] items={V(-5.1f,0,-5.8f),V(-5.1f,0,-25.1f),V(-7.8f,0,27),V(13,0,-28.3f)};
+            Vector3[] items={V(-60,0,27),V(-49,0,-58),V(-15,0,70),V(42,0,-59)};
             string[] ir={"ПИСЬМО","КЛЮЧ","КНИГА","ГРАМОТА"},ie={"LETTER","KEY","BOOK","CERTIFICATE"};
             for(int i=0;i<items.Length;i++)
             {
@@ -63,7 +63,7 @@ namespace District78.Editor
                 Part("Quest object seal",s.transform,V(0,.30f,0),V(.12f,.025f,.12f),i==1?Metal:Red);s.gameObject.SetActive(false);
             }
             // Social table: actual tile geometry and accessible interaction point.
-            var table=Node("Domino courtyard table",root,V(-6.3f,0,17.1f)).transform;
+            var table=Node("Domino courtyard table",root,V(-54,0,24)).transform;
             Part("Table top",table,V(0,.82f,0),V(1.32f,.11f,.88f),Wood,true);
             foreach(float x in new[]{-.48f,.48f})foreach(float z in new[]{-.30f,.30f})Part("Table leg",table,V(x,.41f,z),V(.10f,.82f,.10f),Metal);
             for(int i=0;i<7;i++)
@@ -71,15 +71,15 @@ namespace District78.Editor
                 float x=(i-3)*.14f;Part("Domino tile",table,V(x,.895f,0),V(.12f,.035f,.25f),Cream);
                 for(int j=0;j<i%4;j++)Part("Domino dot",table,V(x+(j%2-.5f)*.05f,.917f,(j/2-.5f)*.08f),V(.022f,.009f,.022f),Roof);
             }
-            D78World.Bench(root,V(-6.3f,0,18.3f));
-            Add("ДОМИНО","DOMINO",SpotKind.Domino,V(-5.0f,0,17.1f));
+            D78World.Bench(root,V(-54,0,25.2f));
+            Add("ДОМИНО","DOMINO",SpotKind.Domino,V(-52.7f,0,24));
             // Gym annex contains two genuinely different activities, not reskins of the timing bar.
-            var annex=Node("Sports club annex",root,V(-17.7f,0,9.3f)).transform;
+            var annex=Node("Sports club annex",root,V(54,0,48)).transform;
             Part("Annex floor",annex,V(-2.2f,.055f,0),V(4.1f,.11f,5.3f),Path,true);
             Part("Annex back wall",annex,V(-2.2f,1.4f,2.7f),V(4.2f,2.8f,.17f),Brick,true);
             Part("Annex side wall",annex,V(-4.3f,1.4f,0),V(.17f,2.8f,5.5f),Wall,true);
             Part("Annex sign",annex,V(-2.2f,2.4f,2.58f),V(3.5f,.47f,.08f),Red);
-            D78World.Sign(annex,"ШКОЛА СПОРТА",V(-2.2f,2.4f,2.52f),Cream,.023f);
+            D78World.Sign(annex,"ПАМЯТЬ И РЕАКЦИЯ",V(-2.2f,2.4f,2.52f),Cream,.023f);
             for(int i=0;i<2;i++)
             {
                 float x=-3.25f+i*2.15f;
@@ -88,7 +88,7 @@ namespace District78.Editor
                 Part("Station panel",board,V(0,1.12f,.25f),V(1.12f,.86f,.14f),Wood,true);
                 for(int j=0;j<3;j++)Form("Signal lamp",board,V((j-1)*.31f,1.2f,.13f),V(.22f,.22f,.10f),j==0?Red:j==1?Gold:Green);
                 D78World.Sign(board,i==0?"ПАМЯТЬ":"РЕАКЦИЯ",V(0,1.47f,.14f),Cream,.014f);
-                Add(i==0?"ПАМЯТЬ":"РЕАКЦИЯ",i==0?"MEMORY":"REACTION",i==0?SpotKind.Memory:SpotKind.Reaction,board.position+V(0,0,-.9f));
+                Add(i==0?"ПАМЯТЬ":"РЕАКЦИЯ",i==0?"MEMORY":"REACTION",i==0?SpotKind.Memory:SpotKind.Reaction,board.position+V(0,0,-1.8f));
             }
             // Gym set dressing and unlockable tiers. Each group has a root renderer solely for the existing upgrade API.
             var gym=world.Find("District sports club");

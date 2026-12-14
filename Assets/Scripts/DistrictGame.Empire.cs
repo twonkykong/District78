@@ -14,27 +14,31 @@ namespace District78
         int lastClothes=-1,lastHair=-1;
         float clubClock,ambientClock,saveClock;
         int soundIndex;
-        readonly float[] visitTime=new float[12];
-        readonly int[] visitorStation=new int[12];
+        readonly float[] visitTime=new float[24];
+        readonly int[] visitorStation=new int[24];
         static readonly string[] EquipmentRu={"Гантели","Турник","Груша","Скакалка","Штанга","Высокий турник","Тяжёлая груша","Кардио-зона","Тяжёлая штанга","Усиленный турник","Бокс-станция","Прыжковая зона"};
         static readonly string[] EquipmentEn={"Dumbbells","Pull-up bar","Punching bag","Jump rope","Barbell","High pull-up bar","Heavy bag","Cardio zone","Heavy barbell","Reinforced bar","Boxing station","Jump zone"};
         static readonly int[] EquipmentCost={0,180,290,430,620,850,1150,1500,1950,2500,3200,4100};
+        int StationCost(int i)=>i<12?EquipmentCost[i]:4800+(i-12)*1100;
+        string StationName(int i)=>L(EquipmentRu[i%12],EquipmentEn[i%12])+(i>=12?L(" · II этаж"," · Floor II"):"");
         static readonly int[] StaffCost={350,900,1750};
-        static readonly string[] FurnitureRu={"Кровать","Шкаф","Телевизор","Ковёр","Радиола","Стол","Диван","Книжная полка","Лампа","Спортивные кубки"};
-        static readonly string[] FurnitureEn={"Bed","Wardrobe","TV","Rug","Radio","Table","Sofa","Bookshelf","Lamp","Trophies"};
-        static readonly int[] FurnitureCost={0,100,250,130,210,160,360,180,90,480};
+        static readonly string[] FurnitureRu={"Кровать","Шкаф","Телевизор","Ковёр","Радиола","Стол","Диван","Книжная полка","Лампа","Спортивные кубки","Холодильник","Плита","Кухонный гарнитур","Мойка","Обеденный стол","Стулья","Занавески","Обои","Домашние гантели","Письменный стол","Комод","Настенные часы","Картины","Домашний турник"};
+        static readonly string[] FurnitureEn={"Bed","Wardrobe","TV","Rug","Radio","Table","Sofa","Bookshelf","Lamp","Trophies","Fridge","Stove","Kitchen cabinets","Sink","Dining table","Chairs","Curtains","Wallpaper","Home weights","Desk","Dresser","Clock","Pictures","Home pull-up bar"};
+        static readonly int[] FurnitureCost={0,100,250,130,210,160,360,180,90,480,620,480,850,340,500,260,300,650,850,900,1100,450,700,1400};
+        int FurnitureCount(){int n=0;for(int i=0;i<FurnitureRu.Length;i++)if((save.furnitureMask&(1<<i))!=0)n++;return n;}
+        int FloorLimit=>save.clubFloor2?24:12;
         static readonly string[] ClothesRu={"Синяя олимпийка","Бирюзовая","Красная","Лиловая","Золотистая"};
         static readonly string[] ClothesEn={"Blue tracksuit","Teal","Red","Lilac","Gold"};
         static readonly string[] HairRu={"Классика","Короткая","Рыжая","Кепка"};
         static readonly string[] HairEn={"Classic","Crop","Ginger","Cap"};
         bool ClubOwned=>save.clubStations>0;
         int ClubPrice=>Mathf.Min(24,7+save.clubTier*2+save.clubMarketing);
-        int ClubCapacity=>Mathf.Min(save.clubStations,2+save.clubStaff*3+save.clubMarketing);
+        int ClubCapacity=>Mathf.Min(save.clubStations,2+save.clubStaff*3+save.clubMarketing+(save.clubFloor2?8:0));
         float VisitDuration=>Mathf.Max(13,36-save.clubStaff*5-save.clubMarketing*2);
         void InitializeEmpire()
         {
             if(save.ownedClothes==0)save.ownedClothes=1;if(save.ownedHair==0)save.ownedHair=1;
-            save.furnitureMask|=1;save.clubStations=Mathf.Clamp(save.clubStations,0,12);save.clubStaff=Mathf.Clamp(save.clubStaff,0,3);save.clubMarketing=Mathf.Clamp(save.clubMarketing,0,5);save.clubTier=Mathf.Clamp(save.clubTier,0,5);
+            save.furnitureMask|=1;save.clubStations=Mathf.Clamp(save.clubStations,0,FloorLimit);save.clubStaff=Mathf.Clamp(save.clubStaff,0,3);save.clubMarketing=Mathf.Clamp(save.clubMarketing,0,5);save.clubTier=Mathf.Clamp(save.clubTier,0,5);
             if(!save.appearanceMigrated){save.appearanceMigrated=true;if(save.outfit>0){save.ownedClothes|=2;if(save.clothesStyle==0)save.clothesStyle=1;}}
             for(int i=0;i<visitorStation.Length;i++)visitorStation[i]=-1;
             RefreshEmpireVisuals();RefreshAppearance();
@@ -48,6 +52,8 @@ namespace District78
         void RefreshEmpireVisuals()
         {
             if(!empire)return;
+            if(empire.secondFloor)empire.secondFloor.SetActive(save.clubFloor2);
+            if(empire.homeExtension){empire.homeExtension.SetActive(save.homeExpanded);var door=empire.homeExtension.GetComponent<DistrictHomeDoor>();if(door&&door.locked)door.locked.SetActive(!save.homeExpanded);}
             for(int i=0;i<empire.furniture.Length;i++)if(empire.furniture[i])empire.furniture[i].SetActive((save.furnitureMask&(1<<i))!=0);
             for(int i=0;i<empire.equipment.Length;i++)if(empire.equipment[i])empire.equipment[i].SetActive(i<save.clubStations);
             for(int i=0;i<empire.staff.Length;i++)if(empire.staff[i])empire.staff[i].SetActive(i<save.clubStaff);
@@ -68,6 +74,11 @@ namespace District78
                 case SpotKind.Barber:StylePage(true,0);return true;
                 case SpotKind.Market:MarketMenu();return true;
                 case SpotKind.ParkChallenge:ParkChallenge();return true;
+                case SpotKind.ClubFloor:ClubFloorMenu();return true;
+                case SpotKind.ClubDown:World();motor.Teleport(empire.clubEntry.position);return true;
+                case SpotKind.HomeExpansion:HomeExpansionMenu();return true;
+                case SpotKind.HomeRest:HomeRest();return true;
+                case SpotKind.Courier:CourierMenu(spot.contentId);return true;
                 default:return false;
             }
         }
@@ -100,15 +111,15 @@ namespace District78
                 Window(L("ТВОЙ СПОРТКЛУБ","YOUR SPORTS CLUB"),L("Михалыч предлагает открыть собственный клуб. Взнос 150 ₽: первая станция, касса и первые посетители. Развивай клуб, чтобы он зарабатывал больше.","Coach offers a club of your own. 150 RUB opens the first station and visitor income. Grow the club for more earnings."),
                 (L("ОТКРЫТЬ · 150 ₽","OPEN · 150 RUB"),()=>{if(Spend(150)){save.clubStations=1;save.Store();RefreshEmpireVisuals();audioBus.At(DistrictAudio.Sound.Purchase,motor.transform.position);}ClubOffice();}),(L("НАЗАД","BACK"),World));return;
             }
-            Window(L("СПОРТКЛУБ","SPORTS CLUB"),L("Касса: ","Cash: ")+save.clubCash+" ₽   ·   "+L("Посетители: ","Visitors: ")+ClubCapacity+"\n"+L("Станции: ","Stations: ")+save.clubStations+"/12  ·  "+L("Персонал: ","Staff: ")+save.clubStaff+"/3\n"+L("За визит: ","Per visit: ")+ClubPrice+" ₽  ·  "+L("Всего визитов: ","Total visits: ")+save.clubVisits,
-            (L("ОБОРУДОВАНИЕ","EQUIPMENT"),EquipmentMenu),(L("ПЕРСОНАЛ","STAFF"),StaffMenu),(L("РЕКЛАМА И АБОНЕМЕНТЫ","PROMOTION & PASSES"),Advertising),(L("КАССА","CASHIER"),Cashier),(L("ВЫЙТИ","EXIT"),World));
+            Window(L("СПОРТКЛУБ","SPORTS CLUB"),L("Касса: ","Cash: ")+save.clubCash+" ₽   ·   "+L("Посетители: ","Visitors: ")+ClubCapacity+"\n"+L("Станции: ","Stations: ")+save.clubStations+"/"+FloorLimit+"  ·  "+L("Персонал: ","Staff: ")+save.clubStaff+"/3\n"+L("За визит: ","Per visit: ")+ClubPrice+" ₽  ·  "+L("Всего визитов: ","Total visits: ")+save.clubVisits,
+            (L("ОБОРУДОВАНИЕ","EQUIPMENT"),EquipmentMenu),(L("ПЕРСОНАЛ","STAFF"),StaffMenu),(L("РАЗВИТИЕ И ЭТАЖИ","GROWTH & FLOORS"),ClubGrowthMenu),(L("КАССА","CASHIER"),Cashier),(L("ВЫЙТИ","EXIT"),World));
         }
         void EquipmentMenu()
         {
             if(!ClubOwned){ClubOffice();return;}
-            int next=save.clubStations;
-            Window(L("ТРЕНАЖЁРЫ","EQUIPMENT"),L("Открыто ","Unlocked ")+next+"/12\n"+(next<12?L("Следующий: ","Next: ")+L(EquipmentRu[next],EquipmentEn[next])+" · "+EquipmentCost[next]+" ₽":L("Все станции построены!","All stations built!")),
-            (next<12?L("ПОСТРОИТЬ · ","BUILD · ")+EquipmentCost[next]+" ₽":L("ВСЁ КУПЛЕНО","COMPLETE"),()=>{if(next<12&&save.clubStations==next&&Spend(EquipmentCost[next])){save.clubStations++;save.Store();RefreshEmpireVisuals();audioBus.At(DistrictAudio.Sound.Iron,motor.transform.position);}EquipmentMenu();}),(L("НАЗАД","BACK"),ClubOffice));
+            int next=save.clubStations,limit=FloorLimit;
+            Window(L("ТРЕНАЖЁРЫ","EQUIPMENT"),L("Открыто ","Unlocked ")+next+"/"+limit+"\n"+(next<limit?StationName(next)+" · "+StationCost(next)+" ₽":L("Все станции этажа открыты","All floor stations unlocked")),
+            (next<limit?L("ПОСТРОИТЬ · ","BUILD · ")+StationCost(next)+" ₽":L("РАСШИРИТЬ КЛУБ","EXPAND CLUB"),()=>{if(next>=limit){ClubFloorMenu();return;}if(save.clubStations==next&&Spend(StationCost(next))){save.clubStations++;save.Store();RefreshEmpireVisuals();audioBus.At(DistrictAudio.Sound.Iron,motor.transform.position);}EquipmentMenu();}),(L("НАЗАД","BACK"),ClubOffice));
         }
         void StaffMenu()
         {
@@ -134,7 +145,7 @@ namespace District78
         void EnterApartment()
         {
             if(!empire||!empire.apartmentInside){Notify(L("Квартира недоступна","Apartment unavailable"));World();return;}
-            World();motor.Teleport(empire.apartmentInside.position);audioBus.At(DistrictAudio.Sound.Door,motor.transform.position);
+            World();motor.Teleport(empire.apartmentInside.position);save.homeVisited=true;save.Store();audioBus.At(DistrictAudio.Sound.Door,motor.transform.position);
         }
         void ExitApartment(){if(!empire||!empire.apartmentOutside)return;World();motor.Teleport(empire.apartmentOutside.position);audioBus.At(DistrictAudio.Sound.Door,motor.transform.position);}
         void FurniturePage(int page)
@@ -142,9 +153,9 @@ namespace District78
             int count=FurnitureRu.Length,pages=Mathf.CeilToInt(count/3f);page=Mathf.Clamp(page,0,pages-1);
             var actions=new System.Collections.Generic.List<(string,Action)>();
             for(int i=page*3;i<Mathf.Min(count,page*3+3);i++)
-            {int id=i;bool owned=(save.furnitureMask&(1<<id))!=0;actions.Add(((owned?"✓ ":"")+L(FurnitureRu[id],FurnitureEn[id])+(owned?"":" · "+FurnitureCost[id]+" ₽"),()=>{if((save.furnitureMask&(1<<id))==0&&Spend(FurnitureCost[id])){save.furnitureMask|=1<<id;save.Store();RefreshEmpireVisuals();audioBus.At(DistrictAudio.Sound.Purchase,motor.transform.position);}FurniturePage(page);}));}
+            {int id=i;bool owned=(save.furnitureMask&(1<<id))!=0;actions.Add(((owned?"✓ ":"")+L(FurnitureRu[id],FurnitureEn[id])+(owned?"":" · "+FurnitureCost[id]+" ₽"),()=>{if(id>=10&&!save.homeExpanded){HomeExpansionMenu();return;}if((save.furnitureMask&(1<<id))==0&&Spend(FurnitureCost[id])){save.furnitureMask|=1<<id;save.Store();RefreshEmpireVisuals();audioBus.At(DistrictAudio.Sound.Purchase,motor.transform.position);}FurniturePage(page);}));}
             actions.Add((L("ЕЩЁ ","MORE ")+(page+1)+"/"+pages+" →",()=>FurniturePage((page+1)%pages)));actions.Add((L("НАЗАД","BACK"),World));
-            Window(L("МОЯ КВАРТИРА","MY APARTMENT"),L("Покупай мебель — она сразу появится в комнате. ","Buy furniture and see it appear in your room. ")+save.money+" ₽",actions.ToArray());
+            Window(L("МОЯ КВАРТИРА","MY APARTMENT"),L("Предметы: ","Items: ")+FurnitureCount()+"/24 · "+save.money+" ₽",actions.ToArray());
         }
         void StylePage(bool hair,int page)
         {
@@ -168,6 +179,39 @@ namespace District78
             Window(L("ПАРКОВАЯ ПЛОЩАДКА","PARK COURT"),L("Проверь внимание или реакцию, заработай опыт и деньги.","Test memory or reaction and earn experience and cash."),
             (L("ПАМЯТЬ","MEMORY"),()=>BeginTable(TableGame.Memory)),(L("РЕАКЦИЯ","REACTION"),()=>BeginTable(TableGame.Reaction)),(L("НАЗАД","BACK"),World));
         }
+        void ClubGrowthMenu()
+        {
+            Window(L("РАЗВИТИЕ КЛУБА","CLUB GROWTH"),L("Расширяй зал, повышай доход и открывай этажи.","Expand the gym, grow revenue and unlock floors."),
+                (L("ВТОРОЙ ЭТАЖ","SECOND FLOOR"),ClubFloorMenu),(L("РЕКЛАМА И АБОНЕМЕНТЫ","PROMOTION & PASSES"),Advertising),(L("НАЗАД","BACK"),ClubOffice));
+        }
+        void ClubFloorMenu()
+        {
+            if(!ClubOwned){ClubOffice();return;}
+            if(save.clubFloor2){Window(L("ВТОРОЙ ЭТАЖ","SECOND FLOOR"),L("Ещё 12 тренажёров, новые посетители.","12 more stations and more visitors."),(L("ПОДНЯТЬСЯ","GO UP"),()=>{World();motor.Teleport(empire.clubUpper.position);}),(L("НАЗАД","BACK"),World));return;}
+            Window(L("ВТОРОЙ ЭТАЖ","SECOND FLOOR"),L("Нужно 12 станций первого этажа и 12 000 ₽. Откроется второй этаж на 12 тренажёров.","Requires 12 ground-floor stations and 12,000 RUB. Unlocks 12 additional stations."),
+                (L("ПОСТРОИТЬ · 12 000 ₽","BUILD · 12,000 RUB"),()=>{if(save.clubStations<12){Notify(L("Сначала заполни первый этаж","Complete the ground floor first"));return;}if(!save.clubFloor2&&Spend(12000)){save.clubFloor2=true;save.Store();RefreshEmpireVisuals();}ClubFloorMenu();}),(L("НАЗАД","BACK"),ClubOffice));
+        }
+        void HomeExpansionMenu()
+        {
+            Window(L("РЕМОНТ КВАРТИРЫ","HOME RENOVATION"),save.homeExpanded?L("Кухня и кабинет открыты!","Kitchen and study unlocked!"):L("Купи 5 предметов, затем открой пристройку за 1800 ₽. В ней ещё 14 покупок.","Buy five items, then unlock the extension for 1,800 RUB. Fourteen more purchases."),
+                (save.homeExpanded?L("МЕБЕЛЬ","FURNITURE"):L("РАСШИРИТЬ · 1800 ₽","EXPAND · 1800 RUB"),()=>{if(!save.homeExpanded){if(FurnitureCount()<5){Notify(L("Сначала купи 5 предметов","Buy five items first"));return;}if(!Spend(1800))return;save.homeExpanded=true;save.Store();RefreshEmpireVisuals();}FurniturePage(3);}),
+                (L("НАЗАД","BACK"),World));
+        }
+        void HomeRest()
+        {
+            Window(L("ДОМАШНИЙ ОТДЫХ","HOME REST"),L("Больше мебели — больше восстановление энергии.","More furniture restores more energy.")+" +"+Mathf.Min(100,30+FurnitureCount()*3)+"%",
+                (L("ОТДОХНУТЬ","REST"),()=>{save.energy=Mathf.Min(100,save.energy+30+FurnitureCount()*3);save.Store();World();}),(L("НАЗАД","BACK"),World));
+        }
+        void CourierMenu(int id)
+        {
+            if(save.courierTarget==id+1)
+            {
+                save.courierTarget=0;save.courierRuns++;Result(90,65,8,L("ПОСЫЛКА ДОСТАВЛЕНА","PARCEL DELIVERED"),false);return;
+            }
+            if(save.courierTarget>0){Window(L("ПОСЫЛКА","PARCEL"),L("Доставь посылку в отмеченный пункт.","Deliver to the marked point."),(L("ПОКАЗАТЬ МАРШРУТ","SHOW ROUTE"),()=>{mapWaypoint=FindContent(SpotKind.Courier,save.courierTarget-1);World();}),(L("НАЗАД","BACK"),World));return;}
+            Window(L("РАЙОННАЯ ПОЧТА","DISTRICT POST"),L("Доставь посылку в другой квартал. Награда 90 ₽.","Deliver a parcel to another neighborhood. Reward 90 RUB."),
+                (L("ВЗЯТЬ ПОСЫЛКУ","TAKE PARCEL"),()=>{save.courierTarget=(id+1+UnityEngine.Random.Range(0,2))%3+1;save.Store();mapWaypoint=FindContent(SpotKind.Courier,save.courierTarget-1);World();}),(L("НАЗАД","BACK"),World));
+        }
         void TickEmpire()
         {
             if(!started||!empire)return;
@@ -183,7 +227,7 @@ namespace District78
                 if(ClubOwned)
                 {
                     int cap=ClubCapacity;
-                    for(int i=0;i<12;i++)
+                    for(int i=0;i<visitorStation.Length;i++)
                     {
                         if(i>=cap){visitTime[i]=0;visitorStation[i]=-1;continue;}
                         if(visitorStation[i]<0){visitorStation[i]=i%save.clubStations;visitTime[i]=-i*2.7f;}
@@ -207,13 +251,14 @@ namespace District78
             {
                 var a=empire.visitors[i];if(!a)continue;int station=visitorStation[i];
                 bool occupied=mode==Mode.Training&&activeSpot&&empire.trainingSpots!=null&&station>=0&&station<empire.trainingSpots.Length&&activeSpot==empire.trainingSpots[station];
-                bool visible=near&&ClubOwned&&!occupied&&station>=0&&visitTime[i]>=0&&station<empire.stations.Length;
+                bool visible=near&&ClubOwned&&!occupied&&station>=0&&station<empire.stations.Length&&visitTime[i]>=0&&Mathf.Abs(empire.stations[station].position.y-motor.transform.position.y)<2.6f;
                 if(a.gameObject.activeSelf!=visible)a.gameObject.SetActive(visible);if(!visible)continue;
                 Transform s=empire.stations[station];float phase=Mathf.Clamp01(visitTime[i]/VisitDuration);
-                Vector3 aisle=new Vector3(empire.clubEntry.position.x+(i%2==0?-.75f:.75f), .10f,s.position.z);
-                Vector3 stand=s.position;Vector3 target=phase<.20f?Vector3.Lerp(empire.clubEntry.position,aisle,phase/.20f):phase<.34f?Vector3.Lerp(aisle,stand,(phase-.20f)/.14f):phase<.80f?stand:Vector3.Lerp(stand,aisle,(phase-.80f)/.20f);
+                Vector3 entry=station>=12?empire.clubUpper.position:empire.clubEntry.position;
+                Vector3 aisle=new Vector3(entry.x+(i%2==0?-.75f:.75f), s.position.y,s.position.z);
+                Vector3 stand=s.position;Vector3 target=phase<.20f?Vector3.Lerp(entry,aisle,phase/.20f):phase<.34f?Vector3.Lerp(aisle,stand,(phase-.20f)/.14f):phase<.80f?stand:Vector3.Lerp(stand,aisle,(phase-.80f)/.20f);
                 Vector3 delta=target-a.transform.position;delta.y=0;
-                if(delta.sqrMagnitude>16){a.transform.position=target;a.Animate(0);}
+                if(delta.sqrMagnitude>16||Mathf.Abs(a.transform.position.y-target.y)>1f){a.transform.position=target;a.Animate(0);}
                 else if(delta.sqrMagnitude>.015f){a.transform.position=Vector3.MoveTowards(a.transform.position,target,2.1f*Time.deltaTime);a.transform.rotation=Quaternion.Slerp(a.transform.rotation,Quaternion.LookRotation(delta),Time.deltaTime*8);a.Animate(1.7f);}
                 else {a.Animate(0);if(phase>.35f&&phase<.78f){a.transform.rotation=Quaternion.Slerp(a.transform.rotation,s.rotation,Time.deltaTime*8);if(Mathf.Repeat(visitTime[i]+i,3.8f)<Time.deltaTime)a.Gesture(station%4==0?"Weights":station%4==1?"Pullups":station%4==2?"Bag":"Rope");}}
             }
