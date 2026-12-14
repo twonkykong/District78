@@ -5,10 +5,12 @@ namespace District78
     [RequireComponent(typeof(TextMesh))]
     public sealed class DistrictBillboard : MonoBehaviour
     {
+        public DistrictSpot owner;
+        public bool showWhenDistant;
         Camera view;TextMesh label;Renderer old;DistrictSpot spot;Canvas canvas;Text text;RectTransform rect;
         void Awake()
         {
-            view=Camera.main;label=GetComponent<TextMesh>();old=GetComponent<Renderer>();spot=GetComponentInParent<DistrictSpot>();
+            view=Camera.main;label=GetComponent<TextMesh>();old=GetComponent<Renderer>();spot=owner?owner:GetComponentInParent<DistrictSpot>();
             old.enabled=false;
             var go=new GameObject("Readable world label",typeof(RectTransform),typeof(Canvas));rect=(RectTransform)go.transform;rect.SetParent(transform,false);rect.sizeDelta=new Vector2(420,84);rect.localScale=Vector3.one*.0045f;canvas=go.GetComponent<Canvas>();canvas.renderMode=RenderMode.WorldSpace;canvas.sortingOrder=5;
             var child=new GameObject("Bold text",typeof(RectTransform),typeof(Text));var rt=(RectTransform)child.transform;rt.SetParent(rect,false);rt.anchorMin=Vector2.zero;rt.anchorMax=Vector2.one;rt.offsetMin=rt.offsetMax=Vector2.zero;
@@ -20,7 +22,7 @@ namespace District78
         {
             if(!view)view=Camera.main;if(!view||!canvas)return;
             Vector3 delta=transform.position-view.transform.position;
-            bool visible=delta.sqrMagnitude<324f&&(!spot||spot.markerVisible)&&!Physics.Linecast(view.transform.position,transform.position,~(1<<2),QueryTriggerInteraction.Ignore);
+            bool visible=delta.sqrMagnitude<324f&&(!spot||showWhenDistant||spot.markerVisible)&&!Physics.Linecast(view.transform.position,transform.position,~(1<<2),QueryTriggerInteraction.Ignore);
             if(canvas.enabled!=visible)canvas.enabled=visible;if(!visible)return;
             // Canvas front faces the camera; keep upright and readable.
             if(delta.sqrMagnitude>.001f)transform.rotation=Quaternion.LookRotation(delta,Vector3.up);

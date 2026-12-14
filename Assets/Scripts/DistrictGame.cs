@@ -65,7 +65,7 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=12 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=13 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
@@ -141,7 +141,7 @@ namespace District78
             {
                 if(!s||!s.gameObject.activeInHierarchy)continue;
                 s.markerVisible=false;
-                if(s.requiredStory>save.story)continue;
+                if(s.requiredStory>save.story||s.kind==SpotKind.Checkpoint)continue;
                 float dist = (s.transform.position - motor.transform.position).sqrMagnitude;
                 if (dist < best && ClearInteraction(s.transform.position)) { best = dist; nearest = s; }
             }

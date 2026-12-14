@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.AI;
 
 namespace District78
 {
@@ -208,9 +209,15 @@ namespace District78
         {
             foreach(var s in spots)if(s&&s.kind==SpotKind.Quest)
             {
-                bool important=false;
-                foreach(var q in Quests)if(q.npc==s.contentId&&(QuestAvailable(q)||QuestReady(q))){important=true;break;}
-                if(s.contentMarker&&s.contentMarker.activeSelf!=important)s.contentMarker.SetActive(important);
+                bool available=false,ready=false;
+                foreach(var q in Quests)if(q.npc==s.contentId){available|=QuestAvailable(q);ready|=QuestReady(q);}
+                if(!s.contentMarker)continue;
+                var label=s.contentMarker.GetComponent<TextMesh>();
+                string value=(ready?"✓ ":available?"! ":"")+s.Name(en);
+                if(label&&label.text!=value)label.text=value;
+                var billboard=s.contentMarker.GetComponent<DistrictBillboard>();
+                if(billboard)billboard.showWhenDistant=available||ready;
+                if(!s.contentMarker.activeSelf)s.contentMarker.SetActive(true);
             }
         }
         void RefreshCollectibles()
@@ -246,13 +253,43 @@ namespace District78
         }
         void StartRace()
         {
-            if(racePoints.Count!=8){Notify(L("Маршрут недоступен","Route unavailable"));World();return;}
+            if(!PrepareRaceRoute()){World();Notify(L("Маршрут недоступен — попробуй подойти к старту","Route unavailable — move closer to the start"));return;}
             World();raceRunning=true;raceIndex=0;raceStart=Time.time;UpdateRaceMarkers();
+        }
+        // Validate every leg once before starting the timer. Markers do not contribute collision geometry.
+        bool PrepareRaceRoute()
+        {
+            if(racePoints.Count!=8)return false;
+            if(!NavMesh.SamplePosition(motor.transform.position,out NavMeshHit origin,2f,NavMesh.AllAreas))return false;
+            var path=new NavMeshPath();Vector3 previous=origin.position;
+            var positions=new Vector3[racePoints.Count];
+            for(int i=0;i<racePoints.Count;i++)
+            {
+                var point=racePoints[i];
+                if(!NavMesh.SamplePosition(point.transform.position,out NavMeshHit hit,1.2f,NavMesh.AllAreas)||
+                   !NavMesh.CalculatePath(previous,hit.position,NavMesh.AllAreas,path)||path.status!=NavMeshPathStatus.PathComplete)
+                {
+                    Debug.LogWarning("[District78] Unreachable race checkpoint "+(i+1));return false;
+                }
+                positions[i]=hit.position;previous=hit.position;
+            }
+            for(int i=0;i<racePoints.Count;i++)
+            {
+                racePoints[i].transform.position=positions[i];
+                foreach(var collider in racePoints[i].GetComponentsInChildren<Collider>(true))collider.enabled=false;
+            }
+            return true;
         }
         DistrictSpot RaceGoal()=>raceRunning&&raceIndex<racePoints.Count?racePoints[raceIndex]:null;
         string RaceHud()=>L("ЗАБЕГ ","RACE ")+raceIndex+"/"+racePoints.Count+"  ·  "+Mathf.Max(0,Mathf.CeilToInt(55-(Time.time-raceStart)))+" s";
         void UpdateRaceMarkers(){for(int i=0;i<racePoints.Count;i++)racePoints[i].gameObject.SetActive(raceRunning&&i==raceIndex);}
         void CancelRace(){raceRunning=false;UpdateRaceMarkers();Notify(L("Забег отменён","Race cancelled"));}
+        bool RaceReached(DistrictSpot goal)
+        {
+            Vector3 delta=motor.transform.position-goal.transform.position;
+            if(Mathf.Abs(delta.y)>1.2f)return false;
+            delta.y=0;return delta.sqrMagnitude<=1.85f*1.85f;
+        }
         void TickDistrictActivities()
         {
             if(raceRunning&&mode==Mode.World)
@@ -260,7 +297,7 @@ namespace District78
                 float elapsed=Time.time-raceStart;
                 if(elapsed>55){raceRunning=false;UpdateRaceMarkers();Notify(L("Время вышло — попробуй ещё!","Time is up — try again!"));return;}
                 var goal=RaceGoal();
-                if(goal&&Vector3.Distance(motor.transform.position,goal.transform.position)<1.5f)
+                if(goal&&RaceReached(goal))
                 {
                     raceIndex++;audioBus.Play(audioBus.click);UpdateRaceMarkers();
                     if(raceIndex>=racePoints.Count)

@@ -13,6 +13,8 @@ namespace District78.Editor
         {
             foreach(var t in world.GetComponentsInChildren<Transform>(true))
             {
+                var spot=t.GetComponentInParent<DistrictSpot>();
+                if(spot&&spot.kind==SpotKind.Checkpoint)continue;
                 if(t.GetComponent<Collider>()||t.GetComponentInParent<DistrictActor>())continue;
                 string n=t.name;
                 if(n=="Trunk"){var c=t.gameObject.AddComponent<CapsuleCollider>();c.height=1;c.radius=.5f;continue;}

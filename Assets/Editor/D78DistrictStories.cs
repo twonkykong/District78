@@ -21,8 +21,13 @@ namespace District78.Editor
                 var a=Person("Quest resident "+i,outfits[i],i==2||i==5||i==8,i==2||i==5||i==8?4:i%4);
                 a.transform.SetParent(root,false);a.transform.position=positions[i];a.transform.rotation=Quaternion.Euler(0,i%2==0?90:270,0);
                 var s=D78World.Spot(root,ru[i],en[i],SpotKind.Quest,positions[i]+V(i%2==0?1:-1,0,0),0);s.contentId=i;
-                // Persistent exclamation marker independent of nearest interaction text.
-                var ex=Node("Quest available",a.transform,V(0,2.48f,0));var tm=ex.AddComponent<TextMesh>();tm.text="! "+ru[i];tm.font=UiFont;tm.fontSize=80;tm.characterSize=.026f;tm.anchor=TextAnchor.MiddleCenter;tm.color=C(0xffc33c);ex.GetComponent<MeshRenderer>().sharedMaterial=WorldFont();ex.AddComponent<DistrictBillboard>();s.contentMarker=ex;spots.Add(s);
+                // One label per quest NPC. Keep interaction position separate from visual name.
+                var label=s.transform.Find("World marker");
+                label.SetParent(a.transform,false);
+                label.localPosition=V(0,2.48f,0);
+                var billboard=label.GetComponent<DistrictBillboard>();billboard.owner=s;
+                s.contentMarker=label.gameObject;
+                spots.Add(s);
             }
             DistrictSpot Add(string r,string e,SpotKind kind,Vector3 p,int id=0)
             {
@@ -37,14 +42,16 @@ namespace District78.Editor
             var factory=Node("Factory meeting place",root,V(12.2f,0,24.3f)).transform;
             Part("Crew board",factory,V(0,1.55f,0),V(1.7f,.52f,.09f),Red,true);Rod("Crew board support",factory,V(0,0,0),V(0,1.55f,0),.09f,Metal);
             D78World.Sign(factory,"ЗАВОДСКИЕ",V(0,1.55f,-.065f),Cream,.022f);
-            Add("ЗАБЕГ","RACE",SpotKind.Race,V(5.8f,0,19));
-            Vector3[] course={V(3.6f,0,24.8f),V(-3.6f,0,26),V(-4.3f,0,19),V(-3.8f,0,8),V(1.0f,0,-.2f),V(3.4f,0,-12.5f),V(8.7f,0,-18.5f),V(9.7f,0,-6)};
+            Add("ЗАБЕГ","RACE",SpotKind.Race,V(0,0,15));
+            // Central pedestrian axis and the main asphalt road: no fenced playground or sports-ring barriers.
+            Vector3[] course={V(0,0,10),V(0,0,3),V(0,0,-5),V(0,0,-13),V(0,0,-21),V(8,0,-22),V(16,0,-22),V(24,0,-22)};
             for(int i=0;i<course.Length;i++)
             {
                 var cp=Add("ОТМЕТКА "+(i+1),"CHECKPOINT "+(i+1),SpotKind.Checkpoint,course[i],i);
-                var ring=Form("Race checkpoint",cp.transform,V(0,.09f,0),V(1.9f,.09f,1.9f),Gold,"tube");
-                Rod("Checkpoint flag",cp.transform,V(.85f,0,0),V(.85f,1.8f,0),.075f,Blue);
-                Part("Race pennant",cp.transform,V(1.08f,1.67f,0),V(.46f,.30f,.055f),Red);
+                var ring=Form("Race checkpoint",cp.transform,V(0,.12f,0),V(2.6f,.035f,2.6f),Gold,"tube");
+                Rod("Checkpoint flag",cp.transform,V(1.15f,0,0),V(1.15f,1.8f,0),.075f,Blue);
+                Part("Race pennant",cp.transform,V(1.38f,1.67f,0),V(.46f,.30f,.055f),Red);
+                foreach(var collider in cp.GetComponentsInChildren<Collider>(true))collider.enabled=false;
                 cp.gameObject.SetActive(false);
             }
             Vector3[] items={V(-5.1f,0,-5.8f),V(-5.1f,0,-25.1f),V(-7.8f,0,27),V(13,0,-28.3f)};
