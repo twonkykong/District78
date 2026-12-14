@@ -11,10 +11,10 @@ namespace District78
         public Text journalLabel;
         sealed class Quest
         {
-            public int id,npc,previous,count,money,xp,trust,side;
+            public int id,npc,previous,count,money,xp,trust,side,requiredCrew;
             public string ru,en,bodyRu,bodyEn,eventKey;
-            public Quest(int i,int n,int prev,int c,int m,int x,int t,int s,string r,string e,string br,string be,string key)
-            {id=i;npc=n;previous=prev;count=c;money=m;xp=x;trust=t;side=s;ru=r;en=e;bodyRu=br;bodyEn=be;eventKey=key;}
+            public Quest(int i,int n,int prev,int c,int m,int x,int t,int s,string r,string e,string br,string be,string key,int crew=0)
+            {requiredCrew=crew;id=i;npc=n;previous=prev;count=c;money=m;xp=x;trust=t;side=s;ru=r;en=e;bodyRu=br;bodyEn=be;eventKey=key;}
         }
         // IDs are persistent: append new quests, never reorder these IDs.
         static readonly Quest[] Quests={
@@ -35,7 +35,13 @@ namespace District78
             new Quest(14,7,-1,2,105,90,15,3,"Быстрые руки","Quick hands","Проверь реакцию на сигнальной лампе. Выиграй два испытания.","Win two reaction challenges at the signal board.","reaction"),
             new Quest(15,9,-1,1,75,65,15,0,"Книга для клуба","A book for the club","Найди книгу возле северной дорожки. В клубе будет маленькая библиотека.","Find the book near the north walkway.","collect_2"),
             new Quest(16,3,-1,1,110,85,15,0,"Доставка по району","Delivery across town","Отнеси посылку с помощью подработки доставки. Не забудь вернуться.","Complete a parcel delivery job.","job_3"),
-            new Quest(17,11,-1,3,150,120,20,2,"Три дисциплины","Three disciplines","Сделай три подхода, в каждом минимум три идеальных попадания.","Complete three sets with at least three perfect hits each.","perfect")
+            new Quest(17,11,-1,3,150,120,20,2,"Три дисциплины","Three disciplines","Сделай три подхода, в каждом минимум три идеальных попадания.","Complete three sets with at least three perfect hits each.","perfect"),
+            new Quest(18,1,5,2,130,100,30,1,"Северные: слово и дело","North: word and deed","Ребята ждут помощи со склада. Выполни две разгрузки — так мы узнаем, что можем на тебя рассчитывать.","Help at the warehouse twice and show the crew they can count on you.","job_0",1),
+            new Quest(19,1,18,1,180,150,40,1,"Северные: открытые двери","North: open doors","Не все ребята одобряют общий клуб. Докажи, что сотрудничество приносит пользу: выиграй партию в домино с соседями.","Win a domino match with the neighbors to show that cooperation works.","domino",1),
+            new Quest(20,4,5,2,130,100,30,1,"Заводские: скорость","Factory: speed","Наши ребята вызвали соседей на спортивное состязание. Заверши два забега по двору.","Finish two yard races to prepare for the friendly competition.","race",2),
+            new Quest(21,4,20,2,180,150,40,1,"Заводские: мастерство","Factory: mastery","Теперь покажи себя в зале. Два подхода на штанге — и мы отправимся на общий турнир.","Finish two barbell training sets.","sport_Weights",2),
+            new Quest(22,2,5,1,130,100,30,2,"Дружина: забота","Patrol: care","После спора на площадке осталось много мусора. Помоги привести двор в порядок.","Finish one cleanup job after the dispute.","job_1",3),
+            new Quest(23,2,22,1,180,150,40,2,"Дружина: внимание","Patrol: awareness","Нам нужны внимательные ребята, а не грубая сила. Пройди испытание на память.","Complete the memory challenge.","memory",3)
         };
         static readonly string[] PeopleRu={"Славка","Ренат","Лена","Аркадий","Гена","Вера","Саныч","Костя","Нина Петровна","Дядя Федя","Кладовщик Игорь","Тренер Олег"};
         static readonly string[] PeopleEn={"Slava","Renat","Lena","Arkady","Gena","Vera","Sanych","Kostya","Nina","Uncle Fedya","Igor","Coach Oleg"};
@@ -59,7 +65,7 @@ namespace District78
             foreach(var s in racePoints)s.gameObject.SetActive(false);
             RefreshCollectibles();
         }
-        bool QuestAvailable(Quest q)=>save.questState[q.id]==0&&(q.previous<0||save.questState[q.previous]==2);
+        bool QuestAvailable(Quest q)=>save.questState[q.id]==0&&(q.requiredCrew==0||q.requiredCrew==save.crew)&&(q.previous<0||save.questState[q.previous]==2);
         bool QuestReady(Quest q)=>save.questState[q.id]==1&&save.questProgress[q.id]>=q.count;
         string QName(Quest q)=>L(q.ru,q.en);
         string PName(int i)=>i>=0&&i<PeopleRu.Length?L(PeopleRu[i],PeopleEn[i]):L("Житель","Resident");
@@ -104,10 +110,20 @@ namespace District78
                 choices.Add(((QuestReady(q)?"✓ ":save.questState[q.id]==1?"• ":"! ")+QName(q),()=>QuestDialog(selected)));
             }
             if(npc==5)choices.Add((L("ВЫБРАТЬ КОМПАНИЮ","CHOOSE A CREW"),CrewDialog));
+            if(npc==3&&choices.Count<4)choices.Add((L("ЧТО СЛУЧИЛОСЬ?","WHAT HAPPENED?"),()=>ConflictDialog(npc)));
             if(npc==0&&choices.Count<4)choices.Add((L("КТО ЕСТЬ КТО?","WHO IS WHO?"),()=>Window(L("ДВОР 78","YARD 78"),L("Северные держатся вместе у гаражей. Заводские тренируются на площадке. Дружина хочет спокойных улиц. У тебя всегда есть выбор.","North gathers by the garages. Factory trains at the court. The patrol wants safe streets. Your choice is yours."),(L("НАЗАД","BACK"),()=>Talk(npc)))));
             choices.Add((L("УЙТИ","LEAVE"),World));
             string body=choices.Count>1?L("Привет. Есть дело, если хочешь помочь.","Hi. I've got something if you'd like to help."):L("Хорошего дня! Загляни позже.","Have a good day. Come back later.");
             Window(PName(npc),body,choices.ToArray());
+        }
+        void ConflictDialog(int npc)
+        {
+            if(save.conflictChoice>0){Window(L("АРКАДИЙ","ARKADY"),save.conflictChoice==1?L("Ты предложил общий турнир. Ребята согласились встретиться на площадке.","You proposed a joint tournament. The crews agreed to meet on the court."):L("Ты предложил сперва выслушать обе стороны. Теперь они готовы разговаривать.","You suggested hearing both sides. Now they are ready to talk."),(L("НАЗАД","BACK"),()=>Talk(npc)));return;}
+            Window(L("СПОР ДВУХ КОМПАНИЙ","TWO CREWS"),L("Северные и Заводские не могут поделить площадку. Ренат считает, что его ребят не слушают. Гена хочет доказать своё мастерство. Что предложишь?","North and Factory disagree over the court. Renat feels ignored; Gena wants to prove his skill. What do you suggest?"),(L("ОБЩИЙ ТУРНИР","JOINT TOURNAMENT"),()=>ResolveConflict(1,npc)),(L("ВЫСЛУШАТЬ ОБЕ СТОРОНЫ","HEAR BOTH SIDES"),()=>ResolveConflict(2,npc)),(L("НЕ ВМЕШИВАТЬСЯ","STAY OUT"),()=>Talk(npc)));
+        }
+        void ResolveConflict(int choice,int npc)
+        {
+            if(save.conflictChoice==0){save.conflictChoice=choice;if(choice==1)save.clubTrust+=15;else save.neighborhoodTrust+=15;save.Store();}ConflictDialog(npc);
         }
         void QuestDialog(Quest q)
         {
@@ -141,8 +157,8 @@ namespace District78
             }
             if(pages>1)actions.Add((L("СТРАНИЦА ","PAGE ")+(page+1)+"/"+pages+" →",()=>JournalPage((page+1)%pages)));
             actions.Add((L("НАЗАД","BACK"),World));
-            int done=0;foreach(int state in save.questState)if(state==2)done++;
-            Window(L("ЖУРНАЛ","JOURNAL"),L("Завершено: ","Completed: ")+done+"/"+Quests.Length+"  ·  "+CrewName(save.crew)+"\n"+L("Выбери задание, чтобы узнать цель или включить навигацию.","Select a quest for its goal and navigation."),actions.ToArray());
+            int done=0,total=0;foreach(var q in Quests){if(q.requiredCrew!=0&&q.requiredCrew!=save.crew)continue;total++;if(save.questState[q.id]==2)done++;}
+            Window(L("ЖУРНАЛ","JOURNAL"),L("Завершено: ","Completed: ")+done+"/"+total+"  ·  "+CrewName(save.crew)+"\n"+L("Выбери задание, чтобы узнать цель или включить навигацию.","Select a quest for its goal and navigation."),actions.ToArray());
         }
         void JournalDetail(Quest q,int page)
         {
@@ -178,6 +194,7 @@ namespace District78
             if(key.StartsWith("collect_"))return FindContent(SpotKind.Collectible,int.Parse(key.Substring(8)));
             if(key.StartsWith("job"))return FindContent(SpotKind.Job);
             if(key=="train"||key=="perfect")return FindContent(SpotKind.Pullups);
+            if(key=="sport_Weights")return FindContent(SpotKind.Weights);
             if(key=="win")return FindContent(SpotKind.Arena);
             if(key=="gym")return FindContent(SpotKind.Upgrade);
             if(key=="race")return FindContent(SpotKind.Race);
@@ -317,7 +334,7 @@ namespace District78
             if(game==TableGame.Domino){save.dominoWins++;StoryEvent("domino");DailyProgress(1);}
             else if(game==TableGame.Memory){save.memoryWins++;StoryEvent("memory");DailyProgress(1);}
             else if(game==TableGame.Reaction){save.reactionWins++;StoryEvent("reaction");DailyProgress(1);}
-            Result(35+(save.crew==1?10:save.crew==3?10:0),30,5,L("ОТЛИЧНАЯ РАБОТА!","GREAT JOB!"),false);
+            Result(35+(save.crew==3?15:0),30,5,L("ОТЛИЧНАЯ РАБОТА!","GREAT JOB!"),false);
         }
         void ResetContracts()
         {

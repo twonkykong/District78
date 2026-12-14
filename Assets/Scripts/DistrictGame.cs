@@ -151,7 +151,7 @@ namespace District78
             interactLabel.text = L("ДЕЙСТВИЕ","INTERACT");
             DistrictSpot goal=null;
             if(save.story<3){SpotKind kind=save.story==0?SpotKind.Trainer:save.story==1?SpotKind.Pullups:SpotKind.Arena;foreach(var s in spots)if(s&&s.kind==kind){goal=s;break;}}
-            if(save.story>=3){var storyGoal=StoryGoal();if(storyGoal)goal=storyGoal;}
+            if(save.story>=3||save.storyTracked>=0){var storyGoal=StoryGoal();if(storyGoal)goal=storyGoal;}
             if(!goal)goal=nearest;
             if(raceRunning&&RaceGoal())goal=RaceGoal();
             if(objectivePointer)objectivePointer.gameObject.SetActive(goal!=null);
@@ -535,7 +535,7 @@ namespace District78
         }
         void FinishJob()
         {
-            int amount=workKind==0?80:workKind==1?60:workKind==2?100:70;
+            int amount=(workKind==0?80:workKind==1?60:workKind==2?100:70)+(save.crew==1?20:0);
             StoryEvent("job");StoryEvent("job_"+workKind);DailyProgress(2);
             ResetJobCargo();save.energy=Mathf.Max(0,save.energy-6);Result(amount,35,18,L("РАБОТА ВЫПОЛНЕНА","JOB COMPLETE"),true);
         }
@@ -574,7 +574,7 @@ namespace District78
             if(energyStats)energyStats.text=L("ЭНЕРГИЯ ","ENERGY ")+Mathf.FloorToInt(save.energy)+"%";
             if(questHeading)questHeading.text=L("ЗАДАНИЕ","OBJECTIVE");
             objective.text=jobSpot?L("Подработка: ","Job: ")+delivered+"/"+workItems.Length:save.story==0?L("Найди тренера Михалыча","Find coach Mikhalych"):save.story==1?L("Сделай подход на турнике","Complete a pull-up set"):save.story==2?L("Выиграй первый спарринг","Win your first sparring match"):L("Тренируйся · побеждай · развивай зал","Train · win · restore the gym");
-            if(save.story>=3&&!jobSpot){string next=StoryHud();if(!string.IsNullOrEmpty(next))objective.text=next;}
+            if((save.story>=3||save.storyTracked>=0)&&!jobSpot){string next=StoryHud();if(!string.IsNullOrEmpty(next))objective.text=next;}
             if(raceRunning)objective.text=RaceHud();
             energyFill.anchorMax=new Vector2(Mathf.Clamp01(save.energy/100),1);
             if(promptPlate)promptPlate.SetActive(mode==Mode.World&&!string.IsNullOrEmpty(prompt.text));

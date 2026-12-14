@@ -31,6 +31,12 @@ namespace District78.Editor
             Add("ЖУРНАЛ","JOURNAL",SpotKind.Journal,V(-3.4f,0,4.2f));
             Add("ДЕЛА ДНЯ","DAILY TASKS",SpotKind.Contract,V(4.5f,0,-3.0f));
             Add("ВЫБОР КОМПАНИИ","CHOOSE CREW",SpotKind.Crew,V(5.5f,0,22.6f));
+            var north=Node("North meeting place",root,V(-10.2f,0,-23.3f)).transform;
+            Part("Crew board",north,V(0,1.55f,0),V(1.7f,.52f,.09f),Blue,true);Rod("Crew board support",north,V(0,0,0),V(0,1.55f,0),.09f,Metal);
+            D78World.Sign(north,"СЕВЕРНЫЕ",V(0,1.55f,-.065f),Cream,.024f);
+            var factory=Node("Factory meeting place",root,V(12.2f,0,24.3f)).transform;
+            Part("Crew board",factory,V(0,1.55f,0),V(1.7f,.52f,.09f),Red,true);Rod("Crew board support",factory,V(0,0,0),V(0,1.55f,0),.09f,Metal);
+            D78World.Sign(factory,"ЗАВОДСКИЕ",V(0,1.55f,-.065f),Cream,.022f);
             Add("ЗАБЕГ","RACE",SpotKind.Race,V(5.8f,0,19));
             Vector3[] course={V(3.6f,0,24.8f),V(-3.6f,0,26),V(-4.3f,0,19),V(-3.8f,0,8),V(1.0f,0,-.2f),V(3.4f,0,-12.5f),V(8.7f,0,-18.5f),V(9.7f,0,-6)};
             for(int i=0;i<course.Length;i++)

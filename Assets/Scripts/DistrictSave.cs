@@ -13,7 +13,7 @@ namespace District78
         public string dailyDate = "";
         public long lastSeen;
         public int[] questState, questProgress;
-        public int crew, crewTrust, clubTrust, neighborhoodTrust, storyTracked=-1;
+        public int crew, crewTrust, clubTrust, neighborhoodTrust, storyTracked=-1, conflictChoice;
         public int races, memoryWins, dominoWins, reactionWins, collections, contracts, bestRaceMs;
         public int dailyContractMask;
         public string contractDate="";
