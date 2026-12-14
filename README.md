@@ -41,3 +41,6 @@ Install via Tools > District 78 > INSTALL LATEST (force rebuild). Original unit-
 
 ## v0.11 District Stories
 Original branching neighborhood story, persistent quests, faction trust, daily contracts, four repeatable activities and expanded gym. Noncombat residents are nonblocking and yield on NavMesh. Install with INSTALL LATEST (force rebuild). See Docs/V011_CONTENT.md.
+
+## v0.12 — District Empire
+Threefold enclosed world area, club management and visitor revenue, furnished apartment, hair and outfit customization, two-player draw dominoes, procedural spatial audio, readable world labels and mobile build budget diagnostics. Install latest force rebuild. See Docs/V012_EMPIRE.md.

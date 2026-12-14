@@ -12,6 +12,7 @@ namespace District78
         public Transform[] cartoonGrowth;
         public Vector3[] cartoonRestScale;
         public Renderer[] cartoonClothing;
+        public GameObject[] hairStyles;
         public float baseBuild=22;
         float shapeTarget=-1,shapeCurrent;
         public Animator animator;
@@ -88,7 +89,7 @@ namespace District78
         public void Shape(int strength)
         {
             // No bone scaling: mesh blend shape preserves all hand/foot targets.
-            shapeTarget=Mathf.Lerp(baseBuild,100,Mathf.SmoothStep(0,1,Mathf.Clamp01(strength/230f)));
+            shapeTarget=Mathf.Lerp(baseBuild,100,Mathf.SmoothStep(0,1,Mathf.Clamp01((strength-10)/290f)));
             if(shapeCurrent==0){shapeCurrent=shapeTarget;ApplyShape();}
         }
         void ApplyShape()
@@ -99,7 +100,7 @@ namespace District78
                 for(int i=0;i<cartoonGrowth.Length&&i<cartoonRestScale.Length;i++)
                 {
                     if(!cartoonGrowth[i])continue;
-                    cartoonGrowth[i].localScale=Vector3.Scale(cartoonRestScale[i],new Vector3(1+build*.16f,1,1+build*.22f));
+                    cartoonGrowth[i].localScale=Vector3.Scale(cartoonRestScale[i],new Vector3(1+build*.32f,1,1+build*.34f));
                 }
             }
             if(bodyMeshes==null)return;
@@ -109,6 +110,12 @@ namespace District78
                 int index=skin.sharedMesh.GetBlendShapeIndex("D78_Athletic");
                 if(index>=0)skin.SetBlendShapeWeight(index,shapeCurrent);
             }
+        }
+        public void ApplyAppearance(int clothes,int hair)
+        {
+            Color[] colors={Color.white,new Color(.72f,1f,.88f),new Color(1f,.63f,.44f),new Color(.82f,.83f,1f),new Color(1f,.88f,.53f)};
+            if(cartoonClothing!=null){var block=new MaterialPropertyBlock();foreach(var part in cartoonClothing){if(!part)continue;part.GetPropertyBlock(block);block.SetColor("_Color",colors[Mathf.Clamp(clothes,0,colors.Length-1)]);part.SetPropertyBlock(block);}}
+            if(hairStyles!=null)for(int i=0;i<hairStyles.Length;i++)if(hairStyles[i])hairStyles[i].SetActive(i==Mathf.Clamp(hair,0,hairStyles.Length-1));
         }
         public void SetCartoonOutfit(bool purchased)
         {

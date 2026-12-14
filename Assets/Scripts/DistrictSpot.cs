@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace District78
 {
-    public enum SpotKind { Trainer, Pullups, Weights, Bag, Arena, Shop, Home, Job, Upgrade, Rope, Bench, Board, Radio, Door, Water, Newspaper, Football, Quest, Domino, Memory, Reaction, Race, Checkpoint, Collectible, Journal, Contract, Crew }
+    public enum SpotKind { Trainer, Pullups, Weights, Bag, Arena, Shop, Home, Job, Upgrade, Rope, Bench, Board, Radio, Door, Water, Newspaper, Football, Quest, Domino, Memory, Reaction, Race, Checkpoint, Collectible, Journal, Contract, Crew, ClubOffice, ClubEquipment, ClubStaff, ClubCashier, ClubAdvertising, ApartmentEntry, ApartmentExit, Furniture, Wardrobe, Barber, Market, ParkChallenge }
     public sealed class DistrictSpot : MonoBehaviour
     {
         public SpotKind kind;

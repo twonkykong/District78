@@ -22,7 +22,7 @@ namespace District78.Editor
                 a.transform.SetParent(root,false);a.transform.position=positions[i];a.transform.rotation=Quaternion.Euler(0,i%2==0?90:270,0);
                 var s=D78World.Spot(root,ru[i],en[i],SpotKind.Quest,positions[i]+V(i%2==0?1:-1,0,0),0);s.contentId=i;
                 // Persistent exclamation marker independent of nearest interaction text.
-                var ex=Node("Quest available",a.transform,V(0,2.48f,0));var tm=ex.AddComponent<TextMesh>();tm.text="!";tm.font=UiFont;tm.fontSize=80;tm.characterSize=.026f;tm.anchor=TextAnchor.MiddleCenter;tm.color=C(0xffc33c);ex.GetComponent<MeshRenderer>().sharedMaterial=WorldFont();ex.AddComponent<DistrictBillboard>();s.contentMarker=ex;spots.Add(s);
+                var ex=Node("Quest available",a.transform,V(0,2.48f,0));var tm=ex.AddComponent<TextMesh>();tm.text="! "+ru[i];tm.font=UiFont;tm.fontSize=80;tm.characterSize=.026f;tm.anchor=TextAnchor.MiddleCenter;tm.color=C(0xffc33c);ex.GetComponent<MeshRenderer>().sharedMaterial=WorldFont();ex.AddComponent<DistrictBillboard>();s.contentMarker=ex;spots.Add(s);
             }
             DistrictSpot Add(string r,string e,SpotKind kind,Vector3 p,int id=0)
             {

@@ -8,7 +8,7 @@ namespace District78.Editor
     [InitializeOnLoad]
     internal static class D78InstallMenu
     {
-        const string SessionKey = "District78.Editor.v011.Loaded";
+        const string SessionKey = "District78.Editor.v012.Loaded";
         static D78InstallMenu()
         {
             if (SessionState.GetBool(SessionKey, false)) return;
@@ -17,7 +17,7 @@ namespace District78.Editor
         }
 
         [MenuItem("Tools/District 78/INSTALL LATEST (force rebuild)", false, -10)]
-        [MenuItem("District78/Install v0.11 (force rebuild)", false, 0)]
+        [MenuItem("District78/Install v0.12 (force rebuild)", false, 0)]
         public static void Install()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -34,7 +34,7 @@ namespace District78.Editor
         public static void Report()
         {
             string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-            Debug.Log("[District78] Editor installer v0.11 loaded; builder revision " +
+            Debug.Log("[District78] Editor installer v0.12 loaded; builder revision " +
                       DistrictProjectBuilder.Revision + "; project root: " + root +
                       "; current generated scene: " + DistrictProjectBuilder.CurrentSceneExists());
         }

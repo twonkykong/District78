@@ -103,8 +103,10 @@ namespace District78.Editor
             var direction=Rect("Objective direction",hud,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-29),new Vector2(380,68));game.objectivePointer=direction;ImageOn(direction,D78CommercialArt.DarkPanel,Color.white,false,true);
             // Rotate the centered sprite rather than a left-pivoted font glyph.
             var arrow=Rect("Direction arrow",direction,new Vector2(0,.5f),new Vector2(.5f,.5f),new Vector2(38,0),new Vector2(30,30));
-            ImageOn(arrow,ArrowSprite,GoldColor);game.objectiveArrow=arrow;
-            game.objectiveDistance=Label("Target distance",direction,new Vector2(1,.5f),new Vector2(1,.5f),new Vector2(-14,0),new Vector2(300,54),"",27,Color.white,TextAnchor.MiddleCenter,true);
+            ImageOn(arrow,D78CommercialArt.CompassArrow,Color.white);game.objectiveArrow=arrow;
+            arrow.sizeDelta=new Vector2(42,42);
+            game.compassText=Label("Direction hint",direction,new Vector2(0,.5f),new Vector2(0,.5f),new Vector2(62,0),new Vector2(26,42),"",25,GoldColor,TextAnchor.MiddleCenter,true);
+            game.objectiveDistance=Label("Target distance",direction,new Vector2(1,.5f),new Vector2(1,.5f),new Vector2(-14,0),new Vector2(276,54),"",27,Color.white,TextAnchor.MiddleCenter,true);
             direction.gameObject.SetActive(false);
             var shadow=game.prompt.gameObject.AddComponent<Shadow>();shadow.effectColor=new Color(0,0,0,.8f);shadow.effectDistance=new Vector2(2,-3);
             game.toast=Label("Toast",hud,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-195),new Vector2(1000,70),"",34,GoldColor,TextAnchor.MiddleCenter,true);
@@ -112,6 +114,8 @@ namespace District78.Editor
             game.interact=MakeButton("Interact",hud,new Vector2(1,0),new Vector2(1,0),new Vector2(-42,52),new Vector2(320,120),"ДЕЙСТВИЕ",out game.interactLabel,Accent);
             game.menuButton=MakeButton("Menu",hud,new Vector2(1,1),new Vector2(1,1),new Vector2(-28,-160),new Vector2(210,68),"МЕНЮ",out game.menuLabel,Ink);
             var journal=MakeButton("Journal",hud,new Vector2(1,1),new Vector2(1,1),new Vector2(-250,-160),new Vector2(250,68),"ЗАДАНИЯ",out game.journalLabel,Ink);game.journalButton=journal;
+            game.tycoonLabel=Label("Club income",hud,new Vector2(0,1),new Vector2(0,1),new Vector2(28,-210),new Vector2(330,45),"",28,GoldColor,TextAnchor.MiddleLeft,true);OutlineLabel(game.tycoonLabel,2);
+            game.dominoDot=Circle;game.dominoTileSprite=D78CommercialArt.CreamPanel;
             game.interactLabel.fontSize=42;game.interactLabel.resizeTextMaxSize=42;
             var combat=Stretch("Combat controls",safe,Vector2.zero,Vector2.one);game.combatControls=combat;
             game.attackButton=MakeButton("Punch",combat,new Vector2(1,0),new Vector2(1,0),new Vector2(-45,65),new Vector2(160,160),"УДАР",out game.attackLabel,Accent,true);

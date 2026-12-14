@@ -51,10 +51,10 @@ namespace District78.Editor
             actor.baseBuild=id>=4?12:name=="Player"?18:name=="Rival"?35:name.Contains("Coach")?45:24;
             actor.animator=model.AddComponent<Animator>();
             actor.animator.applyRootMotion=false;actor.animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
-            if(!Controllers.TryGetValue(id,out var controller))
+            if(!Controllers.TryGetValue(0,out var controller))
             {
-                controller=BuildController(id,actor,model);
-                Controllers.Add(id,controller);
+                controller=BuildController(0,actor,model);
+                Controllers.Add(0,controller);
             }
             actor.animator.runtimeAnimatorController=controller;
             D78CartoonPeople.Build(actor,model.transform,id,name,jacket);

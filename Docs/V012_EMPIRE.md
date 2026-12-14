@@ -1,0 +1,9 @@
+# District78 v0.12 — District Empire
+Original fictional sports club economy. START's official season description (https://start.ru/watch/ayda/season-1) includes a character who opens a sports gym; the club-management economy, apartment and businesses are original gameplay abstractions, not claims about Soviet private enterprise or exact series events.
+- Boundary size 198 × 198 m vs 114 × 114 m (~3.02× enclosed area). Added west market/apartment, east club, north park, roads and buildings; same scene.
+- Club: 12 sequential stations, three staff roles, five promotion upgrades and five pass upgrades, online visitor simulation, collectable cash, lifetime count, six visible pooled customers. No offline income; no real-money economy.
+- Apartment: ten furniture items, persistent purchases, four hair styles, five clothing palettes, more visible muscle growth.
+- Full double-six draw dominoes: 28 unique tiles, 7 each, stock, either-end placement, AI, blocked-game pip sums, ties and replay. No betting.
+- Spatial procedural audio: 22 sound categories, six reusable emitters, short mono sounds generated lazily; existing music retained.
+- Readable bold outlined world labels and revised direction arrow, shared character animation controller, static combined new-zone meshes, mobile quality limits, compressed WebGL payload size warning (15 MB). Actual size and frame rate are not measured here.
+Required Unity QA: force install revision 12; compile and play, check expanded world connectivity/ground collision, apartment entry/exit and purchases/reload, club economic rates/cash/staff/visitor paths, complete domino matches and blocked state, both languages, mobile touch, audio unlock, quest labels/arrow, WebGL build report and Android browser profiling. Save key unchanged. Verify SDK ads after managed stripping.

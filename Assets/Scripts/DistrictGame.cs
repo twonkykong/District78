@@ -65,14 +65,15 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=11 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=12 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
             Application.targetFrameRate = 60;
-            save = DistrictSave.Load(); InitializeStories(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
+            save = DistrictSave.Load(); InitializeStories(); InitializeEmpire(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
             audioBus.Mix(save.music, save.effects); motor.actor.Shape(save.strength);
             touch = Application.isMobilePlatform || Input.touchSupported;
+            if(touch){Application.targetFrameRate=30;QualitySettings.antiAliasing=0;QualitySettings.shadowDistance=26;QualitySettings.shadowResolution=ShadowResolution.Low;QualitySettings.shadows=ShadowQuality.HardOnly;}
             ads.Initialized += SDKReady;
             interact.onClick.AddListener(Interact); attackButton.onClick.AddListener(Attack); guardButton.onClick.AddListener(ToggleGuard);
             dodgeButton.onClick.AddListener(Dodge); menuButton.onClick.AddListener(Menu);if(journalButton)journalButton.onClick.AddListener(OpenJournalButton);
@@ -103,14 +104,14 @@ namespace District78
             if(started && mode==Mode.Menu && Input.GetKeyDown(KeyCode.Escape)){World();return;}
             if (touch == false && Input.touchCount > 0) { touch = true; ApplyControls(); }
             if (Time.unscaledTime > toastUntil && toast) toast.text = "";
-            TickDistrictActivities();
+            TickDistrictActivities(); TickEmpire();
             if (mode == Mode.World)
             {
                 save.energy = Mathf.Min(100, save.energy + Time.deltaTime * .15f);
                 if(jobSpot)UpdateJob();else FindSpot();
                 if (Input.GetKeyDown(KeyCode.E)) Interact();
                 if (Input.GetKeyDown(KeyCode.Escape)){if(jobSpot)CancelJob();else if(raceRunning)CancelRace();else Menu();}
-                if (motor.Velocity.magnitude > .8f && Time.time >= stepAt) { stepAt = Time.time + .4f; audioBus.Play(audioBus.step); }
+                if (motor.Velocity.magnitude > .8f && Time.time >= stepAt) { stepAt = Time.time + .4f; audioBus.Footstep(motor.transform.position); }
                 if (motor.transform.position.y < -8) motor.Teleport(spawn.position);
             }
             else if (mode == Mode.Training)
@@ -155,7 +156,7 @@ namespace District78
             if(!goal)goal=nearest;
             if(raceRunning&&RaceGoal())goal=RaceGoal();
             if(objectivePointer)objectivePointer.gameObject.SetActive(goal!=null);
-            if(goal){Vector3 delta=goal.transform.position-motor.transform.position;float distance=delta.magnitude;if(!nearest)prompt.text=goal.Name(en)+"  •  "+Mathf.CeilToInt(distance)+" m";
+            if(goal){goal.markerVisible=true;Vector3 delta=goal.transform.position-motor.transform.position;float distance=delta.magnitude;if(!nearest)prompt.text=goal.Name(en)+"  •  "+Mathf.CeilToInt(distance)+" m";
                 if(objectiveDistance)objectiveDistance.text=goal.Name(en)+"  ·  "+Mathf.CeilToInt(distance)+" m";
                 PointArrow(delta);}
         }
@@ -167,6 +168,7 @@ namespace District78
             if(forward.sqrMagnitude<.0001f)forward=motor.transform.forward;
             float angle=Vector3.SignedAngle(forward,delta,Vector3.up);
             objectiveArrow.localRotation=Quaternion.Euler(0,0,-angle);
+            if(compassText)compassText.text=Mathf.Abs(angle)<15?"↑":Mathf.Abs(angle)>155?"↓":angle>0?"→":"←";
         }
         bool ClearInteraction(Vector3 position)
         {
@@ -186,7 +188,7 @@ namespace District78
         }
         void World()
         {
-            EndTrainingPose(); CancelTableActivity();
+            EndTrainingPose(); CancelTableActivity(); HideDominoBoard();
             mode = Mode.World; motor.preview=false;motor.trainingView=false; motor.workView=false; LayoutMenu(false); hud.gameObject.SetActive(true); modal.gameObject.SetActive(false); aimBar.gameObject.SetActive(false); fightStats.gameObject.SetActive(false);
             playerHp.gameObject.SetActive(false); enemyHp.gameObject.SetActive(false);
             motor.canMove = true; motor.combat = motor.guarding = guardHeld = false;motor.actor.inFight=false;rival.inFight=false;
@@ -195,14 +197,14 @@ namespace District78
         }
         void Window(string heading, string body, params (string,Action)[] actions)
         {
-            EndTrainingPose();
+            EndTrainingPose(); HideDominoBoard();
             mode = Mode.Menu; motor.canMove = false; motor.trainingView=false;motor.workView=false;motor.actor.inFight=false;
             foreach(var s in spots)if(s)s.markerVisible=false; LayoutMenu(!started);
             if(settingsPanel)settingsPanel.gameObject.SetActive(false); ads.Gameplay(false); modal.gameObject.SetActive(true);
             aimBar.gameObject.SetActive(false); title.text = heading; description.text = body; audioBus.Play(audioBus.click);
             for (int i=0;i<options.Length;i++)
             {
-                options[i].onClick.RemoveAllListeners(); bool show = i < actions.Length; options[i].gameObject.SetActive(show);
+                options[i].onClick.RemoveAllListeners(); options[i].interactable=true; bool show = i < actions.Length; options[i].gameObject.SetActive(show);
                 if (show) { optionLabels[i].text = actions[i].Item1; Action a=actions[i].Item2; options[i].onClick.AddListener(()=>a()); }
             }
             float panelHeight=Mathf.Clamp(425+actions.Length*75,570,820);
@@ -218,7 +220,7 @@ namespace District78
             description.color=main?new Color(.91f,.86f,.76f):new Color(.13f,.18f,.19f);
             if(modalCard){modalCard.sizeDelta=new Vector2(950,820);modalCard.pivot=new Vector2(.5f,.5f);}
             if(modalHeader)modalHeader.SetActive(true);
-            title.rectTransform.anchoredPosition=new Vector2(0,-83);title.rectTransform.sizeDelta=new Vector2(845,96);description.rectTransform.anchoredPosition=new Vector2(0,-183);description.gameObject.SetActive(true);
+            title.rectTransform.anchoredPosition=new Vector2(0,-83);title.rectTransform.sizeDelta=new Vector2(845,96);description.rectTransform.anchoredPosition=new Vector2(0,-183);description.rectTransform.sizeDelta=new Vector2(800,180);description.gameObject.SetActive(true);
             aimBar.anchoredPosition=new Vector2(0,-268);
             for(int i=0;i<options.Length;i++){var rt=(RectTransform)options[i].transform;rt.anchorMin=rt.anchorMax=new Vector2(.5f,1);rt.pivot=new Vector2(.5f,1);rt.sizeDelta=new Vector2(785,66);rt.anchoredPosition=new Vector2(0,-380-i*75);}
 
@@ -270,7 +272,7 @@ namespace District78
             if(raceRunning){Notify(L("Беги к следующей отметке","Run to the next checkpoint"));return;}
             if(!nearest || !ClearInteraction(nearest.transform.position))return;
             activeSpot=nearest;
-            if(InteractDistrictContent(nearest))return;
+            if(InteractEmpire(nearest)||InteractDistrictContent(nearest))return;
             switch(nearest.kind)
             {
                 case SpotKind.Trainer: Trainer(); break;
@@ -282,10 +284,10 @@ namespace District78
                 case SpotKind.Bench: RestBench();break;
                 case SpotKind.Board: foreach(var spot in spots)if(spot&&spot.kind==SpotKind.Job){activeSpot=spot;Job();return;}break;
                 case SpotKind.Radio: Radio();break;
-                case SpotKind.Door: if(activeSpot.door)activeSpot.door.Toggle();break;
+                case SpotKind.Door: if(activeSpot.door){activeSpot.door.Toggle();audioBus.At(DistrictAudio.Sound.Door,activeSpot.transform.position);}break;
                 case SpotKind.Water: Water();break;
                 case SpotKind.Newspaper: Newspaper();break;
-                case SpotKind.Football: if(activeSpot.ball){Vector3 direction=motor.transform.forward;activeSpot.ball.AddForce((direction+Vector3.up*.27f)*5,ForceMode.VelocityChange);motor.actor.Gesture("Kick");}break;
+                case SpotKind.Football: if(activeSpot.ball){audioBus.At(DistrictAudio.Sound.Ball,activeSpot.ball.position);Vector3 direction=motor.transform.forward;activeSpot.ball.AddForce((direction+Vector3.up*.27f)*5,ForceMode.VelocityChange);motor.actor.Gesture("Kick");}break;
                 default: TrainingIntro(); break;
             }
         }
@@ -329,7 +331,7 @@ namespace District78
             if(activeSpot.kind==SpotKind.Rope || activeSpot.kind==SpotKind.Bag)save.stamina+=gain;else save.strength+=gain;
             save.energy=Mathf.Max(0,save.energy-2); reps++; motor.actor.Exercise(); motor.actor.Shape(save.strength);
             if(rewardFlash)rewardFlash.Show("+"+gain+" "+(activeSpot.kind==SpotKind.Rope||activeSpot.kind==SpotKind.Bag?L("ВЫНОСЛИВОСТЬ","STAMINA"):L("СИЛА","STRENGTH")),d<.12f);
-            audioBus.Play(d<.12f?audioBus.success:audioBus.hit);Notify(d<.06f?L("ИДЕАЛЬНО!","PERFECT!"):d<.12f?L("ОТЛИЧНО!","GREAT!"):L("ЕЩЁ РАЗ","KEEP GOING"));
+            audioBus.At(activeSpot.kind==SpotKind.Bag?DistrictAudio.Sound.Bag:activeSpot.kind==SpotKind.Rope?DistrictAudio.Sound.Rope:DistrictAudio.Sound.Iron,motor.transform.position+motor.transform.forward*.45f);audioBus.Play(d<.12f?audioBus.success:audioBus.hit);Notify(d<.06f?L("ИДЕАЛЬНО!","PERFECT!"):d<.12f?L("ОТЛИЧНО!","GREAT!"):L("ЕЩЁ РАЗ","KEEP GOING"));
             for(int i=0;i<8;i++){target=UnityEngine.Random.Range(.20f,.80f);if(Mathf.Abs(target-phase)>.24f)break;}
             if(Mathf.Abs(target-phase)<.22f)target=phase<.5f ? .80f : .20f;
             greenZone.anchorMin=new Vector2(target-.12f,0);greenZone.anchorMax=new Vector2(target+.12f,1);greenZone.offsetMin=greenZone.offsetMax=Vector2.zero;
@@ -396,6 +398,7 @@ namespace District78
                 (L("ОТДОХНУТЬ","REST"),()=>{save.energy=100;save.Store();ads.Interstitial(World);}),
                 (daily?L("ПОДАРОК 75 ₽","GIFT 75 RUB"):L("УЖЕ ПОЛУЧЕНО","ALREADY CLAIMED"),()=>{if(daily){save.dailyDate=DateTime.UtcNow.ToString("yyyy-MM-dd");Result(75,0,0,L("ПОДАРОК","DAILY GIFT"),false);}else Home();}),
                 (L("▶  +50 ЭНЕРГИИ · РЕКЛАМА","▶  +50 ENERGY · AD"),()=>ads.Rewarded(ok=>{if(ok){save.energy=Mathf.Min(100,save.energy+50);save.Store();}else Notify(L("Реклама недоступна","Ad unavailable"));Home();})),
+                (L("КВАРТИРА","APARTMENT"),EnterApartment),
                 (L("НАЗАД","BACK"),World));
         }
         void RestBench()
@@ -467,12 +470,12 @@ namespace District78
                 if(workMotion==WorkMotion.Pickup)
                 {
                     carried=workTarget;carried.SetParent(motor.transform,true);carried.position=CarryPosition();carried.rotation=motor.transform.rotation;
-                    motor.actor.carrying=true;motor.carrying=true;audioBus.Play(audioBus.click);
+                    motor.actor.carrying=true;motor.carrying=true;audioBus.At(DistrictAudio.Sound.Box,carried.position);
                 }
                 else if(workMotion==WorkMotion.Drop)
                 {
                     carried.SetParent(jobSpot.transform.parent,true);carried.position=workTo;carried.rotation=Quaternion.identity;carried=null;
-                    motor.actor.carrying=false;motor.carrying=false;delivered++;audioBus.Play(audioBus.success);
+                    motor.actor.carrying=false;motor.carrying=false;delivered++;audioBus.At(DistrictAudio.Sound.Box,workTo);audioBus.Play(audioBus.success);
                 }
                 else
                 {
@@ -502,7 +505,7 @@ namespace District78
             if(!CarryJob)
             {
                 Vector3 face=target.position-motor.transform.position;face.y=0;if(face.sqrMagnitude>.01f)motor.transform.rotation=Quaternion.LookRotation(face);
-                workBusy=true;workMotion=WorkMotion.CleanOrRepair;workFinish=Time.time+(workKind==1?2.5f:4f);motor.canMove=false;motor.workView=true;motor.actor.Gesture(workKind==1?"Clean":"Repair",workKind==1?2.5f:4f);audioBus.Play(audioBus.click);return;
+                workBusy=true;workMotion=WorkMotion.CleanOrRepair;workFinish=Time.time+(workKind==1?2.5f:4f);motor.canMove=false;motor.workView=true;motor.actor.Gesture(workKind==1?"Clean":"Repair",workKind==1?2.5f:4f);audioBus.At(workKind==1?DistrictAudio.Sound.Broom:DistrictAudio.Sound.Hammer,target.position);return;
             }
             workBusy=true;motor.canMove=false;workTarget=target;workFinish=Time.time+2.2f;
             workMotion=carried?WorkMotion.ApproachDrop:WorkMotion.ApproachPickup;
@@ -578,7 +581,8 @@ namespace District78
             if(raceRunning)objective.text=RaceHud();
             energyFill.anchorMax=new Vector2(Mathf.Clamp01(save.energy/100),1);
             if(promptPlate)promptPlate.SetActive(mode==Mode.World&&!string.IsNullOrEmpty(prompt.text));
-            if(save.outfit>0&&outfitBlock==null){outfitBlock=new MaterialPropertyBlock();motor.actor.SetCartoonOutfit(true);}
+            RefreshAppearance();
+            if(tycoonLabel)tycoonLabel.text=L("КАССА ","CASH ")+save.clubCash.ToString("N0")+" ₽";
         }
     }
 }

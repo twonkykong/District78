@@ -32,6 +32,7 @@ namespace District78.Editor
                 var capsule=actor.gameObject.AddComponent<CapsuleCollider>();capsule.height=2.02f;capsule.center=Vector3.up*1.01f;capsule.radius=.37f;
                 // Noncombat pedestrians are soft obstacles only. Keep static world and arena collisions solid.
                 capsule.isTrigger=true;
+                if(actor.animator)actor.animator.cullingMode=AnimatorCullingMode.CullUpdateTransforms;
                 foreach(var t in actor.GetComponentsInChildren<Transform>(true))t.gameObject.layer=2;
                 var resident=actor.GetComponent<DistrictResident>();
                 if(resident)
@@ -50,7 +51,7 @@ namespace District78.Editor
             var sources=new List<NavMeshBuildSource>();
             UnityEngine.AI.NavMeshBuilder.CollectSources(world,~0,NavMeshCollectGeometry.PhysicsColliders,0,markups,sources);
             var settings=NavMesh.GetSettingsByID(0);settings.agentRadius=.36f;settings.agentHeight=2f;settings.agentClimb=.32f;settings.agentSlope=45;
-            var data=UnityEngine.AI.NavMeshBuilder.BuildNavMeshData(settings,sources,new Bounds(Vector3.zero,new Vector3(118,30,118)),Vector3.zero,Quaternion.identity);
+            var data=UnityEngine.AI.NavMeshBuilder.BuildNavMeshData(settings,sources,new Bounds(Vector3.zero,new Vector3(202,30,202)),Vector3.zero,Quaternion.identity);
             if(!data)throw new InvalidOperationException("NavMesh baking failed.");
             Directory.CreateDirectory("Assets/Navigation");AssetDatabase.Refresh();
             const string path="Assets/Navigation/YardNavMesh.asset";

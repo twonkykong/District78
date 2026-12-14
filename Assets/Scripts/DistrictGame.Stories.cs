@@ -280,24 +280,10 @@ namespace District78
         void BeginTable(TableGame game)
         {
             Window(game==TableGame.Domino?L("ДОМИНО","DOMINO"):game==TableGame.Memory?L("ПАМЯТЬ","MEMORY"):L("РЕАКЦИЯ","REACTION"),
-                game==TableGame.Domino?L("Выбирай костяшку, совпадающую с открытым числом. 5 раундов, нужно 4 верных.","Match the open number. Five rounds, four correct to win."):game==TableGame.Memory?L("Запомни последовательность из пяти символов. Затем повтори её.","Memorize and repeat five symbols."):L("Дождись зелёного сигнала. Нажми после него, но не раньше. 3 из 5 точных реакций.","Wait for green. Press after it, not before. Three of five timely reactions."),
-                (L("ИГРАТЬ","PLAY"),()=>{tableGame=game;tableRound=tableScore=0;if(game==TableGame.Domino)DominoRound();else if(game==TableGame.Memory)MemoryPreview();else ReactionRound();}),(L("НАЗАД","BACK"),World));
+                game==TableGame.Domino?L("28 костяшек, по 7 на руки. Приставляй совпадающие числа к любому концу цепочки. Если хода нет — тяни из базара. Побеждает тот, кто первым избавится от костяшек.","28 tiles, seven each. Match either open end. Draw when blocked. First to empty their hand wins."):game==TableGame.Memory?L("Запомни последовательность из пяти символов. Затем повтори её.","Memorize and repeat five symbols."):L("Дождись зелёного сигнала. Нажми после него, но не раньше. 3 из 5 точных реакций.","Wait for green. Press after it, not before. Three of five timely reactions."),
+                (L("ИГРАТЬ","PLAY"),()=>{tableGame=game;tableRound=tableScore=0;if(game==TableGame.Domino)StartRealDomino();else if(game==TableGame.Memory)MemoryPreview();else ReactionRound();}),(L("НАЗАД","BACK"),World));
         }
         void CancelTableActivity(){tableGame=TableGame.None;reactionReady=false;}
-        void DominoRound()
-        {
-            int target=UnityEngine.Random.Range(0,7);int correct=UnityEngine.Random.Range(0,3);
-            var actions=new (string,Action)[4];
-            for(int i=0;i<3;i++)
-            {
-                int a,b;do{a=UnityEngine.Random.Range(0,7);b=UnityEngine.Random.Range(0,7);}while(a==target||b==target);
-                if(i==correct){if(UnityEngine.Random.value>.5f)a=target;else b=target;}
-                bool matches=a==target||b==target;
-                actions[i]=("["+a+"  |  "+b+"]",()=>{if(tableGame!=TableGame.Domino)return;if(matches)tableScore++;tableRound++;audioBus.Play(matches?audioBus.success:audioBus.hit);if(tableRound>=5)EndTable(tableScore>=4);else DominoRound();});
-            }
-            actions[3]=(L("ВЫЙТИ","EXIT"),World);
-            Window(L("ДОМИНО","DOMINO"),L("Открытая костяшка: ","Open end: ")+"[ "+target+" ]\n"+L("Раунд ","Round ")+(tableRound+1)+"/5  ·  "+tableScore+"/4",actions);
-        }
         string Symbol(int i)=>new[]{"●","▲","■"}[i];
         void MemoryPreview()
         {

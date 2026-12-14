@@ -132,6 +132,7 @@ namespace District78.Editor
             g.Box(V(0,-.027f,.204f),V(.066f,.067f,.054f),skin,.55f);
             g.Box(V(0,-.105f,.189f),V(seed%3==0 ? .09f:.114f,.024f,.025f),C(0x844b3a),.65f);
             g.Box(V(0,-.105f,.205f),V(.071f,.015f,.009f),white,.3f);
+            Geometry face=g; if(hero)g=new Geometry();
             g.Box(V(0,.142f,-.017f),V(.46f,.21f,.40f),hair,.46f);g.Box(V(0,.031f,-.135f),V(.44f,.24f,.18f),hair,.32f);
             if(coach||(!hero&&!rival&&seed%4==0))
             {
@@ -143,10 +144,20 @@ namespace District78.Editor
                 for(int i=0;i<5;i++){float x=(i-2)*.082f;g.Box(V(x,.19f+Mathf.Sin(i*.9f)*.04f,.105f),V(.125f,.14f,.20f),hair,.60f,-17+i*7);}
                 if(female){g.Box(V(-.18f,-.11f,-.06f),V(.13f,.32f,.22f),hair,.48f);g.Box(V(.18f,-.11f,-.06f),V(.13f,.32f,.22f),hair,.48f);}
             }
-            Segment("Expressive cartoon head",head,faceCenter,root.rotation,g);
+            if(hero)
+            {
+                Segment("Expressive cartoon head",head,faceCenter,root.rotation,face);
+                var styles=new List<GameObject>();
+                styles.Add(Segment("Hair classic",head,faceCenter,root.rotation,g).gameObject);
+                g=new Geometry();g.Box(V(0,.15f,0),V(.445f,.14f,.38f),C(0x5c4235),.40f);styles.Add(Segment("Hair crop",head,faceCenter,root.rotation,g).gameObject);
+                g=new Geometry();g.Box(V(0,.15f,-.02f),V(.46f,.19f,.40f),C(0xa66c36),.48f);for(int k=0;k<4;k++)g.Box(V(-.13f+k*.085f,.20f,.12f),V(.12f,.12f,.18f),C(0xb77b42),.55f,-15+k*10);styles.Add(Segment("Hair ginger",head,faceCenter,root.rotation,g).gameObject);
+                g=new Geometry();g.Box(V(0,.15f,0),V(.47f,.20f,.41f),navy,.46f);g.Box(V(0,.15f,.19f),V(.37f,.055f,.23f),navy,.30f);styles.Add(Segment("Hair cap",head,faceCenter,root.rotation,g).gameObject);
+                a.hairStyles=styles.ToArray();for(int k=1;k<styles.Count;k++)styles[k].SetActive(false);
+            }
+            else Segment("Expressive cartoon head",head,faceCenter,root.rotation,g);
             a.cartoonGrowth=growth.ToArray();a.cartoonRestScale=rest.ToArray();a.cartoonClothing=clothes.ToArray();
             float initial=a.baseBuild*.01f;
-            for(int i=0;i<growth.Count;i++)growth[i].localScale=Vector3.Scale(rest[i],V(1+initial*.16f,1,1+initial*.22f));
+            for(int i=0;i<growth.Count;i++)growth[i].localScale=Vector3.Scale(rest[i],V(1+initial*.32f,1,1+initial*.34f));
         }
     }
 }

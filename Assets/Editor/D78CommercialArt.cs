@@ -7,14 +7,14 @@ namespace District78.Editor
 {
     internal static class D78CommercialArt
     {
-        internal static Sprite DarkPanel,CreamPanel,RedButton,Badge,Star,RedStar,Bolt,Dumbbell;
+        internal static Sprite DarkPanel,CreamPanel,RedButton,Badge,Star,RedStar,Bolt,Dumbbell,CompassArrow;
         internal static void Generate()
         {
             DarkPanel=PanelArt("commercial_dark",0x182535,0x30435a,0xc5d5e0,0x101924);
             CreamPanel=PanelArt("commercial_cream",0xf4dab3,0xfffaeb,0xfff5df,0xb88f62);
             RedButton=PanelArt("commercial_action",0xc72d22,0xff5938,0xffedb5,0x8d211e);
             Badge=PanelArt("commercial_badge",0xe5a526,0xffdf6c,0xfff4bd,0x996c22,false);
-            Star=IconArt("commercial_star",0xffc53b,0);RedStar=IconArt("commercial_red_star",0xe84a35,0);Bolt=IconArt("commercial_bolt",0xffc53b,1);Dumbbell=IconArt("commercial_dumbbell",0xffc53b,2);
+            Star=IconArt("commercial_star",0xffc53b,0);RedStar=IconArt("commercial_red_star",0xe84a35,0);Bolt=IconArt("commercial_bolt",0xffc53b,1);Dumbbell=IconArt("commercial_dumbbell",0xffc53b,2);CompassArrow=IconArt("commercial_compass",0xffd75a,3);
         }
         static float Rounded(float x,float y,float w,float h,float radius)
         {
@@ -54,6 +54,11 @@ namespace District78.Editor
                 {
                     float upper=Mathf.Min(yy+.06f,Mathf.Min(.89f-yy,.32f-Mathf.Abs(xx-yy*.40f)));
                     float lower=Mathf.Min(.12f-yy,Mathf.Min(yy+.90f,.30f-Mathf.Abs(xx-yy*.48f)));d=Mathf.Max(upper,lower);
+                }
+                else if(type==3)
+                {
+                    float tip=Mathf.Min(.87f-yy,Mathf.Min(yy+.16f,(.87f-yy)*.73f-Mathf.Abs(xx)));
+                    float tail=Rounded(xx,yy+.27f,.19f,.57f,.10f);d=Mathf.Max(tip,tail);
                 }
                 else
                 {

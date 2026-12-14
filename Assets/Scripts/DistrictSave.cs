@@ -17,6 +17,9 @@ namespace District78
         public int races, memoryWins, dominoWins, reactionWins, collections, contracts, bestRaceMs;
         public int dailyContractMask;
         public string contractDate="";
+        public int clubStations,clubStaff,clubMarketing,clubCash,clubVisits,clubTier,clubLifetime;
+        public int furnitureMask,ownedClothes=1,ownedHair=1,clothesStyle,hairStyle;
+        public int deliveryCount;
         public int Level => 1 + xp / 100;
         public static DistrictSave Load()
         {

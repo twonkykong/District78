@@ -1,0 +1,13 @@
+using UnityEngine;
+namespace District78
+{
+    public sealed class DistrictEmpire : MonoBehaviour
+    {
+        public Transform apartmentInside,apartmentOutside,clubEntry;
+        public GameObject[] furniture,equipment,staff;
+        public Transform[] stations;
+        public DistrictActor[] visitors;
+        public Transform[] ambiencePoints;
+        public int[] ambienceKinds;
+    }
+}

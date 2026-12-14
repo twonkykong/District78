@@ -11,11 +11,11 @@ namespace District78.Editor
     public static class DistrictProjectBuilder
     {
         public const string ScenePath=Root+"/Scenes/Yard.unity";
-        public const int Revision=11;
+        public const int Revision=12;
         public static bool CurrentSceneExists()=>File.Exists(ScenePath)&&System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(ScenePath),@"(?m)^\s*sceneRevision:\s*"+Revision+@"\s*$");
         [MenuItem("Tools/District 78/Setup Full Project",false,10)]
         public static void Setup()=>BuildYard(false);
-        [MenuItem("Tools/District 78/INSTALL UPDATE v0.11",false,0)]
+        [MenuItem("Tools/District 78/INSTALL UPDATE v0.12",false,0)]
         public static void InstallUpdate()=>BuildYard(false);
         public static void ForceInstallCurrent()=>BuildYard(true);
         public static void OpenOrInstall()=>BuildYard(false);
@@ -55,6 +55,7 @@ namespace District78.Editor
                 D78VisualDirection.Dress(world.transform);
                 D78CartoonYard.Dress(world.transform);
                 D78DistrictStories.Build(world.transform,ref spots,ref upgrades);
+                var expansion=D78EmpireWorld.Build(world.transform,ref spots);
                 step="import player and rival";
                 var actor=Person("Player",Blue);actor.transform.position=spawn.position;
                 actor.broom=D78YardPolish.Broom(actor.transform);
@@ -85,7 +86,7 @@ namespace District78.Editor
                 var audio=Node("Audio mix",null,Vector3.zero).AddComponent<DistrictAudio>();
                 audio.music=Source(audio.transform,"Music",Music,true);audio.ambience=Source(audio.transform,"Ambience",Ambience,true);audio.sfx=Source(audio.transform,"Effects",null,false);
                 audio.step=Step;audio.hit=Hit;audio.success=Success;audio.click=Click;
-                game.motor=motor;game.rival=rival;game.ads=platform;game.audioBus=audio;game.spots=spots;game.spawn=spawn;game.arenaPlayer=arenaPlayer;game.arenaRival=arenaRival;game.gymUpgrades=upgrades;
+                game.motor=motor;game.rival=rival;game.ads=platform;game.audioBus=audio;game.spots=spots;game.spawn=spawn;game.arenaPlayer=arenaPlayer;game.arenaRival=arenaRival;game.gymUpgrades=upgrades;game.empire=expansion;
                 EditorUtility.DisplayProgressBar("District 78","Creating responsive interface and mobile controls",.78f);
                 step="create interface";
                 D78UI.Build(game);
@@ -100,15 +101,15 @@ namespace District78.Editor
                 if(!EditorSceneManager.SaveScene(scene,ScenePath))throw new IOException("Failed to save "+ScenePath);
                 EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
                 AssetDatabase.SaveAssets();AssetDatabase.Refresh();
-                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.11 revision marker.");
+                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.12 revision marker.");
                 step="archive legacy folder";
                 DistrictLegacyCleanup.Archive();
                 Selection.activeObject=AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
-                Debug.Log("[District78 v0.11] INSTALL SUCCESS: "+ScenePath+". Press Play.");
+                Debug.Log("[District78 v0.12] INSTALL SUCCESS: "+ScenePath+". Press Play.");
             }
             catch(Exception e)
             {
-                Debug.LogError("[District78 v0.11] INSTALL FAILED at "+step+"\n"+e);
+                Debug.LogError("[District78 v0.12] INSTALL FAILED at "+step+"\n"+e);
                 EditorUtility.ClearProgressBar();
                 if(!string.IsNullOrEmpty(previousScene)&&File.Exists(previousScene))EditorSceneManager.OpenScene(previousScene);
                 EditorUtility.DisplayDialog("District78 installation failed",step+"\n"+e.Message+"\nSee Console for the full exception. Old local assets have not been intentionally deleted.","OK");
@@ -121,12 +122,13 @@ namespace District78.Editor
         }
         static void ConfigureProject()
         {
-            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.11.0";
+            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.12.0";
             UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline=null;QualitySettings.renderPipeline=null;PlayerSettings.colorSpace=ColorSpace.Gamma;PlayerSettings.defaultScreenWidth=1920;PlayerSettings.defaultScreenHeight=1080;
             PlayerSettings.runInBackground=false; // WebGL uses Unity 2022.3 platform defaults; do not override the graphics API list.
+            PlayerSettings.stripEngineCode=true;PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.WebGL,ManagedStrippingLevel.Medium);
             PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;PlayerSettings.WebGL.decompressionFallback=true;
             PlayerSettings.WebGL.template="PROJECT:District78";
-            QualitySettings.vSyncCount=0;QualitySettings.antiAliasing=2;QualitySettings.shadows=ShadowQuality.All;QualitySettings.shadowDistance=42;QualitySettings.shadowCascades=0;QualitySettings.pixelLightCount=1;
+            QualitySettings.vSyncCount=0;QualitySettings.antiAliasing=2;QualitySettings.shadows=ShadowQuality.All;QualitySettings.shadowDistance=34;QualitySettings.shadowCascades=0;QualitySettings.pixelLightCount=1;
         }
         [MenuItem("Tools/District 78/Validate Project",false,20)]
         public static void Validate()
@@ -155,6 +157,13 @@ namespace District78.Editor
             Directory.CreateDirectory(destination);
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{ScenePath},locationPathName=destination,target=BuildTarget.WebGL,options=BuildOptions.None});
             Debug.Log("[District78] "+report.summary.result+" / "+report.summary.totalSize+" bytes");
+            if(report.summary.result==UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            {
+                string folder=Path.Combine(destination,"Build");long bytes=0;
+                if(Directory.Exists(folder))foreach(string file in Directory.GetFiles(folder,"*",SearchOption.AllDirectories))bytes+=new FileInfo(file).Length;
+                Debug.Log("[District78] WebGL payload: "+(bytes/1000000.0).ToString("F2")+" MB / target 15 MB.");
+                if(bytes>15000000)Debug.LogWarning("[District78] Payload exceeds 15 MB. Review the build report before publishing.");
+            }
         }
     }
 }

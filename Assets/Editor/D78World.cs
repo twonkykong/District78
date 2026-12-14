@@ -21,8 +21,8 @@ namespace District78.Editor
             Building(root,V(43,0,-8),10,32,5);Building(root,V(35,0,-39),38,10,5);Building(root,V(-25,0,-43),32,10,5);
             Building(root,V(-49,0,23),10,34,5);Building(root,V(0,0,48),35,10,5);
             // The exterior is a backdrop, not a walkable void. Rows screen the actual boundary.
-            for(int i=-2;i<=2;i++){Building(root,V(i*37,0,76),32,11,7,false);Building(root,V(i*37,0,-77),32,11,6,false);}
-            for(int i=-1;i<=1;i++){Building(root,V(-80,0,i*38),12,33,7,false);Building(root,V(80,0,i*38),12,33,7,false);}
+            for(int i=-2;i<=2;i++){Building(root,V(i*43,0,108),32,11,7,false);Building(root,V(i*43,0,-108),32,11,6,false);}
+            for(int i=-1;i<=1;i++){Building(root,V(-108,0,i*55),12,33,7,false);Building(root,V(108,0,i*55),12,33,7,false);}
             Part("South pavement",root,V(0,.035f,-29),V(110,.10f,3.8f),Path,true);
             Part("East lane",root,V(30,.015f,0),V(6,.08f,62),Asphalt,true);
             Part("East pavement",root,V(35,.04f,0),V(2.8f,.1f,62),Path,true);
@@ -102,7 +102,7 @@ namespace District78.Editor
             upgradeList.Add(Form("New kettlebell",gym,V(-1,.35f,2.7f),V(.5f,.5f,.5f),Gold).GetComponent<Renderer>());
             upgradeList.Add(Part("New floor mat",gym,V(0,.15f,-1),V(3,.05f,2.3f),Blue).GetComponent<Renderer>());
             upgrades=upgradeList.ToArray();
-            for(int i=-1;i<=1;i+=2){var w=Node("Boundary fence",root,V(i*57,1,0));Part("Fence wall",w.transform,Vector3.zero,V(.3f,2,114),Brick,true);w=Node("Boundary fence",root,V(0,1,i*57));Part("Fence wall",w.transform,Vector3.zero,V(114,2,.3f),Brick,true);}
+            for(int i=-1;i<=1;i+=2){var w=Node("Boundary fence",root,V(i*99,1,0));Part("Fence wall",w.transform,Vector3.zero,V(.3f,2,198),Brick,true);w=Node("Boundary fence",root,V(0,1,i*99));Part("Fence wall",w.transform,Vector3.zero,V(198,2,.3f),Brick,true);}
             spawn=Node("Spawn",root,V(0,.15f,-2.5f)).transform;
             return spots.ToArray();
         }
@@ -135,7 +135,7 @@ namespace District78.Editor
             var r=go.GetComponentsInChildren<Renderer>();Bounds b=r[0].bounds;foreach(var item in r)b.Encapsulate(item.bounds);
             var c=go.AddComponent<BoxCollider>();c.center=go.transform.InverseTransformPoint(b.center);c.size=b.size;
         }
-        static void Building(Transform root,Vector3 pos,float width,float depth,int floors,bool detailed=true)
+        internal static void Building(Transform root,Vector3 pos,float width,float depth,int floors,bool detailed=true)
         {
             var b=Node("Panel apartment block",root,pos).transform;float h=floors*2.7f;
             Part("Foundation",b,V(0,.32f,0),V(width+.04f,.64f,depth+.04f),Brick,true);
