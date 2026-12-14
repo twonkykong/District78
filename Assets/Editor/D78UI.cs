@@ -114,6 +114,7 @@ namespace District78.Editor
             game.interact=MakeButton("Interact",hud,new Vector2(1,0),new Vector2(1,0),new Vector2(-42,52),new Vector2(320,120),"ДЕЙСТВИЕ",out game.interactLabel,Accent);
             game.menuButton=MakeButton("Menu",hud,new Vector2(1,1),new Vector2(1,1),new Vector2(-28,-160),new Vector2(210,68),"МЕНЮ",out game.menuLabel,Ink);
             var journal=MakeButton("Journal",hud,new Vector2(1,1),new Vector2(1,1),new Vector2(-250,-160),new Vector2(250,68),"ЗАДАНИЯ",out game.journalLabel,Ink);game.journalButton=journal;
+            game.mapButton=MakeButton("District map",hud,new Vector2(0,1),new Vector2(0,1),new Vector2(28,-260),new Vector2(235,68),"РАЙОН",out game.mapLabel,Ink);
             game.tycoonLabel=Label("Club income",hud,new Vector2(0,1),new Vector2(0,1),new Vector2(28,-210),new Vector2(330,45),"",28,GoldColor,TextAnchor.MiddleLeft,true);OutlineLabel(game.tycoonLabel,2);
             game.dominoDot=Circle;game.dominoTileSprite=D78CommercialArt.CreamPanel;
             game.interactLabel.fontSize=42;game.interactLabel.resizeTextMaxSize=42;
@@ -136,8 +137,12 @@ namespace District78.Editor
             game.modalHeader=Label("Brand",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-25),new Vector2(700,32),"DISTRICT  /  1978",22,Accent,TextAnchor.MiddleCenter,true).gameObject;
             game.title=Label("Window title",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-83),new Vector2(845,96),"",76,Ink,TextAnchor.MiddleCenter,true);
             game.description=Label("Description",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-183),new Vector2(800,180),"",32,Ink);
-            game.options=new Button[5];game.optionLabels=new Text[5];
-            for(int i=0;i<5;i++)game.options[i]=MakeButton("Choice "+(i+1),card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-380-i*75),new Vector2(785,66),"",out game.optionLabels[i],i==0?Accent:Ink);
+            game.options=new Button[5];game.optionLabels=new Text[5];game.optionIcons=new Image[5];game.activityIcons=D78CommercialArt.Activities;
+            for(int i=0;i<5;i++)
+            {
+                game.options[i]=MakeButton("Choice "+(i+1),card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-380-i*75),new Vector2(785,66),"",out game.optionLabels[i],i==0?Accent:Ink);
+                var icon=Rect("Choice icon",game.options[i].transform,new Vector2(0,.5f),new Vector2(0,.5f),new Vector2(16,0),new Vector2(45,45));game.optionIcons[i]=ImageOn(icon,null,Color.white);icon.gameObject.SetActive(false);
+            }
             var settings=Rect("Audio settings",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-305),new Vector2(800,205));game.settingsPanel=settings;
             game.musicSlider=Volume(settings,"Music",0,out game.musicCaption,out game.musicValue);game.sfxSlider=Volume(settings,"Effects",-100,out game.sfxCaption,out game.sfxValue);settings.gameObject.SetActive(false);
             game.aimBar=Rect("Timing minigame",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-268),new Vector2(760,84));

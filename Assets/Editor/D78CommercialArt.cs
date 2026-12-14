@@ -8,6 +8,7 @@ namespace District78.Editor
     internal static class D78CommercialArt
     {
         internal static Sprite DarkPanel,CreamPanel,RedButton,Badge,Star,RedStar,Bolt,Dumbbell,CompassArrow;
+        internal static Sprite[] Activities;
         internal static void Generate()
         {
             DarkPanel=PanelArt("commercial_dark",0x182535,0x30435a,0xc5d5e0,0x101924);
@@ -15,6 +16,7 @@ namespace District78.Editor
             RedButton=PanelArt("commercial_action",0xc72d22,0xff5938,0xffedb5,0x8d211e);
             Badge=PanelArt("commercial_badge",0xe5a526,0xffdf6c,0xfff4bd,0x996c22,false);
             Star=IconArt("commercial_star",0xffc53b,0);RedStar=IconArt("commercial_red_star",0xe84a35,0);Bolt=IconArt("commercial_bolt",0xffc53b,1);Dumbbell=IconArt("commercial_dumbbell",0xffc53b,2);CompassArrow=IconArt("commercial_compass",0xffd75a,3);
+            Activities=new[]{IconArt("club_coin",0xffc33c,4),IconArt("club_home",0xffb76b,5),IconArt("club_staff",0x75d5ff,6),IconArt("club_clothes",0x70cfff,7),IconArt("club_hair",0xed99ef,8),Dumbbell,IconArt("club_market",0x8cdf72,9),IconArt("club_quest",0xffd86b,10)};
         }
         static float Rounded(float x,float y,float w,float h,float radius)
         {
@@ -59,6 +61,19 @@ namespace District78.Editor
                 {
                     float tip=Mathf.Min(.87f-yy,Mathf.Min(yy+.16f,(.87f-yy)*.73f-Mathf.Abs(xx)));
                     float tail=Rounded(xx,yy+.27f,.19f,.57f,.10f);d=Mathf.Max(tip,tail);
+                }
+                else if(type>=4)
+                {
+                    float disc(float a,float b,float radius)=>radius-new Vector2(xx-a,yy-b).magnitude;
+                    float rect(float a,float b,float w,float h,float rad)=>Rounded(xx-a,yy-b,w,h,rad);
+                    float roof=Mathf.Min(yy-.05f,Mathf.Min(.82f-yy,(.82f-yy)*1.12f-Mathf.Abs(xx)));
+                    if(type==4)d=Mathf.Min(disc(0,0,.83f),Mathf.Max(disc(0,0,.68f),.06f));
+                    else if(type==5)d=Mathf.Max(roof,rect(0,-.28f,.58f,.38f,.06f));
+                    else if(type==6)d=Mathf.Max(disc(0,.38f,.32f),rect(0,-.34f,.65f,.38f,.32f));
+                    else if(type==7)d=Mathf.Max(rect(0,-.10f,.46f,.68f,.12f),rect(0,.30f,.84f,.26f,.13f));
+                    else if(type==8)d=Mathf.Max(Mathf.Min(disc(-.40f,-.43f,.27f),-disc(-.40f,-.43f,.13f)),Mathf.Max(Mathf.Min(disc(.40f,-.43f,.27f),-disc(.40f,-.43f,.13f)),Mathf.Min(.86f-Mathf.Abs(yy),.10f-Mathf.Abs(Mathf.Abs(xx)-Mathf.Abs(yy)*.48f))));
+                    else if(type==9)d=Mathf.Max(rect(0,-.22f,.66f,.55f,.13f),Mathf.Min(disc(0,.38f,.40f),-disc(0,.38f,.24f)));
+                    else d=Mathf.Max(rect(0,-.05f,.60f,.76f,.11f),rect(0,.68f,.30f,.16f,.06f));
                 }
                 else
                 {

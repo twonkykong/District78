@@ -92,7 +92,7 @@ namespace District78
         {
             Window(L("ДОМИНО","DOMINO"),"", (L("← СЛЕВА","← LEFT"),()=>DominoMove(true)),(L("СПРАВА →","RIGHT →"),()=>DominoMove(false)),(dominoStock.Count>0?L("ВЗЯТЬ","DRAW"):L("ПАС","PASS"),DominoDrawOrPass),(L("РУКА ","HAND ")+(dominoPage+1)+"/"+Mathf.Max(1,Mathf.CeilToInt(dominoHand.Count/7f)),()=>{dominoPage=(dominoPage+1)%Mathf.Max(1,Mathf.CeilToInt(dominoHand.Count/7f));ShowDomino();}),(L("ВЫЙТИ","EXIT"),World));
             modalCard.sizeDelta=new Vector2(1080,860);title.rectTransform.anchoredPosition=new Vector2(0,-48);title.rectTransform.sizeDelta=new Vector2(950,80);description.gameObject.SetActive(false);
-            for(int i=0;i<5;i++){var rt=(RectTransform)options[i].transform;rt.pivot=new Vector2(.5f,1);rt.anchorMin=rt.anchorMax=new Vector2(.5f,1);rt.sizeDelta=new Vector2(194,74);rt.anchoredPosition=new Vector2((i-2)*204,-746);}
+            for(int i=0;i<5;i++){if(optionIcons!=null&&optionIcons[i])optionIcons[i].gameObject.SetActive(false);optionLabels[i].rectTransform.offsetMin=new Vector2(10,4);var rt=(RectTransform)options[i].transform;rt.pivot=new Vector2(.5f,1);rt.anchorMin=rt.anchorMax=new Vector2(.5f,1);rt.sizeDelta=new Vector2(194,74);rt.anchoredPosition=new Vector2((i-2)*204,-746);}
             options[0].interactable=dominoSelected>=0&&dominoSelected<dominoHand.Count&&(dominoChain.Count==0||dominoHand[dominoSelected].Fits(LeftEnd));
             options[1].interactable=dominoSelected>=0&&dominoSelected<dominoHand.Count&&(dominoChain.Count==0||dominoHand[dominoSelected].Fits(RightEnd));
             options[2].interactable=!AnyPlay(dominoHand);

@@ -6,14 +6,18 @@ namespace District78
     public sealed partial class DistrictGame
     {
         public DistrictEmpire empire;
-        public Text tycoonLabel,compassText;
+        public Text tycoonLabel,compassText,mapLabel;
+        public Button mapButton;
+        public Sprite[] activityIcons;
+        public Image[] optionIcons;
+        DistrictSpot mapWaypoint;
         int lastClothes=-1,lastHair=-1;
         float clubClock,ambientClock,saveClock;
         int soundIndex;
         readonly float[] visitTime=new float[12];
         readonly int[] visitorStation=new int[12];
-        static readonly string[] EquipmentRu={"Гантели","Жим лёжа","Гири","Велотренажёр","Штанга","Турник","Груша","Скамья","Эспандер","Гребля","Помост","Силовая рама"};
-        static readonly string[] EquipmentEn={"Dumbbells","Bench press","Kettlebells","Exercise bike","Barbell","Pull-up bar","Punching bag","Bench","Expander","Rowing","Platform","Power rack"};
+        static readonly string[] EquipmentRu={"Гантели","Турник","Груша","Скакалка","Штанга","Высокий турник","Тяжёлая груша","Кардио-зона","Тяжёлая штанга","Усиленный турник","Бокс-станция","Прыжковая зона"};
+        static readonly string[] EquipmentEn={"Dumbbells","Pull-up bar","Punching bag","Jump rope","Barbell","High pull-up bar","Heavy bag","Cardio zone","Heavy barbell","Reinforced bar","Boxing station","Jump zone"};
         static readonly int[] EquipmentCost={0,180,290,430,620,850,1150,1500,1950,2500,3200,4100};
         static readonly int[] StaffCost={350,900,1750};
         static readonly string[] FurnitureRu={"Кровать","Шкаф","Телевизор","Ковёр","Радиола","Стол","Диван","Книжная полка","Лампа","Спортивные кубки"};
@@ -31,7 +35,7 @@ namespace District78
         {
             if(save.ownedClothes==0)save.ownedClothes=1;if(save.ownedHair==0)save.ownedHair=1;
             save.furnitureMask|=1;save.clubStations=Mathf.Clamp(save.clubStations,0,12);save.clubStaff=Mathf.Clamp(save.clubStaff,0,3);save.clubMarketing=Mathf.Clamp(save.clubMarketing,0,5);save.clubTier=Mathf.Clamp(save.clubTier,0,5);
-            if(save.outfit>0){save.ownedClothes|=2;if(save.clothesStyle==0)save.clothesStyle=1;}
+            if(!save.appearanceMigrated){save.appearanceMigrated=true;if(save.outfit>0){save.ownedClothes|=2;if(save.clothesStyle==0)save.clothesStyle=1;}}
             for(int i=0;i<visitorStation.Length;i++)visitorStation[i]=-1;
             RefreshEmpireVisuals();RefreshAppearance();
         }
@@ -66,6 +70,28 @@ namespace District78
                 case SpotKind.ParkChallenge:ParkChallenge();return true;
                 default:return false;
             }
+        }
+        void OpenDistrictMap()
+        {
+            if(mode!=Mode.World||jobSpot||raceRunning)return;
+            Window(L("РАЙОН 78","DISTRICT 78"),L("Выбери место — стрелка покажет путь. Спортклуб можно открыть за 150 ₽.","Choose a destination. The compass shows the way. Open the club for 150 RUB."),
+            (L("СПОРТКЛУБ","SPORTS CLUB"),()=>RouteTo(SpotKind.ClubOffice)),(L("КВАРТИРА","APARTMENT"),()=>RouteTo(SpotKind.ApartmentEntry)),(L("РЫНОК","MARKET"),()=>RouteTo(SpotKind.Market)),(L("ПАРК","PARK"),()=>RouteTo(SpotKind.ParkChallenge)),(L("НАЗАД","BACK"),World));
+        }
+        void RouteTo(SpotKind kind){mapWaypoint=FindContent(kind);World();}
+        void ApplyChoiceIcon(int i,string value)
+        {
+            if(optionIcons==null||i>=optionIcons.Length||!optionIcons[i]||activityIcons==null)return;
+            string s=value.ToUpperInvariant();int id=-1;
+            if(s.Contains("КАСС")||s.Contains("ДЕНЬГ")||s.Contains("CASH")||s.Contains("COLLECT"))id=0;
+            else if(s.Contains("КВАРТИР")||s.Contains("МЕБЕЛ")||s.Contains("APARTMENT")||s.Contains("FURNITURE")||s.Contains("ДОМ"))id=1;
+            else if(s.Contains("ПЕРСОНАЛ")||s.Contains("НАНЯТ")||s.Contains("STAFF")||s.Contains("HIRE"))id=2;
+            else if(s.Contains("ОДЕЖД")||s.Contains("ГАРДЕРОБ")||s.Contains("CLOTHES")||s.Contains("WARDROBE")||s.Contains("ОЛИМПИЙК"))id=3;
+            else if(s.Contains("ПАРИКМАХ")||s.Contains("BARBER")||s.Contains("ВОЛОС"))id=4;
+            else if(s.Contains("ТРЕНАЖ")||s.Contains("СПОРТ")||s.Contains("EQUIPMENT")||s.Contains("CLUB")||s.Contains("TRAIN"))id=5;
+            else if(s.Contains("РЫНОК")||s.Contains("МАГАЗИН")||s.Contains("MARKET")||s.Contains("SHOP"))id=6;
+            else if(s.Contains("ЗАДАН")||s.Contains("QUEST")||s.Contains("JOURNAL")||s.Contains("АБОНЕМЕНТ")||s.Contains("PASSES"))id=7;
+            var image=optionIcons[i];bool show=id>=0&&id<activityIcons.Length&&activityIcons[id];image.gameObject.SetActive(show);if(show)image.sprite=activityIcons[id];
+            optionLabels[i].rectTransform.offsetMin=new Vector2(show?72:10,4);
         }
         void ClubOffice()
         {
@@ -146,7 +172,7 @@ namespace District78
         {
             if(!started||!empire)return;
             float dt=Time.deltaTime;
-            if(mode==Mode.World&&!ads.Busy)
+            if((mode==Mode.World||mode==Mode.Training||mode==Mode.Fight)&&!ads.Busy)
             {
                 clubClock+=dt;ambientClock+=dt;saveClock+=dt;
                 if(ambientClock>2.8f)
@@ -180,15 +206,16 @@ namespace District78
             for(int i=0;i<empire.visitors.Length;i++)
             {
                 var a=empire.visitors[i];if(!a)continue;int station=visitorStation[i];
-                bool visible=near&&ClubOwned&&station>=0&&visitTime[i]>=0&&station<empire.stations.Length;
+                bool occupied=mode==Mode.Training&&activeSpot&&empire.trainingSpots!=null&&station>=0&&station<empire.trainingSpots.Length&&activeSpot==empire.trainingSpots[station];
+                bool visible=near&&ClubOwned&&!occupied&&station>=0&&visitTime[i]>=0&&station<empire.stations.Length;
                 if(a.gameObject.activeSelf!=visible)a.gameObject.SetActive(visible);if(!visible)continue;
                 Transform s=empire.stations[station];float phase=Mathf.Clamp01(visitTime[i]/VisitDuration);
-                Vector3 aisle=new Vector3(s.position.x, .10f,empire.clubEntry.position.z+1.6f);
+                Vector3 aisle=new Vector3(empire.clubEntry.position.x+(i%2==0?-.75f:.75f), .10f,s.position.z);
                 Vector3 stand=s.position;Vector3 target=phase<.20f?Vector3.Lerp(empire.clubEntry.position,aisle,phase/.20f):phase<.34f?Vector3.Lerp(aisle,stand,(phase-.20f)/.14f):phase<.80f?stand:Vector3.Lerp(stand,aisle,(phase-.80f)/.20f);
                 Vector3 delta=target-a.transform.position;delta.y=0;
                 if(delta.sqrMagnitude>16){a.transform.position=target;a.Animate(0);}
                 else if(delta.sqrMagnitude>.015f){a.transform.position=Vector3.MoveTowards(a.transform.position,target,2.1f*Time.deltaTime);a.transform.rotation=Quaternion.Slerp(a.transform.rotation,Quaternion.LookRotation(delta),Time.deltaTime*8);a.Animate(1.7f);}
-                else {a.Animate(0);if(phase>.35f&&phase<.78f&&Mathf.Repeat(visitTime[i]+i,4f)<Time.deltaTime)a.Gesture(i%2==0?"Guard":"Clap");}
+                else {a.Animate(0);if(phase>.35f&&phase<.78f){a.transform.rotation=Quaternion.Slerp(a.transform.rotation,s.rotation,Time.deltaTime*8);if(Mathf.Repeat(visitTime[i]+i,3.8f)<Time.deltaTime)a.Gesture(station%4==0?"Weights":station%4==1?"Pullups":station%4==2?"Bag":"Rope");}}
             }
         }
     }

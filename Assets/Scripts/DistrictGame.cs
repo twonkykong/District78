@@ -76,7 +76,7 @@ namespace District78
             if(touch){Application.targetFrameRate=30;QualitySettings.antiAliasing=0;QualitySettings.shadowDistance=26;QualitySettings.shadowResolution=ShadowResolution.Low;QualitySettings.shadows=ShadowQuality.HardOnly;}
             ads.Initialized += SDKReady;
             interact.onClick.AddListener(Interact); attackButton.onClick.AddListener(Attack); guardButton.onClick.AddListener(ToggleGuard);
-            dodgeButton.onClick.AddListener(Dodge); menuButton.onClick.AddListener(Menu);if(journalButton)journalButton.onClick.AddListener(OpenJournalButton);
+            dodgeButton.onClick.AddListener(Dodge); menuButton.onClick.AddListener(Menu);if(journalButton)journalButton.onClick.AddListener(OpenJournalButton);if(mapButton)mapButton.onClick.AddListener(OpenDistrictMap);
             rival.gameObject.SetActive(false); RefreshGym();
             started=false; OpenWelcome(); RefreshHud();
         }
@@ -154,6 +154,7 @@ namespace District78
             if(save.story<3){SpotKind kind=save.story==0?SpotKind.Trainer:save.story==1?SpotKind.Pullups:SpotKind.Arena;foreach(var s in spots)if(s&&s.kind==kind){goal=s;break;}}
             if(save.story>=3||save.storyTracked>=0){var storyGoal=StoryGoal();if(storyGoal)goal=storyGoal;}
             if(!goal)goal=nearest;
+            if(mapWaypoint&&mapWaypoint.gameObject.activeInHierarchy){goal=mapWaypoint;if(Vector3.Distance(motor.transform.position,mapWaypoint.transform.position)<3.2f)mapWaypoint=null;}
             if(raceRunning&&RaceGoal())goal=RaceGoal();
             if(objectivePointer)objectivePointer.gameObject.SetActive(goal!=null);
             if(goal){goal.markerVisible=true;Vector3 delta=goal.transform.position-motor.transform.position;float distance=delta.magnitude;if(!nearest)prompt.text=goal.Name(en)+"  •  "+Mathf.CeilToInt(distance)+" m";
@@ -184,6 +185,7 @@ namespace District78
             interact.gameObject.SetActive(mode == Mode.World && nearest != null);
             menuButton.gameObject.SetActive(mode == Mode.World);
             if(journalButton){journalButton.gameObject.SetActive(mode==Mode.World);journalLabel.text=L("ЗАДАНИЯ","QUESTS");}
+            if(mapButton){mapButton.gameObject.SetActive(mode==Mode.World);mapLabel.text=L("РАЙОН","MAP");}
             menuLabel.text = L("МЕНЮ","MENU"); attackLabel.text = L("УДАР","PUNCH"); guardLabel.text = L("БЛОК","BLOCK"); dodgeLabel.text = L("УХОД","DODGE");
         }
         void World()
@@ -205,7 +207,7 @@ namespace District78
             for (int i=0;i<options.Length;i++)
             {
                 options[i].onClick.RemoveAllListeners(); options[i].interactable=true; bool show = i < actions.Length; options[i].gameObject.SetActive(show);
-                if (show) { optionLabels[i].text = actions[i].Item1; Action a=actions[i].Item2; options[i].onClick.AddListener(()=>a()); }
+                if (show) { optionLabels[i].text = actions[i].Item1; ApplyChoiceIcon(i,actions[i].Item1); Action a=actions[i].Item2; options[i].onClick.AddListener(()=>a()); }
             }
             float panelHeight=Mathf.Clamp(425+actions.Length*75,570,820);
             modalCard.sizeDelta=new Vector2(950,panelHeight);
@@ -387,7 +389,7 @@ namespace District78
         {
             Window(L("МАГАЗИН","SHOP"),L("Рубли: ","Rubles: ")+save.money+"\n"+L("Еда восстановит энергию. Спортивная одежда открывает новый образ.","Food restores energy. Sportswear changes your look."),
                 (L("ПЕРЕКУС · 20 ₽","SNACK · 20 RUB"),()=>{if(Spend(20)){save.energy=Mathf.Min(100,save.energy+45);StoryEvent("snack");save.Store();}Shop();}),
-                (L("ОЛИМПИЙКА · 120 ₽","TRACK JACKET · 120 RUB"),()=>{if(save.outfit>0){Notify(L("Уже куплено","Already owned"));}else if(Spend(120)){save.outfit=1;save.Store();}Shop();}),
+                (L("ОЛИМПИЙКА · 120 ₽","TRACK JACKET · 120 RUB"),()=>{if(save.outfit>0){Notify(L("Уже куплено","Already owned"));}else if(Spend(120)){save.outfit=1;save.ownedClothes|=2;save.clothesStyle=1;save.Store();RefreshAppearance();}Shop();}),
                 (L("▶  +50 ₽ · РЕКЛАМА","▶  +50 RUB · AD"),()=>ads.Rewarded(ok=>{if(ok){save.money+=50;save.Store();}else Notify(L("Реклама недоступна","Ad unavailable"));Shop();})),
                 (L("НАЗАД","BACK"),World));
         }
@@ -582,7 +584,8 @@ namespace District78
             energyFill.anchorMax=new Vector2(Mathf.Clamp01(save.energy/100),1);
             if(promptPlate)promptPlate.SetActive(mode==Mode.World&&!string.IsNullOrEmpty(prompt.text));
             RefreshAppearance();
-            if(tycoonLabel)tycoonLabel.text=L("КАССА ","CASH ")+save.clubCash.ToString("N0")+" ₽";
+            if(tycoonLabel){tycoonLabel.gameObject.SetActive(ClubOwned);tycoonLabel.text=L("КАССА ","CASH ")+save.clubCash.ToString("N0")+" ₽";}
+            if(mapWaypoint&&!jobSpot&&!raceRunning)objective.text=L("Маршрут: ","Route: ")+mapWaypoint.Name(en);
         }
     }
 }

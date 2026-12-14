@@ -99,15 +99,22 @@ namespace District78.Editor
             Spot("АБОНЕМЕНТЫ","PASSES",SpotKind.ClubAdvertising,gym.position+V(3.2f,0,-5.7f));
             Part("Reception desk",gym,V(-5,.60f,-8.6f),V(2.2f,1.2f,1.1f),Wood,true);
             Part("Information board",gym,V(5,1.6f,-8.2f),V(2.0f,1.1f,.11f),Blue,true);
-            data.equipment=new GameObject[12];data.stations=new Transform[12];data.staff=new GameObject[3];data.visitors=new DistrictActor[6];
+            data.equipment=new GameObject[12];data.stations=new Transform[12];data.trainingSpots=new DistrictSpot[12];data.staff=new GameObject[3];data.visitors=new DistrictActor[6];
             for(int i=0;i<12;i++)
             {
                 float x=i%2==0?-5.7f:5.7f,z=-4.5f+(i/2)*2.65f;
                 var g=Node("Station equipment "+i,gym,V(x,0,z));data.equipment[i]=g;
-                var stand=Node("Visitor stand "+i,gym,V(x+(i%2==0?1.55f:-1.55f),.14f,z)).transform;data.stations[i]=stand;
-                Part("Rubber exercise mat",g.transform,V(0,.13f,0),V(2.8f,.055f,2.2f),i%2==0?Blue:Teal);
-                Station(g.transform,i);
-                D78World.Sign(g.transform,(i+1).ToString("00"),V(0,1.96f,.80f),Cream,.025f);
+                g.transform.localRotation=Quaternion.Euler(0,i%2==0?-90:90,0);
+                Part("Rubber exercise mat",g.transform,V(0,.13f,-.25f),V(2.15f,.055f,2.4f),i%2==0?Blue:Teal);
+                string[] ru={"ГАНТЕЛИ","ТУРНИК","ГРУША","СКАКАЛКА","ШТАНГА","ВЫСОКИЙ ТУРНИК","ТЯЖЁЛАЯ ГРУША","КАРДИО","ТЯЖЁЛАЯ ШТАНГА","УСИЛЕННЫЙ ТУРНИК","БОКС","ПРЫЖКИ"};
+                string[] en={"DUMBBELLS","PULL-UPS","BAG","JUMP ROPE","BARBELL","HIGH BAR","HEAVY BAG","CARDIO","HEAVY BARBELL","REINFORCED BAR","BOXING","JUMP ZONE"};
+                var kinds=new[]{SpotKind.Weights,SpotKind.Pullups,SpotKind.Bag,SpotKind.Rope};
+                var activity=D78World.Spot(g.transform,ru[i],en[i],kinds[i%4],V(0,0,-1.2f),0);
+                activity.standPoint.position=g.transform.TransformPoint(V(0,.16f,i%4==1?-.22f:i%4==2?-.68f:-.38f));
+                activity.standPoint.rotation=g.transform.rotation;
+                Station(g.transform,i,activity);
+                data.stations[i]=activity.standPoint;data.trainingSpots[i]=activity;all.Add(activity);
+                D78World.Sign(g.transform,(i+1).ToString("00"),V(0,2.15f,.65f),Cream,.025f);
             }
             var prototype=Person("Club visitor",Blue,false,0);prototype.transform.SetParent(gym,false);prototype.transform.position=data.clubEntry.position;
             data.visitors[0]=prototype;
@@ -124,12 +131,40 @@ namespace District78.Editor
             Batch(west,apt);Batch(east,gym);Batch(park,null);
             return data;
         }
-        static void Station(Transform t,int i)
+        static void Station(Transform t,int i,DistrictSpot activity)
         {
-            if(i%4==0){Part("Weight rack",t,V(0,.35f,0),V(1.55f,.65f,.6f),Wood,true);for(int k=0;k<3;k++){Rod("Weight grip",t,V(-.65f+k*.52f,.78f,-.14f),V(-.65f+k*.52f,.78f,.14f),.07f,Metal);foreach(float z in new[]{-.20f,.20f})Form("Weight plate",t,V(-.65f+k*.52f,.78f,z),V(.25f,.13f,.25f),Roof,"tube").transform.localRotation=Quaternion.Euler(90,0,0);}}
-            else if(i%4==1){Part("Bench",t,V(0,.48f,0),V(.75f,.18f,1.6f),Roof,true);foreach(float x in new[]{-.60f,.60f})Rod("Rack upright",t,V(x,0,.62f),V(x,1.55f,.62f),.10f,Metal);Rod("Barbell",t,V(-.85f,1.33f,.62f),V(.85f,1.33f,.62f),.07f,Metal);}
-            else if(i%4==2){foreach(float x in new[]{-.82f,.82f})Rod("Upright",t,V(x,0,0),V(x,2.3f,0),.13f,Metal);Rod("Crossbar",t,V(-.82f,2.3f,0),V(.82f,2.3f,0),.08f,Red);}
-            else{Rod("Bag frame",t,V(0,0,.60f),V(0,2.65f,.60f),.14f,Metal);Rod("Bag support",t,V(0,2.65f,.6f),V(0,2.65f,0),.09f,Metal);Form("Bag",t,V(0,1.46f,0),V(.55f,1.35f,.55f),Red,"limb");}
+            if(i%4==0)
+            {
+                var bar=Node("Training weight",t,V(0,.94f,.03f)).transform;
+                Rod("Weight grip",bar,V(-.88f,0,0),V(.88f,0,0),.06f,Metal);
+                foreach(float x in new[]{-.71f,.71f})
+                {
+                    float d=.36f+i*.014f;
+                    var plate=Form("Iron plate",bar,V(x,0,0),V(d,.14f,d),Roof,"tube");plate.transform.localRotation=Quaternion.Euler(0,0,90);
+                    if(i>=4){plate=Form("Extra plate",bar,V(x+Mathf.Sign(x)*.13f,0,0),V(d*.80f,.12f,d*.80f),Blue,"tube");plate.transform.localRotation=Quaternion.Euler(0,0,90);}
+                }
+                activity.equipment=bar;activity.leftGrip=Node("Left grip",bar,V(-.30f,0,0)).transform;activity.rightGrip=Node("Right grip",bar,V(.30f,0,0)).transform;
+                Part("Rack foot",t,V(-.82f,.16f,.48f),V(.24f,.20f,.75f),Metal,true);Part("Rack foot",t,V(.82f,.16f,.48f),V(.24f,.20f,.75f),Metal,true);
+            }
+            else if(i%4==1)
+            {
+                foreach(float x in new[]{-.88f,.88f})Rod("Upright",t,V(x,0,.06f),V(x,2.19f,.06f),i>=8 ? .17f:.12f,Metal);
+                Rod("Crossbar",t,V(-.88f,2.19f,.06f),V(.88f,2.19f,.06f),.085f,Red);
+                activity.leftGrip=Node("Left grip",t,V(-.32f,2.19f,.06f)).transform;activity.rightGrip=Node("Right grip",t,V(.32f,2.19f,.06f)).transform;
+            }
+            else if(i%4==2)
+            {
+                Rod("Bag frame",t,V(0,0,.72f),V(0,2.85f,.72f),.14f,Metal);Rod("Bag support",t,V(0,2.85f,.72f),V(0,2.85f,.06f),.09f,Metal);
+                Rod("Chain",t,V(0,2.85f,.06f),V(0,2.35f,.06f),.035f,Metal);
+                var pivot=Node("Training bag pivot",t,V(0,2.35f,.06f)).transform;
+                Form("Bag",pivot,V(0,-.65f,0),V(.45f+i*.012f,1.25f,.45f+i*.012f),i>=8?Blue:Red,"limb");
+                activity.equipment=pivot;
+            }
+            else
+            {
+                var rope=Node("Skipping rope",t,Vector3.zero).AddComponent<LineRenderer>();rope.sharedMaterial=Metal;rope.useWorldSpace=true;rope.startWidth=rope.endWidth=.027f;rope.positionCount=25;rope.enabled=false;activity.rope=rope;
+                foreach(float z in new[]{-.95f,.95f})Part("Training stripe",t,V(0,.165f,z),V(1.7f,.015f,.075f),Gold);
+            }
         }
         static void Batch(Transform root,Transform excluded)
         {

@@ -20,6 +20,7 @@ namespace District78
         public int clubStations,clubStaff,clubMarketing,clubCash,clubVisits,clubTier,clubLifetime;
         public int furnitureMask,ownedClothes=1,ownedHair=1,clothesStyle,hairStyle;
         public int deliveryCount;
+        public bool appearanceMigrated;
         public int Level => 1 + xp / 100;
         public static DistrictSave Load()
         {

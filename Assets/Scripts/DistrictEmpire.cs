@@ -6,6 +6,7 @@ namespace District78
         public Transform apartmentInside,apartmentOutside,clubEntry;
         public GameObject[] furniture,equipment,staff;
         public Transform[] stations;
+        public DistrictSpot[] trainingSpots;
         public DistrictActor[] visitors;
         public Transform[] ambiencePoints;
         public int[] ambienceKinds;
