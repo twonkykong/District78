@@ -108,8 +108,8 @@ namespace District78.Editor
                 Part("Rubber exercise mat",g.transform,V(0,.13f,-.25f),V(2.15f,.055f,2.4f),i%2==0?Blue:Teal);
                 string[] ru={"ГАНТЕЛИ","ТУРНИК","ГРУША","СКАКАЛКА","ШТАНГА","ВЫСОКИЙ ТУРНИК","ТЯЖЁЛАЯ ГРУША","КАРДИО","ТЯЖЁЛАЯ ШТАНГА","УСИЛЕННЫЙ ТУРНИК","БОКС","ПРЫЖКИ"};
                 string[] en={"DUMBBELLS","PULL-UPS","BAG","JUMP ROPE","BARBELL","HIGH BAR","HEAVY BAG","CARDIO","HEAVY BARBELL","REINFORCED BAR","BOXING","JUMP ZONE"};
-                var kinds=new[]{SpotKind.Weights,SpotKind.Pullups,SpotKind.Bag,SpotKind.Rope};
-                var activity=D78World.Spot(g.transform,ru[i],en[i],kinds[i%4],V(0,0,-1.2f),0);
+                var trainingKinds=new[]{SpotKind.Weights,SpotKind.Pullups,SpotKind.Bag,SpotKind.Rope};
+                var activity=D78World.Spot(g.transform,ru[i],en[i],trainingKinds[i%4],V(0,0,-1.2f),0);
                 activity.standPoint.position=g.transform.TransformPoint(V(0,.16f,i%4==1?-.22f:i%4==2?-.68f:-.38f));
                 activity.standPoint.rotation=g.transform.rotation;
                 Station(g.transform,i,activity);
@@ -122,10 +122,10 @@ namespace District78.Editor
             for(int i=0;i<data.visitors.Length;i++){data.visitors[i].gameObject.SetActive(false);}
             for(int i=0;i<3;i++)
             {var a=UnityEngine.Object.Instantiate(prototype.gameObject,gym).GetComponent<DistrictActor>();a.name="Club staff "+i;a.transform.localPosition=V(i==0?-5.2f:i==1?0:8,.12f,i==0?-7.7f:i==1?4:8);a.transform.localRotation=Quaternion.Euler(0,180,0);data.staff[i]=a.gameObject;a.gameObject.SetActive(false);}
-            var ambience=new List<Transform>();var kinds=new List<int>();
-            void Ambient(Transform parent,Vector3 pos,DistrictAudio.Sound kind){ambience.Add(Node("Ambient "+kind,parent,pos).transform);kinds.Add((int)kind);}
+            var ambience=new List<Transform>();var ambientKinds=new List<int>();
+            void Ambient(Transform parent,Vector3 pos,DistrictAudio.Sound kind){ambience.Add(Node("Ambient "+kind,parent,pos).transform);ambientKinds.Add((int)kind);}
             Ambient(park,V(0,2,0),DistrictAudio.Sound.Bird);Ambient(west,V(0,1,-12),DistrictAudio.Sound.Crowd);Ambient(apt,V(-4,1,-2),DistrictAudio.Sound.Radio);Ambient(gym,V(0,1,0),DistrictAudio.Sound.Iron);Ambient(root,V(61,1,-62),DistrictAudio.Sound.Traffic);Ambient(root,V(-62,1,-22),DistrictAudio.Sound.Traffic);Ambient(root,V(8,1,9),DistrictAudio.Sound.Bird);Ambient(root,V(-12,1,10),DistrictAudio.Sound.Iron);Ambient(root,V(-7,1,-8),DistrictAudio.Sound.Box);
-            data.ambiencePoints=ambience.ToArray();data.ambienceKinds=kinds.ToArray();
+            data.ambiencePoints=ambience.ToArray();data.ambienceKinds=ambientKinds.ToArray();
             original=all.ToArray();
             // Bake static decoration per local zone/material; leave dynamic furniture and characters independent.
             Batch(west,apt);Batch(east,gym);Batch(park,null);

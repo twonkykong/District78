@@ -159,7 +159,7 @@ namespace District78.Editor
             Debug.Log("[District78] "+report.summary.result+" / "+report.summary.totalSize+" bytes");
             if(report.summary.result==UnityEditor.Build.Reporting.BuildResult.Succeeded)
             {
-                string folder=Path.Combine(destination,"Build");long bytes=0;
+                string folder=System.IO.Path.Combine(destination,"Build");long bytes=0;
                 if(Directory.Exists(folder))foreach(string file in Directory.GetFiles(folder,"*",SearchOption.AllDirectories))bytes+=new FileInfo(file).Length;
                 Debug.Log("[District78] WebGL payload: "+(bytes/1000000.0).ToString("F2")+" MB / target 15 MB.");
                 long total=0;foreach(string file in Directory.GetFiles(destination,"*",SearchOption.AllDirectories))total+=new FileInfo(file).Length;
