@@ -1,0 +1,2 @@
+# Official YG2 source installer
+Tools > District 78 > Install YG2 official source downloads the pinned upstream ZIP and extracts core, selected modules and platform templates. Existing installation is not overwritten. The native SDK bridge remains active; do not build with YG2 initialization enabled alongside it. This commit adds the installer only, not a completed SDK migration or payments. Unity testing required.
