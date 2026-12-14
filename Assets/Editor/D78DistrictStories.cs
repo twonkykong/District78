@@ -14,7 +14,7 @@ namespace District78.Editor
             var root=Node("Living neighborhood",world,Vector3.zero).transform;
             string[] ru={"Славка","Ренат","Лена","Аркадий","Гена","Вера","Саныч","Костя","Нина Петровна","Дядя Федя","Кладовщик Игорь","Тренер Олег"};
             string[] en={"Slava","Renat","Lena","Arkady","Gena","Vera","Sanych","Kostya","Nina","Uncle Fedya","Igor","Coach Oleg"};
-            Vector3[] positions={V(-3.9f,0,1.1f),V(-48,0,-35),V(31,0,56),V(-54,0,22),V(20,0,68),V(5,0,67),V(60,0,22),V(48,0,-35),V(-70,0,29),V(-52,0,-60),V(-9.8f,0,-5.7f),V(58,0,48)};
+            Vector3[] positions={V(-3.9f,0,1.1f),V(-48,0,-35),V(31,0,56),V(-57,0,22),V(20,0,68),V(5,0,67),V(60,0,22),V(48,0,-35),V(-70,0,29),V(-52,0,-60),V(-9.8f,0,-5.7f),V(58,0,48)};
             Material[] outfits={Blue,Red,Teal,Wood,Ochre,Green,Blue,Red,Olive,Wood,Teal,Blue};
             for(int i=0;i<ru.Length;i++)
             {
@@ -63,7 +63,7 @@ namespace District78.Editor
                 Part("Quest object seal",s.transform,V(0,.30f,0),V(.12f,.025f,.12f),i==1?Metal:Red);s.gameObject.SetActive(false);
             }
             // Social table: actual tile geometry and accessible interaction point.
-            var table=Node("Domino courtyard table",root,V(-54,0,24)).transform;
+            var table=Node("Domino courtyard table",root,V(-57,0,24)).transform;
             Part("Table top",table,V(0,.82f,0),V(1.32f,.11f,.88f),Wood,true);
             foreach(float x in new[]{-.48f,.48f})foreach(float z in new[]{-.30f,.30f})Part("Table leg",table,V(x,.41f,z),V(.10f,.82f,.10f),Metal);
             for(int i=0;i<7;i++)
@@ -71,8 +71,8 @@ namespace District78.Editor
                 float x=(i-3)*.14f;Part("Domino tile",table,V(x,.895f,0),V(.12f,.035f,.25f),Cream);
                 for(int j=0;j<i%4;j++)Part("Domino dot",table,V(x+(j%2-.5f)*.05f,.917f,(j/2-.5f)*.08f),V(.022f,.009f,.022f),Roof);
             }
-            D78World.Bench(root,V(-54,0,25.2f));
-            Add("ДОМИНО","DOMINO",SpotKind.Domino,V(-52.7f,0,24));
+            D78World.Bench(root,V(-57,0,25.2f));
+            Add("ДОМИНО","DOMINO",SpotKind.Domino,V(-58.3f,0,24));
             // Gym annex contains two genuinely different activities, not reskins of the timing bar.
             var annex=Node("Sports club annex",root,V(54,0,48)).transform;
             Part("Annex floor",annex,V(-2.2f,.055f,0),V(4.1f,.11f,5.3f),Path,true);

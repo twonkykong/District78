@@ -84,9 +84,14 @@ namespace District78
         }
         void OpenDistrictMap()
         {
-            if(mode!=Mode.World||jobSpot||raceRunning)return;
+            if(jobSpot||raceRunning)return;
             Window(L("РАЙОН 78","DISTRICT 78"),L("Выбери место — стрелка покажет путь. Спортклуб можно открыть за 150 ₽.","Choose a destination. The compass shows the way. Open the club for 150 RUB."),
-            (L("СПОРТКЛУБ","SPORTS CLUB"),()=>RouteTo(SpotKind.ClubOffice)),(L("КВАРТИРА","APARTMENT"),()=>RouteTo(SpotKind.ApartmentEntry)),(L("РЫНОК","MARKET"),()=>RouteTo(SpotKind.Market)),(L("ПАРК","PARK"),()=>RouteTo(SpotKind.ParkChallenge)),(L("НАЗАД","BACK"),World));
+            (L("СПОРТКЛУБ","SPORTS CLUB"),()=>RouteTo(SpotKind.ClubOffice)),(L("КВАРТИРА","APARTMENT"),()=>RouteTo(SpotKind.ApartmentEntry)),(L("РЫНОК","MARKET"),()=>RouteTo(SpotKind.Market)),(L("ДРУГИЕ МЕСТА","MORE PLACES"),MoreDistrictPlaces),(L("НАЗАД","BACK"),World));
+        }
+        void MoreDistrictPlaces()
+        {
+            Window(L("МЕСТА РАЙОНА","DISTRICT PLACES"),L("Выбери занятие и следуй стрелке.","Pick an activity and follow the arrow."),
+                (L("ПАМЯТЬ","MEMORY"),()=>RouteTo(SpotKind.Memory)),(L("ДОМИНО","DOMINO"),()=>RouteTo(SpotKind.Domino)),(L("ПАРК","PARK"),()=>RouteTo(SpotKind.ParkChallenge)),(L("ПОЧТА","POST"),()=>RouteTo(SpotKind.Courier)),(L("НАЗАД","BACK"),OpenDistrictMap));
         }
         void RouteTo(SpotKind kind){mapWaypoint=FindContent(kind);World();}
         void ApplyChoiceIcon(int i,string value)

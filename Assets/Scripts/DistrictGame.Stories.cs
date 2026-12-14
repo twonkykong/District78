@@ -19,7 +19,7 @@ namespace District78
         }
         // IDs are persistent: append new quests, never reorder these IDs.
         static readonly Quest[] Quests={
-            new Quest(0,0,-1,1,45,50,12,0,"Чужой во дворе","New in the yard","Я Славка. Здесь каждый знает свой двор. Познакомься с Ренатом у гаражей — он расскажет, почему ребята спорят из-за площадки.","I'm Slava. Meet Renat by the garages; he'll explain why the crews argue over the court.","meet_1"),
+            new Quest(0,0,-1,1,45,50,12,0,"Чужой во дворе","New in the yard","Я Славка. Здесь каждый знает свой двор. Познакомься с Ренатом в юго-западном квартале — он расскажет, почему ребята спорят из-за площадки.","I'm Slava. Meet Renat in the southwest neighborhood; he'll explain why the crews argue over the court.","meet_1"),
             new Quest(1,1,0,2,70,65,15,1,"Проверка характера","Prove your resolve","Нас уважают за дело, а не за громкие слова. Выполни два подхода на любых тренажёрах.","Earn respect by doing the work. Complete two training sets.","train"),
             new Quest(2,2,1,1,85,80,20,2,"Порядок во дворе","Keep the peace","Я Лена из дружины. Если хочешь, чтобы двор был общим, помоги убрать мусор. Никому не нужно доказывать силу угрозами.","I'm Lena from the volunteer patrol. Finish a cleanup job to make the yard welcoming.","job_1"),
             new Quest(3,3,2,1,90,90,20,0,"Разговор у подъезда","A doorstep conversation","Две компании поссорились. Сыграй партию в домино с Аркадием, потом мы попробуем договориться.","Two crews have fallen out. Win a domino game with Arkady, then we can talk.","domino"),
@@ -32,7 +32,7 @@ namespace District78
             new Quest(10,9,-1,1,65,50,12,0,"Пропавший ключ","Missing key","Я потерял ключ у гаражей. Осмотрись там, пожалуйста.","Find the missing key near the garages.","collect_1"),
             new Quest(11,10,-1,1,80,65,15,0,"Рабочая смена","A work shift","На складе много коробок. Закончи одну разгрузку, помоги людям и возвращайся.","Complete an unloading job at the storage shed.","job_0"),
             new Quest(12,6,-1,1,100,75,15,0,"Спортивный мастер","Equipment master","Инвентарь сломан. Возьми подработку по ремонту и закончи её.","Finish an equipment repair job.","job_2"),
-            new Quest(13,11,-1,1,65,55,10,2,"Память чемпиона","Champion's memory","Запомни комбинацию на стенде спортклуба. Внимательность важна не меньше силы.","Win the memory challenge at the gym board.","memory"),
+            new Quest(13,11,-1,1,65,55,10,2,"Память чемпиона","Champion's memory","Найди школу памяти рядом с восточным спортклубом. Внимательность важна не меньше силы.","Win the memory challenge near the eastern sports club.","memory"),
             new Quest(14,7,-1,2,105,90,15,3,"Быстрые руки","Quick hands","Проверь реакцию на сигнальной лампе. Выиграй два испытания.","Win two reaction challenges at the signal board.","reaction"),
             new Quest(15,9,-1,1,75,65,15,0,"Книга для клуба","A book for the club","Найди книгу возле северной дорожки. В клубе будет маленькая библиотека.","Find the book near the north walkway.","collect_2"),
             new Quest(16,3,-1,1,110,85,15,0,"Доставка по району","Delivery across town","Отнеси посылку с помощью подработки доставки. Не забудь вернуться.","Complete a parcel delivery job.","job_3"),
@@ -129,19 +129,36 @@ namespace District78
         {
             StoryEvent("meet_"+npc);
             var choices=new List<(string,Action)>();
-            foreach(var q in Quests)
+            var available=new List<Quest>();
+            foreach(var q in Quests)if(q.npc==npc&&(QuestAvailable(q)||save.questState[q.id]==1))available.Add(q);
+            var tracked=Tracked();
+            available.Sort((a,b)=>
             {
-                if(q.npc!=npc||(!QuestAvailable(q)&&save.questState[q.id]!=1))continue;
+                int Rank(Quest q)=>q==tracked?0:QuestReady(q)?1:(q.id<9||q.id>=24&&q.id<=31)?2:3;
+                int rank=Rank(a).CompareTo(Rank(b));return rank!=0?rank:a.id.CompareTo(b.id);
+            });
+            foreach(var q in available)
+            {
                 if(choices.Count>=3)break;
                 Quest selected=q;
                 choices.Add(((QuestReady(q)?"✓ ":save.questState[q.id]==1?"• ":"! ")+QName(q),()=>QuestDialog(selected)));
             }
+            if(available.Count>3&&npc!=5)choices.Add((L("ВСЕ ЗАДАНИЯ","ALL QUESTS"),()=>NpcQuests(npc,0)));
             if(npc==5)choices.Add((L("ВЫБРАТЬ КОМПАНИЮ","CHOOSE A CREW"),CrewDialog));
             if(npc==3&&choices.Count<4)choices.Add((L("ЧТО СЛУЧИЛОСЬ?","WHAT HAPPENED?"),()=>ConflictDialog(npc)));
             if(npc==0&&choices.Count<4)choices.Add((L("КТО ЕСТЬ КТО?","WHO IS WHO?"),()=>Window(L("ДВОР 78","YARD 78"),L("Северные держатся вместе у гаражей. Заводские тренируются на площадке. Дружина хочет спокойных улиц. У тебя всегда есть выбор.","North gathers by the garages. Factory trains at the court. The patrol wants safe streets. Your choice is yours."),(L("НАЗАД","BACK"),()=>Talk(npc)))));
             choices.Add((L("УЙТИ","LEAVE"),World));
             string body=choices.Count>1?L("Привет. Есть дело, если хочешь помочь.","Hi. I've got something if you'd like to help."):L("Хорошего дня! Загляни позже.","Have a good day. Come back later.");
             Window(PName(npc),body,choices.ToArray());
+        }
+        void NpcQuests(int npc,int page)
+        {
+            var list=new List<Quest>();foreach(var q in Quests)if(q.npc==npc&&(QuestAvailable(q)||save.questState[q.id]==1))list.Add(q);
+            int pages=Mathf.Max(1,Mathf.CeilToInt(list.Count/3f));page=Mathf.Clamp(page,0,pages-1);
+            var actions=new List<(string,Action)>();
+            for(int i=page*3;i<Mathf.Min(list.Count,page*3+3);i++){Quest q=list[i];actions.Add((QName(q),()=>QuestDialog(q)));}
+            if(pages>1)actions.Add((L("ЕЩЁ","MORE")+" "+(page+1)+"/"+pages,()=>NpcQuests(npc,(page+1)%pages)));
+            actions.Add((L("НАЗАД","BACK"),()=>Talk(npc)));Window(PName(npc),L("Выбери задание","Choose a quest"),actions.ToArray());
         }
         void ConflictDialog(int npc)
         {

@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.AI;
 
 namespace District78
 {
@@ -159,7 +160,31 @@ namespace District78
             if(objectivePointer)objectivePointer.gameObject.SetActive(goal!=null);
             if(goal){goal.markerVisible=true;Vector3 delta=goal.transform.position-motor.transform.position;float distance=delta.magnitude;if(!nearest)prompt.text=goal.Name(en)+"  •  "+Mathf.CeilToInt(distance)+" m";
                 if(objectiveDistance)objectiveDistance.text=goal.Name(en)+"  ·  "+Mathf.CeilToInt(distance)+" m";
-                PointArrow(delta);}
+                PointArrow(RouteDirection(goal,delta));}
+        }
+        DistrictSpot routeGoal;
+        NavMeshPath cachedRoute;
+        Vector3[] routeCorners;
+        float nextRouteCheck;
+        Vector3 RouteDirection(DistrictSpot goal,Vector3 direct)
+        {
+            Vector3 position=motor.transform.position;
+            if(direct.sqrMagnitude<16f||Mathf.Abs(direct.y)>2.6f)return direct;
+            if(goal!=routeGoal||Time.unscaledTime>=nextRouteCheck)
+            {
+                routeGoal=goal;nextRouteCheck=Time.unscaledTime+.55f;routeCorners=null;
+                if(cachedRoute==null)cachedRoute=new NavMeshPath();
+                if(NavMesh.SamplePosition(position,out NavMeshHit origin,1.5f,NavMesh.AllAreas)&&
+                   NavMesh.SamplePosition(goal.transform.position,out NavMeshHit target,1.2f,NavMesh.AllAreas)&&
+                   NavMesh.CalculatePath(origin.position,target.position,NavMesh.AllAreas,cachedRoute)&&
+                   cachedRoute.status==NavMeshPathStatus.PathComplete)routeCorners=cachedRoute.corners;
+            }
+            if(routeCorners!=null)for(int i=1;i<routeCorners.Length;i++)
+            {
+                Vector3 delta=routeCorners[i]-position;delta.y=0;
+                if(delta.sqrMagnitude>2.25f)return delta;
+            }
+            return direct;
         }
         void PointArrow(Vector3 delta)
         {

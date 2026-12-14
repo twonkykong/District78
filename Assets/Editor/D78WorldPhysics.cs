@@ -69,7 +69,7 @@ namespace District78.Editor
                     var route=new NavMeshPath();
                     foreach(var s in world.GetComponentsInChildren<DistrictSpot>(true))
                     {
-                        if(s.kind!=SpotKind.Crew&&(s.kind!=SpotKind.Quest||(s.contentId!=4&&s.contentId!=5)))continue;
+                        if(s.kind!=SpotKind.Crew&&s.kind!=SpotKind.Quest&&s.kind!=SpotKind.Memory&&s.kind!=SpotKind.Reaction&&s.kind!=SpotKind.Courier&&s.kind!=SpotKind.ApartmentEntry&&s.kind!=SpotKind.ClubOffice)continue;
                         bool reachable=NavMesh.SamplePosition(s.transform.position,out NavMeshHit target,.65f,NavMesh.AllAreas)
                             &&NavMesh.CalculatePath(origin.position,target.position,NavMesh.AllAreas,route)
                             &&route.status==NavMeshPathStatus.PathComplete;

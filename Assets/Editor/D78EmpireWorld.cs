@@ -72,7 +72,7 @@ namespace District78.Editor
                 {
                     case 0:Part("Bed frame",t,V(-4.4f,.27f,2.8f),V(1.75f,.45f,2.9f),Wood,true);Part("Mattress",t,V(-4.4f,.58f,2.8f),V(1.65f,.22f,2.7f),Cream);Part("Blanket",t,V(-4.4f,.73f,2.35f),V(1.65f,.1f,1.65f),Teal);Part("Pillow",t,V(-4.4f,.75f,3.65f),V(1.2f,.18f,.55f),White);break;
                     case 1:Part("Wardrobe",t,V(4.8f,1.08f,3.5f),V(1.6f,2.1f,1.25f),Wood,true);Part("Door seam",t,V(4.8f,1.08f,2.86f),V(.035f,1.96f,.03f),Roof);break;
-                    case 2:Part("TV cabinet",t,V(0,.38f,4.0f),V(1.7f,.73f,.8f),Wood,true);Part("Tube television",t,V(0,1.02f,4.0f),V(1.15f,.65f,.61f),Roof);Part("TV screen",t,V(0,1.02f,3.67f),V(.84f,.48f,.05f),DarkGlass);break;
+                    case 2:Part("TV cabinet",t,V(2.4f,.38f,3.8f),V(1.7f,.73f,.8f),Wood,true);Part("Tube television",t,V(2.4f,1.02f,3.8f),V(1.15f,.65f,.61f),Roof);Part("TV screen",t,V(2.4f,1.02f,3.47f),V(.84f,.48f,.05f),DarkGlass);break;
                     case 3:Part("Woven rug",t,V(0,.115f,0),V(3.6f,.025f,2.7f),Rust);for(int j=0;j<5;j++)Part("Rug stripe",t,V(0,.132f,-1+j*.5f),V(3.3f,.008f,.12f),Cream);break;
                     case 4:Part("Radio cabinet",t,V(-4.6f,.55f,-2.3f),V(1.3f,1.1f,.75f),Wood,true);Part("Radio dial",t,V(-4.6f,1.12f,-2.3f),V(1.13f,.26f,.62f),Gold);break;
                     case 5:Part("Table top",t,V(3.7f,.87f,.9f),V(1.5f,.12f,1.35f),Wood,true);foreach(float x in new[]{3.13f,4.27f})foreach(float z in new[]{.42f,1.38f})Part("Table leg",t,V(x,.42f,z),V(.10f,.84f,.10f),Wood);break;
