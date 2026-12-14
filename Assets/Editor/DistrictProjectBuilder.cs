@@ -125,7 +125,7 @@ namespace District78.Editor
         }
         static void ConfigureProject()
         {
-            PlayerSettings.companyName="District78";PlayerSettings.productName="District78";PlayerSettings.bundleVersion="0.17.3";
+            PlayerSettings.companyName="District78";PlayerSettings.productName="District 78 Life Simulator";PlayerSettings.bundleVersion="0.17.3";
             UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline=null;QualitySettings.renderPipeline=null;PlayerSettings.colorSpace=ColorSpace.Gamma;PlayerSettings.defaultScreenWidth=1920;PlayerSettings.defaultScreenHeight=1080;
             PlayerSettings.runInBackground=false; // WebGL uses Unity 2022.3 platform defaults; do not override the graphics API list.
             PlayerSettings.stripEngineCode=true;PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.WebGL,ManagedStrippingLevel.Medium);

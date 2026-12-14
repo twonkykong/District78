@@ -99,10 +99,11 @@ namespace District78
         }
         void SDKReady()
         {
+            if (save==null)return;
             if (save.language == "" && !string.IsNullOrEmpty(ads.Language))
             {
                 en = ads.Language != "ru";
-                if (!started && mode == Mode.Menu) OpenWelcome();
+                if (!started && mode == Mode.Menu) { if(settingsPanel && settingsPanel.gameObject.activeSelf) Settings(); else OpenWelcome(); }
             }
             PaidReady();
             ads.MarkReady();
@@ -112,7 +113,7 @@ namespace District78
 #if YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
             YG.YG2.onGetSDKData-=DeferredInit;
 #endif
-            DisposePaid(); if (ads) ads.Initialized -= SDKReady; }
+            DisposePaid(); ReleaseLanguageArt(); if (ads) ads.Initialized -= SDKReady; }
         void OnApplicationPause(bool paused) { if(save==null)return; if (paused) { save.Store(); ads.Gameplay(false); } else if (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight) ads.Gameplay(true); }
         void OnApplicationFocus(bool focus) { if(save==null)return; if (!focus) { if (save != null) save.Store(); if (ads) ads.Gameplay(false); } else if (ads && !ads.Busy && (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight)) ads.Gameplay(true); }
         void Update()
@@ -263,6 +264,7 @@ namespace District78
             foreach(var s in spots)if(s)s.markerVisible=false; LayoutMenu(!started);
             if(settingsPanel)settingsPanel.gameObject.SetActive(false); ads.Gameplay(false); modal.gameObject.SetActive(true);
             aimBar.gameObject.SetActive(false); title.text = heading; description.text = body; audioBus.UI(DistrictAudio.Sound.MenuOpen);
+            HideLanguageChoices();
             for (int i=0;i<options.Length;i++)
             {
                 options[i].onClick.RemoveAllListeners(); options[i].interactable=true;if(options[i].targetGraphic)options[i].targetGraphic.color=Color.white; bool show = i < actions.Length; options[i].gameObject.SetActive(show);
@@ -288,13 +290,14 @@ namespace District78
             if(modalBackdrop)modalBackdrop.color=main?new Color(.045f,.075f,.085f,.24f):new Color(.035f,.055f,.065f,.74f);
             if(modalCard){bool wide=main&&Screen.width>Screen.height*1.35f;modalCard.anchorMin=modalCard.anchorMax=new Vector2(wide ? .30f : .5f,.5f);modalCard.anchoredPosition=Vector2.zero;}
             if(menuBrand)menuBrand.gameObject.SetActive(main && Screen.width>Screen.height*1.35f);
-            if(brandCaption)brandCaption.text=L("Айда на район!","District 78: Life Simulator");
+            RefreshLocalizedBrand();
             motor.preview=main;
         }
         void OpenWelcome()
         {
             Window(L("Айда на район!","District 78: Life Simulator"),L("ОСЕНЬ 1978  /  ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ\n\nТренируйся. Найди друзей. Стань чемпионом района.","AUTUMN 1978  /  YOUR STORY STARTS HERE\n\nTrain. Meet friends. Become the neighborhood champion."),
-                (save.story>0?L("ПРОДОЛЖИТЬ","CONTINUE"):L("ИГРАТЬ","PLAY"),()=>{started=true;World();}), (L("НАСТРОЙКИ","SETTINGS"),Settings), (L("СТАТИСТИКА","STATS"),Statistics),("RU / EN",()=>{en=!en;save.language=en?"en":"ru";save.Store();OpenWelcome();}));
+                (save.story>0?L("ПРОДОЛЖИТЬ","CONTINUE"):L("ИГРАТЬ","PLAY"),()=>{started=true;World();}), (L("НАСТРОЙКИ","SETTINGS"),Settings), (L("СТАТИСТИКА","STATS"),Statistics),("",()=>{}));
+            ShowLanguageChoices(3,OpenWelcome);
             hud.gameObject.SetActive(false);
         }
         void Menu()
@@ -311,7 +314,7 @@ namespace District78
         void Settings()
         {
             Window(L("НАСТРОЙКИ","SETTINGS"),L("Настрой звук, язык и графику.","Adjust sound, language and graphics."),
-                ("RU / EN",()=>{en=!en;save.language=en?"en":"ru";save.Store();Settings();}),
+                ("",()=>{}),
                 (L("ГРАФИКА: ","GRAPHICS: ")+(QualitySettings.shadows==ShadowQuality.Disable?"LOW":"HIGH"),()=>{QualitySettings.shadows=QualitySettings.shadows==ShadowQuality.Disable?ShadowQuality.All:ShadowQuality.Disable;Settings();}),
                 (L("НАЗАД","BACK"),Menu));
             modalCard.sizeDelta=new Vector2(950,820);settingsPanel.gameObject.SetActive(true);
@@ -322,6 +325,7 @@ namespace District78
             musicSlider.onValueChanged.AddListener(v=>{save.music=v;audioBus.Mix(save.music,save.effects);musicValue.text=Mathf.RoundToInt(v*100)+"%";save.Store();});
             sfxSlider.onValueChanged.AddListener(v=>{save.effects=v;audioBus.Mix(save.music,save.effects);sfxValue.text=Mathf.RoundToInt(v*100)+"%";save.Store();});
             for(int i=0;i<3;i++)((RectTransform)options[i].transform).anchoredPosition=new Vector2(0,-530-i*75);
+            ShowLanguageChoices(0,Settings);
         }
         void Statistics()
         {
