@@ -14,11 +14,8 @@ namespace District78.EditorTools
         [MenuItem("Tools/District 78/Install YG2 official source")]
         public static void Install()
         {
-            if (Directory.Exists("Assets/PluginYourGames"))
-            {
-                Debug.LogWarning("YG2 already exists. Existing installation left untouched.");
-                return;
-            }
+            bool repair = Directory.Exists("Assets/PluginYourGames");
+            if(repair && !EditorUtility.DisplayDialog("Update YG2","Replace selected official YG2 source files with the pinned compatible revision? A backup will be placed outside Assets. Your game saves will not be deleted.","Update","Cancel"))return;
             string zip = Path.Combine(Path.GetTempPath(), "D78-YG2-"+Revision+".zip");
             try
             {
@@ -35,6 +32,7 @@ namespace District78.EditorTools
                     }
                     if(request.result != UnityWebRequest.Result.Success) throw new IOException(request.error);
                 }
+                if(repair){string backup=Path.GetFullPath("D78_YG2_Backups/"+DateTime.Now.ToString("yyyyMMdd-HHmmss"));Directory.CreateDirectory(backup);ZipFile.CreateFromDirectory("Assets/PluginYourGames",Path.Combine(backup,"PluginYourGames.zip"));}
                 using(var archive=ZipFile.OpenRead(zip))
                 {
                     string[] modules={"InterstitialAdv","RewardedAdv","Payments","Storage","Authorization","Localization","EnvirData"};
@@ -51,12 +49,12 @@ namespace District78.EditorTools
                         string root=Path.GetFullPath("Assets")+Path.DirectorySeparatorChar;
                         if(!destination.StartsWith(root,StringComparison.Ordinal))throw new IOException("Invalid archive path");
                         Directory.CreateDirectory(Path.GetDirectoryName(destination));
-                        if(!File.Exists(destination))entry.ExtractToFile(destination);
+                        entry.ExtractToFile(destination,true);
                     }
                     var license=archive.Entries.FirstOrDefault(e=>e.FullName.EndsWith("/LICENSE")&&e.FullName.Count(c=>c=='/')==1);
                     if(license!=null)license.ExtractToFile("Assets/PluginYourGames/LICENSE.txt",true);
                 }
-                Debug.Log("YG2 source imported. Configure YandexGames platform and modules before replacing the native District SDK bridge. Do not initialize both SDKs.");
+                Debug.Log("YG2 pinned source installed. After compilation the compatibility checker enables the token API when available.");
             }
             catch(Exception e){Debug.LogError("YG2 install failed: "+e);}
             finally{EditorUtility.ClearProgressBar();if(File.Exists(zip))File.Delete(zip);AssetDatabase.Refresh();}

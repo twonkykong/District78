@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-#if YandexGamesPlatform_yg && Storage_yg && Payments_yg && Authorization_yg && InterstitialAdv_yg && RewardedAdv_yg
+#if D78_YG2_TOKEN_API && YandexGamesPlatform_yg && Storage_yg && Payments_yg && Authorization_yg && InterstitialAdv_yg && RewardedAdv_yg
 using YG;
 using YG.Utils.Pay;
 #endif
@@ -9,7 +9,7 @@ namespace District78
 {
     public sealed partial class DistrictGame
     {
-#if YandexGamesPlatform_yg && Storage_yg && Payments_yg && Authorization_yg && InterstitialAdv_yg && RewardedAdv_yg
+#if D78_YG2_TOKEN_API && YandexGamesPlatform_yg && Storage_yg && Payments_yg && Authorization_yg && InterstitialAdv_yg && RewardedAdv_yg
         readonly Queue<PaymentTransaction> paidQueue=new Queue<PaymentTransaction>();
         bool paidBusy,paidSubscribed,paidScreen;
         void InitializePaid(){
