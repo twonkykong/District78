@@ -67,12 +67,22 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
+#if YandexGamesPlatform_yg && Storage_yg && Payments_yg && Authorization_yg && InterstitialAdv_yg && RewardedAdv_yg
+            if(!YG.YG2.isSDKEnabled){YG.YG2.onGetSDKData+=DeferredAwake;enabled=false;return;}
+#endif
+            InitializeGame();
+        }
+#if YandexGamesPlatform_yg && Storage_yg && Payments_yg && Authorization_yg && InterstitialAdv_yg && RewardedAdv_yg
+        void DeferredAwake(){YG.YG2.onGetSDKData-=DeferredAwake;InitializeGame();enabled=true;}
+#endif
+        void InitializeGame()
+        {
             if(sceneRevision!=22 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
             Application.targetFrameRate = 60;
-            save = DistrictSave.Load(); ads.NoInterstitial=save.noInterstitial; InitializeStories(); InitializeEmpire(); InitializeCollection(); InitializeFinalFeatures(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
+            save = DistrictSave.Load(); InitializePaid(); ads.NoInterstitial=save.noInterstitial; InitializeStories(); InitializeEmpire(); InitializeCollection(); InitializeFinalFeatures(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
             audioBus.Mix(save.music, save.effects); motor.actor.Shape(save.strength);save.speedTraining=Mathf.Clamp(save.speedTraining,0,DistrictMotor.MaxSpeedTraining);motor.SetSpeedTraining(save.speedTraining);
             touch = Application.isMobilePlatform || Input.touchSupported;
             if(touch){Application.targetFrameRate=30;QualitySettings.antiAliasing=0;QualitySettings.shadowDistance=26;QualitySettings.shadowResolution=ShadowResolution.Low;QualitySettings.shadows=ShadowQuality.HardOnly;}
@@ -97,7 +107,7 @@ namespace District78
             ads.MarkReady();
             if (mode == Mode.World && started) ads.Gameplay(true);
         }
-        void OnDestroy() { if (ads) ads.Initialized -= SDKReady; }
+        void OnDestroy() { DisposePaid(); if (ads) ads.Initialized -= SDKReady; }
         void OnApplicationPause(bool paused) { if(save==null)return; if (paused) { save.Store(); ads.Gameplay(false); } else if (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight) ads.Gameplay(true); }
         void OnApplicationFocus(bool focus) { if(save==null)return; if (!focus) { if (save != null) save.Store(); if (ads) ads.Gameplay(false); } else if (ads && !ads.Busy && (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight)) ads.Gameplay(true); }
         void Update()

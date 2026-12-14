@@ -37,7 +37,7 @@ namespace District78.EditorTools
                 }
                 using(var archive=ZipFile.OpenRead(zip))
                 {
-                    string[] modules={"InterstitialAdv","RewardedAdv","Payments","Storage","Authorization","Localization"};
+                    string[] modules={"InterstitialAdv","RewardedAdv","Payments","Storage","Authorization","Localization","EnvirData"};
                     foreach(var entry in archive.Entries)
                     {
                         int slash=entry.FullName.IndexOf('/');

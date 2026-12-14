@@ -28,12 +28,17 @@ namespace District78
         public int dailyStreak;
         public string cacheDate="",dailyAdDate="";
         public bool noInterstitial;
+        public string[] processedPurchases;
         public int Level => 1 + xp / 100;
         public static DistrictSave Load()
         {
             try
             {
-                var value = JsonUtility.FromJson<DistrictSave>(PlayerPrefs.GetString("district78.v1", "{}"));
+                string json=PlayerPrefs.GetString("district78.v1","{}");
+#if YandexGamesPlatform_yg && Storage_yg && Payments_yg && Authorization_yg && InterstitialAdv_yg && RewardedAdv_yg
+                if(YG.YG2.isSDKEnabled&&!string.IsNullOrEmpty(YG.YG2.saves.district78Json))json=YG.YG2.saves.district78Json;
+#endif
+                var value = JsonUtility.FromJson<DistrictSave>(json);
                 if (value != null && value.version == 1 && value.strength >= 10) return value;
             }
             catch (Exception e) { Debug.LogWarning(e.Message); }
@@ -44,6 +49,9 @@ namespace District78
             lastSeen = DateTime.UtcNow.Ticks;
             PlayerPrefs.SetString("district78.v1", JsonUtility.ToJson(this));
             PlayerPrefs.Save();
+#if YandexGamesPlatform_yg && Storage_yg && Payments_yg && Authorization_yg && InterstitialAdv_yg && RewardedAdv_yg
+            if(YG.YG2.isSDKEnabled){YG.YG2.saves.district78Json=JsonUtility.ToJson(this);YG.YG2.SaveProgress();}
+#endif
         }
     }
 }
