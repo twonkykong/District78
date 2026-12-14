@@ -44,7 +44,7 @@ namespace District78
         }
         void ExtrasMenu()
         {
-            Window(L("ДОПОЛНИТЕЛЬНО","MORE"),L("Коллекции, статистика и награды.","Collections, stats and rewards."),(L("КОЛЛЕКЦИЯ","ALBUM"),Album),(L("МОНЕТЫ И НАГРАДЫ","COINS & REWARDS"),CoinMenu),(L("НАГРАДЫ ДНЯ","DAILY REWARDS"),DailyRewards),(L("СТАТИСТИКА","STATS"),Statistics),(L("НАЗАД","BACK"),Menu));
+            Window(L("ДОПОЛНИТЕЛЬНО","MORE"),L("Коллекции, статистика и награды.","Collections, stats and rewards."),(L("КОЛЛЕКЦИЯ","ALBUM"),Album),(L("МОНЕТЫ И НАГРАДЫ","COINS & REWARDS"),CoinMenu),(L("НАГРАДЫ ДНЯ","DAILY REWARDS"),DailyRewards),(L("ОЦЕНИТЬ ИГРУ ★","RATE GAME ★"),ReviewGame),(L("НАЗАД","BACK"),Menu));
         }
         void CoinMenu()
         {

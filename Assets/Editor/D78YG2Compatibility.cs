@@ -35,6 +35,9 @@ namespace District78.EditorTools
                 SetBool(so,"Basic.logInEditor",true);
                 SetInt(so,"Simulation.advIntervalSimulation",0);
                 SetBool(so,"Simulation.enableInterAdv",true);
+                var payType=Find("YG.Utils.Pay.PaymentTransaction");
+                bool safe=payType!=null&&yg.GetField("onPurchaseReceived")!=null&&yg.GetField("onGetPendingPurchases")!=null&&yg.GetField("onPurchaseConsumed")!=null&&yg.GetField("onPurchaseConsumeFailed")!=null&&yg.GetMethod("GetPendingPurchases",Type.EmptyTypes)!=null&&yg.GetMethod("ConsumePurchaseByToken",new[]{typeof(string)})!=null&&yg.GetMethod("SaveProgress",new[]{typeof(Action<bool>)})!=null;
+                if(safe){SetBool(so,"Payments.AutoConsume",false);SetBool(so,"Storage.saveCloud",true);SetBool(so,"Storage.saveLocal",true);SetBool(so,"Basic.syncInitSDK",true);}
                 bool dirty=so.ApplyModifiedProperties();
                 if(dirty){EditorUtility.SetDirty(info);AssetDatabase.SaveAssets();}
                 if(platformChanged)infoType.GetMethod("SetPlatform",BindingFlags.Public|BindingFlags.Static)?.Invoke(null,new object[]{"YandexGamesPlatform"});
@@ -48,6 +51,7 @@ namespace District78.EditorTools
                     if(path.Contains("/Platforms/")&&!path.Contains("/Platforms/YandexGames/"))continue;
                     pi.SetCompatibleWithPlatform(BuildTarget.WebGL,true);pi.SaveAndReimport();
                 }
+                var group=BuildTargetGroup.WebGL;var flags=PlayerSettings.GetScriptingDefineSymbolsForGroup(group).Split(';').Where(x=>!string.IsNullOrEmpty(x)).ToList();bool present=flags.Contains("D78_YG2_SAFE_PAY");if(present!=safe){flags.RemoveAll(x=>x=="D78_YG2_SAFE_PAY");if(safe)flags.Add("D78_YG2_SAFE_PAY");PlayerSettings.SetScriptingDefineSymbolsForGroup(group,string.Join(";",flags));}Debug.Log("[D78 PAY] Confirmed transaction API available="+safe);
                 if(Directory.Exists("Assets/WebGLTemplates/YandexGames"))PlayerSettings.WebGL.template="PROJECT:YandexGames";
                 Debug.Log("[D78] YG2 configured via official platform/define manager. Active target="+EditorUserBuildSettings.activeBuildTarget+"; WebGL defines="+PlayerSettings.GetScriptingDefineSymbolsForGroup(BuildTargetGroup.WebGL));
 #if YandexGamesPlatform_yg && InterstitialAdv_yg && RewardedAdv_yg

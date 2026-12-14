@@ -67,8 +67,14 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
+#if D78_YG2_SAFE_PAY && YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
+            if(!YG.YG2.isSDKEnabled){YG.YG2.onGetSDKData+=DeferredInit;enabled=false;return;}
+#endif
             InitializeGame();
         }
+ #if D78_YG2_SAFE_PAY && YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
+        void DeferredInit(){YG.YG2.onGetSDKData-=DeferredInit;InitializeGame();if(save!=null){enabled=true;SDKReady();}}
+#endif
         void InitializeGame()
         {
             if(sceneRevision!=22 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
@@ -98,14 +104,20 @@ namespace District78
                 en = ads.Language != "ru";
                 if (!started && mode == Mode.Menu) OpenWelcome();
             }
+            PaidReady();
             ads.MarkReady();
             if (mode == Mode.World && started) ads.Gameplay(true);
         }
-        void OnDestroy() { DisposePaid(); if (ads) ads.Initialized -= SDKReady; }
+        void OnDestroy() {
+#if D78_YG2_SAFE_PAY && YandexGamesPlatform_yg && Payments_yg && Storage_yg && Authorization_yg
+            YG.YG2.onGetSDKData-=DeferredInit;
+#endif
+            DisposePaid(); if (ads) ads.Initialized -= SDKReady; }
         void OnApplicationPause(bool paused) { if(save==null)return; if (paused) { save.Store(); ads.Gameplay(false); } else if (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight) ads.Gameplay(true); }
         void OnApplicationFocus(bool focus) { if(save==null)return; if (!focus) { if (save != null) save.Store(); if (ads) ads.Gameplay(false); } else if (ads && !ads.Busy && (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight)) ads.Gameplay(true); }
         void Update()
         {
+            TickPaid();
             if (ads.Busy || !started && mode != Mode.Menu) return;
             if(!started && mode==Mode.Menu && settingsPanel && !settingsPanel.gameObject.activeSelf && (layoutWidth!=Screen.width||layoutHeight!=Screen.height))LayoutMenu(true);
             if(started && mode==Mode.Menu && Input.GetKeyDown(KeyCode.Escape)){World();return;}
