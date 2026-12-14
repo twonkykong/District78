@@ -84,7 +84,7 @@ namespace District78.Editor
             }
             return Save(name,tex,Vector4.zero);
         }
-        static Sprite Save(string name,Texture2D tex,Vector4 border)
+        internal static Sprite Save(string name,Texture2D tex,Vector4 border)
         {
             string path="Assets/Sprites/"+name+".png";tex.Apply();File.WriteAllBytes(path,tex.EncodeToPNG());UnityEngine.Object.DestroyImmediate(tex);
             AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);

@@ -22,7 +22,9 @@ namespace District78
         public bool workView;
         bool actionCamera;float chosenAngle;
         public float speed = 4.8f;
-        public bool mobileSprint;
+        public bool mobileSprint,riding;
+        public Transform bikeModel,bikeFront,bikeBack,bikeCrank;
+        float wheelAngle;
         public bool Sprinting=>!combat&&!carrying&&(mobileSprint||Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift));
         public void SetSpeedTraining(int points){speed=4.8f+Mathf.Clamp(points,0,100)*.034f;}
         void Awake() { controller = GetComponent<CharacterController>(); yaw = transform.eulerAngles.y; }
@@ -37,7 +39,7 @@ namespace District78
             if (look) { Vector2 v = look.ConsumeLook(); yaw += v.x * .16f; pitch -= v.y * .12f; }
             pitch = Mathf.Clamp(pitch, 5, 58);
             Vector3 direction = Quaternion.Euler(0, yaw, 0) * new Vector3(input.x,0,input.y);
-            float run = combat ? 2.7f : carrying ? 2.7f : speed * (Sprinting ? 1.45f : 1);
+            float run = riding?Mathf.Max(12.5f,speed*1.72f):combat ? 2.7f : carrying ? 2.7f : speed * (Sprinting ? 1.45f : 1);
             Velocity = Vector3.Lerp(Velocity, direction * run, 1 - Mathf.Exp(-Time.deltaTime * 12));
             if (controller.isGrounded && vertical < 0) vertical = -2;
             vertical -= 19 * Time.deltaTime;
@@ -47,6 +49,7 @@ namespace District78
             Vector3 actual=transform.position-before;actual.y=0;
             if (direction.sqrMagnitude > .02f && !combat) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 12);
             actor.Animate(actual.magnitude/Mathf.Max(.001f,Time.deltaTime), guarding);
+            if(riding&&bikeModel){bikeModel.SetPositionAndRotation(transform.position,transform.rotation);wheelAngle+=actual.magnitude/.37f*Mathf.Rad2Deg;if(bikeFront)bikeFront.localRotation=Quaternion.Euler(wheelAngle,0,0);if(bikeBack)bikeBack.localRotation=Quaternion.Euler(wheelAngle,0,0);if(bikeCrank)bikeCrank.localRotation=Quaternion.Euler(wheelAngle*.42f,0,0);}
         }
         void LateUpdate()
         {
@@ -84,7 +87,7 @@ namespace District78
             actionCamera=false;
             Vector3 target=transform.position+Vector3.up*1.22f;
             Quaternion angle=Quaternion.Euler(pitch,yaw,0);
-            float wanted=combat?4.15f:carrying?4.35f:4.55f;
+            float wanted=riding?5.8f:combat?4.15f:carrying?4.35f:4.55f;
             cameraDistance=Mathf.Lerp(cameraDistance,wanted,1-Mathf.Exp(-Time.unscaledDeltaTime*6));
             Vector3 offset=angle * (Vector3.back * cameraDistance + Vector3.right * .42f) + Vector3.up * .48f;
             Vector3 desired=target+offset.normalized*ClearCameraDistance(target,offset);

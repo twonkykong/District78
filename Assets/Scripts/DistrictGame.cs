@@ -67,12 +67,12 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=18 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=19 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
             Application.targetFrameRate = 60;
-            save = DistrictSave.Load(); InitializeStories(); InitializeEmpire(); InitializeCollection(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
+            save = DistrictSave.Load(); InitializeStories(); InitializeEmpire(); InitializeCollection(); InitializeFinalFeatures(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
             audioBus.Mix(save.music, save.effects); motor.actor.Shape(save.strength);save.speedTraining=Mathf.Clamp(save.speedTraining,0,100);motor.SetSpeedTraining(save.speedTraining);
             touch = Application.isMobilePlatform || Input.touchSupported;
             if(touch){Application.targetFrameRate=30;QualitySettings.antiAliasing=0;QualitySettings.shadowDistance=26;QualitySettings.shadowResolution=ShadowResolution.Low;QualitySettings.shadows=ShadowQuality.HardOnly;}
@@ -107,7 +107,7 @@ namespace District78
             if(started && mode==Mode.Menu && Input.GetKeyDown(KeyCode.Escape)){World();return;}
             if (touch == false && Input.touchCount > 0) { touch = true; ApplyControls(); }
             if (Time.unscaledTime > toastUntil && toast) toast.text = "";
-            TickDistrictActivities(); TickEmpire(); TickCollection();
+            TickDistrictActivities(); TickEmpire(); TickCollection(); TickFinalFeatures();
             if (mode == Mode.World)
             {
                 save.energy = Mathf.Min(100, save.energy + Time.deltaTime * .15f);
@@ -151,8 +151,8 @@ namespace District78
             if(nearest)nearest.markerVisible=true;
             UpdateStoryMarkers();
             prompt.text = nearest ? nearest.Name(en) + L("  •  E","  •  E") : "";
-            interact.gameObject.SetActive(nearest != null);
-            interactLabel.text = L("ДЕЙСТВИЕ","INTERACT");
+            interact.gameObject.SetActive(nearest != null||motor.riding);
+            interactLabel.text = motor.riding?L("СЛЕЗТЬ","DISMOUNT"):L("ДЕЙСТВИЕ","INTERACT");
             DistrictSpot goal=null;
             if(save.story<3){SpotKind kind=save.story==0?SpotKind.Trainer:save.story==1?SpotKind.Pullups:SpotKind.Arena;foreach(var s in spots)if(s&&s.kind==kind){goal=s;break;}}
             if(save.story>=3||save.storyTracked>=0){var storyGoal=StoryGoal();if(storyGoal)goal=storyGoal;}
@@ -163,6 +163,7 @@ namespace District78
             if(goal){goal.markerVisible=true;Vector3 delta=goal.transform.position-motor.transform.position;float distance=delta.magnitude;if(!nearest)prompt.text=goal.Name(en)+"  •  "+Mathf.CeilToInt(distance)+" m";
                 if(objectiveDistance)objectiveDistance.text=goal.Name(en)+"  ·  "+Mathf.CeilToInt(distance)+" m";
                 PointArrow(RouteDirection(goal,delta));}
+            UpdateRadar(goal);
         }
         DistrictSpot routeGoal;
         NavMeshPath cachedRoute;
@@ -211,11 +212,12 @@ namespace District78
             if(sprintButton)sprintButton.gameObject.SetActive(touch&&mode==Mode.World);UpdateSprintButton();
             if(objectivePointer && mode!=Mode.World)objectivePointer.gameObject.SetActive(false);
             combatControls.gameObject.SetActive(mode == Mode.Fight);
-            interact.gameObject.SetActive(mode == Mode.World && nearest != null);
+            interact.gameObject.SetActive(mode == Mode.World && (nearest != null||motor.riding));
             menuButton.gameObject.SetActive(mode == Mode.World);
             if(journalButton){journalButton.gameObject.SetActive(mode==Mode.World);journalLabel.text=L("ЗАДАНИЯ","QUESTS");}
             if(mapButton){mapButton.gameObject.SetActive(mode==Mode.World);mapLabel.text=L("РАЙОН","MAP");}
             if(collectionButton)collectionButton.gameObject.SetActive(mode==Mode.World);
+            if(radarRoot)radarRoot.gameObject.SetActive(mode==Mode.World);
             menuLabel.text = L("МЕНЮ","MENU"); attackLabel.text = L("УДАР","PUNCH"); guardLabel.text = L("БЛОК","BLOCK"); dodgeLabel.text = L("УХОД","DODGE");
         }
         void UpdateSprintButton()
@@ -226,7 +228,7 @@ namespace District78
         }
         void World()
         {
-            EndTrainingPose(); CancelTableActivity(); HideDominoBoard();
+            EndTrainingPose(); CancelTableActivity(); HideDominoBoard(); HideAlbumGrid();
             mode = Mode.World; motor.preview=false;motor.trainingView=false; motor.workView=false; LayoutMenu(false); hud.gameObject.SetActive(true); modal.gameObject.SetActive(false); aimBar.gameObject.SetActive(false); fightStats.gameObject.SetActive(false);
             playerHp.gameObject.SetActive(false); enemyHp.gameObject.SetActive(false);
             motor.canMove = true; motor.combat = motor.guarding = guardHeld = false;motor.actor.inFight=false;rival.inFight=false;
@@ -235,7 +237,7 @@ namespace District78
         }
         void Window(string heading, string body, params (string,Action)[] actions)
         {
-            EndTrainingPose(); HideDominoBoard();
+            EndTrainingPose(); HideDominoBoard(); HideAlbumGrid();
             mode = Mode.Menu; motor.canMove = false; motor.trainingView=false;motor.workView=false;motor.actor.inFight=false;
             foreach(var s in spots)if(s)s.markerVisible=false; LayoutMenu(!started);
             if(settingsPanel)settingsPanel.gameObject.SetActive(false); ads.Gameplay(false); modal.gameObject.SetActive(true);
@@ -306,11 +308,12 @@ namespace District78
         void Interact()
         {
             if(mode!=Mode.World)return;
+            if(motor.riding){DismountBike();return;}
             if(jobSpot){JobInteract();return;}
             if(raceRunning){Notify(L("Беги к следующей отметке","Run to the next checkpoint"));return;}
             if(!nearest || !ClearInteraction(nearest.transform.position))return;
             activeSpot=nearest;
-            audioBus.UI(DistrictAudio.Sound.Use);if(InteractCollection(nearest)||InteractEmpire(nearest)||InteractDistrictContent(nearest))return;
+            audioBus.UI(DistrictAudio.Sound.Use);if(InteractFinal(nearest)||InteractCollection(nearest)||InteractEmpire(nearest)||InteractDistrictContent(nearest))return;
             switch(nearest.kind)
             {
                 case SpotKind.Trainer: Trainer(); break;
@@ -357,6 +360,7 @@ namespace District78
             if(activeSpot.standPoint){motor.Teleport(activeSpot.standPoint.position);motor.transform.rotation=activeSpot.standPoint.rotation;}
             nextPunch=Time.time;
             if(activeSpot.equipment){equipmentStart=activeSpot.equipment.position;equipmentRotation=activeSpot.equipment.rotation;}
+            VacateClubStation(activeSpot);
             motor.actor.BeginExercise(activeSpot);
         }
         void Rep()
@@ -433,9 +437,9 @@ namespace District78
         void Home()
         {
             bool daily=save.dailyDate!=DateTime.UtcNow.ToString("yyyy-MM-dd");
-            Window(L("ДОМ","HOME"),L("Отдохни и вернись к тренировкам. Ежедневный подарок: ","Rest and get back to training. Daily gift: ")+(daily?"75 ₽":L("получен","claimed")),
+            Window(L("ДОМ","HOME"),L("Отдохни и вернись к тренировкам. Ежедневный подарок: ","Rest and get back to training. Daily gift: ")+(daily?DailyAmount()+" ₽":L("получен","claimed")),
                 (L("ОТДОХНУТЬ","REST"),()=>{save.energy=100;save.Store();ads.Interstitial(World);}),
-                (daily?L("ПОДАРОК 75 ₽","GIFT 75 RUB"):L("УЖЕ ПОЛУЧЕНО","ALREADY CLAIMED"),()=>{if(daily){save.dailyDate=DateTime.UtcNow.ToString("yyyy-MM-dd");Result(75,0,0,L("ПОДАРОК","DAILY GIFT"),false);}else Home();}),
+                (L("НАГРАДЫ ДНЯ","DAILY REWARDS"),DailyRewards),
                 (L("▶  +50 ЭНЕРГИИ · РЕКЛАМА","▶  +50 ENERGY · AD"),()=>ads.Rewarded(ok=>{if(ok){save.energy=Mathf.Min(100,save.energy+50);save.Store();}else Notify(L("Реклама недоступна","Ad unavailable"));Home();})),
                 (L("КВАРТИРА","APARTMENT"),EnterApartment),
                 (L("НАЗАД","BACK"),World));

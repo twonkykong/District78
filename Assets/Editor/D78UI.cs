@@ -73,6 +73,7 @@ namespace District78.Editor
             var scaler=go.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
             var eventSystem=new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
             var safe=Stretch("Safe area",go.transform,Vector2.zero,Vector2.one);safe.gameObject.AddComponent<DistrictSafeArea>();
+            game.finalIcons=D78FinalIcons.Generate();
             var mobile=Stretch("Touch controls",safe,Vector2.zero,Vector2.one);game.mobile=mobile;
             var look=Stretch("Look swipe area",mobile,new Vector2(.36f,.12f),new Vector2(1,.83f));ImageOn(look,null,new Color(0,0,0,0),true);var pad=look.gameObject.AddComponent<DistrictTouch>();pad.cameraPad=true;game.motor.look=pad;
             var stick=Rect("Joystick",mobile,Vector2.zero,Vector2.zero,new Vector2(64,55),new Vector2(240,240));ImageOn(stick,Circle,new Color(.12f,.15f,.15f,.66f),true);
@@ -154,6 +155,7 @@ namespace District78.Editor
             game.greenZone=Stretch("Green zone",track,new Vector2(.38f,0),new Vector2(.62f,1));ImageOn(game.greenZone,D78Art.ButtonSprite,C(0x78a46c),false,true);
             game.marker=Rect("Pointer",track,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(40,70));ImageOn(game.marker,Mark,Ink);
             game.timingText=Label("Set count",game.aimBar,new Vector2(.5f,1),new Vector2(.5f,1),Vector2.zero,new Vector2(740,42),"",28,Ink,TextAnchor.MiddleCenter,true);
+            D78FinalIcons.Hud(game,hud);
             game.aimBar.gameObject.SetActive(false);modal.gameObject.SetActive(false);combat.gameObject.SetActive(false);
             Label("Revision",safe,new Vector2(0,0),new Vector2(0,0),new Vector2(24,14),new Vector2(200,24),"DISTRICT 78  /  1978",16,Paper,TextAnchor.MiddleLeft,true).gameObject.AddComponent<Shadow>().effectColor=Ink;
             // Notification layer above modal dialogs, without blocking clicks.

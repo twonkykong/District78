@@ -71,7 +71,7 @@ namespace District78.Editor
         static RuntimeAnimatorController BuildController(int id,DistrictActor actor,GameObject model)
         {
             var clips=new Dictionary<string,AnimationClip>();
-            foreach(string action in new[]{"Idle","Walk","Run","Punch","Sit","Clap","Jump","Death","Pullups","Rope","Weights","Bag","Guard","Dodge","Hit","Carry","CarryWalk","Pickup","Drop","Clean","Repair","Kick"})
+            foreach(string action in new[]{"Idle","Walk","Run","Punch","Sit","Clap","Jump","Death","Pullups","Rope","Weights","Bag","Guard","Dodge","Hit","Carry","CarryWalk","Pickup","Drop","Clean","Repair","Kick","Bike"})
                 clips[action]=Store(D78SportClips.Bake(actor,model.transform,action,null),id,action);
             string path="Assets/Animations/Characters/"+"CartoonRig10_"+Names[id]+".controller";
             var controller=AssetDatabase.LoadAssetAtPath<AnimatorController>(path);

@@ -11,11 +11,11 @@ namespace District78.Editor
     public static class DistrictProjectBuilder
     {
         public const string ScenePath=Root+"/Scenes/Yard.unity";
-        public const int Revision=18;
+        public const int Revision=19;
         public static bool CurrentSceneExists()=>File.Exists(ScenePath)&&System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(ScenePath),@"(?m)^\s*sceneRevision:\s*"+Revision+@"\s*$");
         [MenuItem("Tools/District 78/Setup Full Project",false,10)]
         public static void Setup()=>BuildYard(false);
-        [MenuItem("Tools/District 78/INSTALL UPDATE v0.16",false,0)]
+        [MenuItem("Tools/District 78/INSTALL UPDATE v0.17",false,0)]
         public static void InstallUpdate()=>BuildYard(false);
         public static void ForceInstallCurrent()=>BuildYard(true);
         public static void OpenOrInstall()=>BuildYard(false);
@@ -58,6 +58,7 @@ namespace District78.Editor
                 var expansion=D78EmpireWorld.Build(world.transform,ref spots);
                 D78LivingBlocks.Build(world.transform,ref spots);
                 D78DistrictFiller.Build(world.transform,ref spots);
+                var finalFeatures=D78FinalWorld.Build(world.transform,ref spots);
                 step="import player and rival";
                 var actor=Person("Player",Blue);actor.transform.position=spawn.position;
                 actor.broom=D78YardPolish.Broom(actor.transform);
@@ -88,7 +89,7 @@ namespace District78.Editor
                 var audio=Node("Audio mix",null,Vector3.zero).AddComponent<DistrictAudio>();
                 audio.music=Source(audio.transform,"Music",Music,true);audio.ambience=Source(audio.transform,"Ambience",Ambience,true);audio.sfx=Source(audio.transform,"Effects",null,false);
                 audio.step=Step;audio.hit=Hit;audio.success=Success;audio.click=Click;audio.recorded=D78RecordedAudio.Load();
-                game.motor=motor;game.rival=rival;game.ads=platform;game.audioBus=audio;game.spots=spots;game.spawn=spawn;game.arenaPlayer=arenaPlayer;game.arenaRival=arenaRival;game.gymUpgrades=upgrades;game.empire=expansion;
+                game.motor=motor;game.rival=rival;game.ads=platform;game.audioBus=audio;game.spots=spots;game.spawn=spawn;game.arenaPlayer=arenaPlayer;game.arenaRival=arenaRival;game.gymUpgrades=upgrades;game.empire=expansion;game.finalFeatures=finalFeatures;
                 EditorUtility.DisplayProgressBar("District 78","Creating responsive interface and mobile controls",.78f);
                 step="create interface";
                 D78UI.Build(game);
@@ -103,15 +104,15 @@ namespace District78.Editor
                 if(!EditorSceneManager.SaveScene(scene,ScenePath))throw new IOException("Failed to save "+ScenePath);
                 EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
                 AssetDatabase.SaveAssets();AssetDatabase.Refresh();
-                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.16 revision marker.");
+                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.17 revision marker.");
                 step="archive legacy folder";
                 DistrictLegacyCleanup.Archive();
                 Selection.activeObject=AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
-                Debug.Log("[District78 v0.16] INSTALL SUCCESS: "+ScenePath+". Press Play.");
+                Debug.Log("[District78 v0.17] INSTALL SUCCESS: "+ScenePath+". Press Play.");
             }
             catch(Exception e)
             {
-                Debug.LogError("[District78 v0.16] INSTALL FAILED at "+step+"\n"+e);
+                Debug.LogError("[District78 v0.17] INSTALL FAILED at "+step+"\n"+e);
                 EditorUtility.ClearProgressBar();
                 if(!string.IsNullOrEmpty(previousScene)&&File.Exists(previousScene))EditorSceneManager.OpenScene(previousScene);
                 EditorUtility.DisplayDialog("District78 installation failed",step+"\n"+e.Message+"\nSee Console for the full exception. Old local assets have not been intentionally deleted.","OK");

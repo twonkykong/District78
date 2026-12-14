@@ -14,8 +14,8 @@ namespace District78.Editor
             var rot=bones.Select(b=>b.localRotation).ToArray();
             var curves=new AnimationCurve[bones.Length,7];
             for(int i=0;i<bones.Length;i++)for(int j=0;j<7;j++)curves[i,j]=new AnimationCurve();
-            float duration=action=="Idle"?2f:action=="Walk"||action=="CarryWalk" ? .86f:action=="Run" ? .58f:action=="Pullups"?1.25f:action=="Weights"?1.1f:action=="Rope" ? .72f:action=="Bag" ? .85f:action=="Pickup"||action=="Drop"?1.1f:action=="Clean"||action=="Repair"?1.25f:action=="Punch" ? .56f:.85f;
-            bool loop=action=="Idle"||action=="Walk"||action=="Run"||action=="CarryWalk"||action=="Carry"||action=="Guard"||action=="Clean"||action=="Repair"||action=="Sit";
+            float duration=action=="Idle"?2f:action=="Walk"||action=="CarryWalk" ? .86f:action=="Run" ? .58f:action=="Bike" ? .85f:action=="Pullups"?1.25f:action=="Weights"?1.1f:action=="Rope" ? .72f:action=="Bag" ? .85f:action=="Pickup"||action=="Drop"?1.1f:action=="Clean"||action=="Repair"?1.25f:action=="Punch" ? .56f:.85f;
+            bool loop=action=="Idle"||action=="Walk"||action=="Run"||action=="CarryWalk"||action=="Carry"||action=="Guard"||action=="Clean"||action=="Repair"||action=="Sit"||action=="Bike";
             int samples=Mathf.CeilToInt(duration*30);
             var clip=new AnimationClip{name=action,frameRate=30,legacy=false};
             try
@@ -111,6 +111,7 @@ namespace District78.Editor
             else if(action=="Kick"){lift=-.05f;lean=-12*wave;rf=V(.13f,.095f+.48f*wave,.62f*wave);}
             else if(action=="Jump"){lift=.24f*wave;lf.y+=.24f*wave;rf.y+=.24f*wave;lh.y+=.25f*wave;rh.y+=.25f*wave;}
             else if(action=="Clap"){float c=Mathf.Abs(Mathf.Sin(t*3*Mathf.PI));lh=V(-.32f+.25f*c,1.35f,.34f);rh=V(.32f-.25f*c,1.35f,.34f);}
+            else if(action=="Bike"){lift=-.10f;lean=16;lh=V(-.32f,1.10f,.58f);rh=V(.32f,1.10f,.58f);lf=V(-.13f,.39f+cycle*.16f,.10f+Mathf.Cos(t*Mathf.PI*2)*.16f);rf=V(.13f,.39f-cycle*.16f,.10f-Mathf.Cos(t*Mathf.PI*2)*.16f);}
             else if(action=="Sit"){lift=-.40f;lf.z=.33f;rf.z=.33f;lh=V(-.30f,.73f,.25f);rh=V(.30f,.73f,.25f);}
             else if(action=="Death"){lift=-.38f*wave;lean=55*wave;}
             a.hips.localPosition+=V(0,lift,0);

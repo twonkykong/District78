@@ -151,7 +151,7 @@ namespace District78
             if(npc==3&&choices.Count<4)choices.Add((L("ЧТО СЛУЧИЛОСЬ?","WHAT HAPPENED?"),()=>ConflictDialog(npc)));
             if(npc==0&&choices.Count<4)choices.Add((L("КТО ЕСТЬ КТО?","WHO IS WHO?"),()=>Window(L("ДВОР 78","YARD 78"),L("Северные собираются у юго-западных гаражей. Заводские тренируются в северном парке. Дружина хочет спокойных улиц. У тебя всегда есть выбор.","North gathers by the southwest garages. Factory trains in the northern park. The patrol wants safe streets. Your choice is yours."),(L("НАЗАД","BACK"),()=>Talk(npc)))));
             choices.Add((L("УЙТИ","LEAVE"),World));
-            string body=choices.Count>1?L("Привет. Есть дело, если хочешь помочь.","Hi. I've got something if you'd like to help."):L("Хорошего дня! Загляни позже.","Have a good day. Come back later.");
+            string body=ResidentLine(npc)+(choices.Count>1?"\n"+L("Есть дело, если хочешь помочь.","I have something if you want to help."):"");
             Window(PName(npc),body,choices.ToArray());
         }
         void NpcQuests(int npc,int page)

@@ -32,13 +32,7 @@ namespace District78
             Notify(L("Найдено: ","Found: ")+L(AlbumRu[id],AlbumEn[id])+" · "+CollectionCount()+"/20");return true;
         }
         void OpenCollection(){if(mode==Mode.World&&!jobSpot&&!raceRunning)Album();}
-        void Album()
-        {
-            var actions=new (string,Action)[5];
-            for(int i=0;i<4;i++){int group=i;int n=0;for(int j=0;j<5;j++)if((save.albumMask&(1<<(i*5+j)))!=0)n++;actions[i]=(L(GroupRu[i],GroupEn[i])+"  "+n+"/5",()=>AlbumGroup(group));}
-            actions[4]=(L("НАЗАД","BACK"),World);
-            Window(L("МОЯ КОЛЛЕКЦИЯ","MY COLLECTION"),L("Найди 20 предметов в разных кварталах. Каждый набор из пяти предметов даёт награду.","Find 20 items around the district. Complete sets of five for rewards.")+"  "+CollectionCount()+"/20",actions);
-        }
+        void Album(){ShowAlbumGrid();}
         void AlbumGroup(int group)
         {
             string body="";int n=0;
@@ -50,7 +44,7 @@ namespace District78
         }
         void ExtrasMenu()
         {
-            Window(L("ДОПОЛНИТЕЛЬНО","MORE"),L("Коллекции, статистика и награды.","Collections, stats and rewards."),(L("КОЛЛЕКЦИЯ","ALBUM"),Album),(L("МОНЕТЫ И НАГРАДЫ","COINS & REWARDS"),CoinMenu),(L("СТАТИСТИКА","STATS"),Statistics),(L("НАЗАД","BACK"),Menu));
+            Window(L("ДОПОЛНИТЕЛЬНО","MORE"),L("Коллекции, статистика и награды.","Collections, stats and rewards."),(L("КОЛЛЕКЦИЯ","ALBUM"),Album),(L("МОНЕТЫ И НАГРАДЫ","COINS & REWARDS"),CoinMenu),(L("НАГРАДЫ ДНЯ","DAILY REWARDS"),DailyRewards),(L("СТАТИСТИКА","STATS"),Statistics),(L("НАЗАД","BACK"),Menu));
         }
         void CoinMenu()
         {

@@ -19,7 +19,7 @@ namespace District78
         public Transform broom;
         bool alternateRep;
         public float ActionDuration(string name)=>Duration(name);
-        public bool skinnedRig,inFight,carrying;
+        public bool skinnedRig,inFight,carrying,riding;
         public bool IsExercising=>station!=null;
         public SpotKind? ExerciseKind=>station?station.kind:(SpotKind?)null;
         DistrictSpot station;
@@ -90,7 +90,7 @@ namespace District78
         public void Shape(int strength)
         {
             // No bone scaling: mesh blend shape preserves all hand/foot targets.
-            shapeTarget=Mathf.Lerp(baseBuild,100,Mathf.SmoothStep(0,1,Mathf.Clamp01((strength-10)/290f)));
+            shapeTarget=Mathf.Lerp(baseBuild,100,Mathf.SmoothStep(0,1,Mathf.Clamp01((strength-10)/190f)));
             if(shapeCurrent==0){shapeCurrent=shapeTarget;ApplyShape();}
         }
         void ApplyShape()
@@ -101,7 +101,7 @@ namespace District78
                 for(int i=0;i<cartoonGrowth.Length&&i<cartoonRestScale.Length;i++)
                 {
                     if(!cartoonGrowth[i])continue;
-                    cartoonGrowth[i].localScale=Vector3.Scale(cartoonRestScale[i],new Vector3(1+build*.32f,1,1+build*.34f));
+                    cartoonGrowth[i].localScale=Vector3.Scale(cartoonRestScale[i],new Vector3(1+build*.53f,1,1+build*.48f));
                 }
             }
             if(bodyMeshes==null)return;
@@ -136,6 +136,7 @@ namespace District78
         public void Animate(float speed,bool guard=false)
         {
             if(!animator)return;
+            if(riding){State("Bike");animator.speed=speed>.12f?Mathf.Clamp(speed/8f,.55f,1.65f):0;return;}
             if(station)
             {
                 if(repEnd>0&&Time.time>=repEnd)

@@ -106,6 +106,7 @@ namespace District78
             else if(s.Contains("ТРЕНАЖ")||s.Contains("СПОРТ")||s.Contains("EQUIPMENT")||s.Contains("CLUB")||s.Contains("TRAIN"))id=5;
             else if(s.Contains("РЫНОК")||s.Contains("МАГАЗИН")||s.Contains("MARKET")||s.Contains("SHOP"))id=6;
             else if(s.Contains("ЗАДАН")||s.Contains("QUEST")||s.Contains("JOURNAL")||s.Contains("АБОНЕМЕНТ")||s.Contains("PASSES"))id=7;
+            if(id<0&&finalIcons!=null){var custom=optionIcons[i];custom.gameObject.SetActive(true);custom.sprite=finalIcons[ChoiceSymbol(s)];optionLabels[i].rectTransform.offsetMin=new Vector2(72,4);return;}
             var image=optionIcons[i];bool show=id>=0&&id<activityIcons.Length&&activityIcons[id];image.gameObject.SetActive(show);if(show)image.sprite=activityIcons[id];
             optionLabels[i].rectTransform.offsetMin=new Vector2(show?72:10,4);
         }
@@ -232,14 +233,15 @@ namespace District78
                 if(ClubOwned)
                 {
                     int cap=ClubCapacity;
+                    ReserveClubStations(cap);
                     for(int i=0;i<visitorStation.Length;i++)
                     {
                         if(i>=cap){visitTime[i]=0;visitorStation[i]=-1;continue;}
-                        if(visitorStation[i]<0){visitorStation[i]=i%save.clubStations;visitTime[i]=-i*2.7f;}
+                        if(visitorStation[i]<0)continue;
                         visitTime[i]+=dt;
                         if(visitTime[i]>=VisitDuration)
                         {
-                            visitTime[i]=0;visitorStation[i]=(visitorStation[i]+cap)%save.clubStations;
+                            visitTime[i]=0;visitorStation[i]=-1;
                             int amount=Mathf.Min(ClubPrice,Mathf.Max(0,20000-save.clubCash));save.clubCash+=amount;save.clubLifetime+=amount;save.clubVisits++;
                             if((empire.clubEntry.position-motor.transform.position).sqrMagnitude<250)audioBus.At(DistrictAudio.Sound.Coin,empire.clubEntry.position,.45f);
                         }
@@ -248,6 +250,33 @@ namespace District78
                 if(saveClock>20){saveClock=0;save.Store();}
             }
             UpdateVisitors();
+        }
+        readonly bool[] stationTaken=new bool[24];
+        int allocationCursor;
+        void ReserveClubStations(int cap)
+        {
+            Array.Clear(stationTaken,0,stationTaken.Length);
+            if(mode==Mode.Training&&activeSpot&&empire.trainingSpots!=null)
+                for(int s=0;s<empire.trainingSpots.Length;s++)if(empire.trainingSpots[s]==activeSpot)stationTaken[s]=true;
+            for(int i=0;i<visitorStation.Length;i++)
+            {
+                int s=visitorStation[i];if(i>=cap||s<0||s>=save.clubStations||stationTaken[s]){visitorStation[i]=-1;continue;}stationTaken[s]=true;
+            }
+            for(int i=0;i<cap;i++)if(visitorStation[i]<0)
+                for(int j=0;j<save.clubStations;j++)
+                {
+                    int s=(allocationCursor+j)%save.clubStations;if(stationTaken[s])continue;
+                    stationTaken[s]=true;visitorStation[i]=s;visitTime[i]=-Mathf.Min(4,i*.65f);allocationCursor=(s+1)%save.clubStations;break;
+                }
+        }
+        void VacateClubStation(DistrictSpot spot)
+        {
+            if(!empire||empire.trainingSpots==null)return;
+            for(int i=0;i<visitorStation.Length;i++)if(visitorStation[i]>=0&&empire.trainingSpots[visitorStation[i]]==spot)
+            {
+                visitorStation[i]=-1;visitTime[i]=0;
+                if(i<empire.visitors.Length&&empire.visitors[i]){var a=empire.visitors[i];if(a.IsExercising)a.EndExercise();a.CancelGesture();a.gameObject.SetActive(false);displayedStation[i]=-1;}
+            }
         }
         readonly int[] displayedStation={-1,-1,-1,-1,-1,-1};
         readonly float[] previousVisit=new float[6],nextVisitorGesture=new float[6];
@@ -261,26 +290,27 @@ namespace District78
                 var a=empire.visitors[i];if(!a)continue;int station=visitorStation[i];
                 bool occupied=mode==Mode.Training&&activeSpot&&empire.trainingSpots!=null&&station>=0&&station<empire.trainingSpots.Length&&activeSpot==empire.trainingSpots[station];
                 bool visible=near&&ClubOwned&&!occupied&&station>=0&&station<empire.stations.Length&&visitTime[i]>=0&&Mathf.Abs(empire.stations[station].position.y-motor.transform.position.y)<2.6f;
-                if(!visible){if(a.gameObject.activeSelf){a.CancelGesture();a.gameObject.SetActive(false);}displayedStation[i]=-1;continue;}
+                if(!visible){if(a.gameObject.activeSelf){if(a.IsExercising)a.EndExercise();a.CancelGesture();a.gameObject.SetActive(false);}displayedStation[i]=-1;continue;}
                 Transform s=empire.stations[station];Vector3 entry=station>=12?empire.clubUpper.position:empire.clubEntry.position;
                 Vector3 aisle=new Vector3(entry.x+(i%2==0?-.75f:.75f),s.position.y,s.position.z);
                 Vector3 stand=s.position;
                 bool reset=!a.gameObject.activeSelf||displayedStation[i]!=station||visitTime[i]<previousVisit[i];
                 if(reset)
                 {
-                    a.gameObject.SetActive(true);a.CancelGesture();a.transform.position=entry;displayedStation[i]=station;visitorLeg[i]=0;nextVisitorGesture[i]=0;
+                    if(a.IsExercising)a.EndExercise();a.gameObject.SetActive(true);a.CancelGesture();a.transform.position=entry+Vector3.right*((i%3)-1)*.52f+Vector3.forward*(i/3)*.65f;displayedStation[i]=station;visitorLeg[i]=0;nextVisitorGesture[i]=0;
                 }
                 previousVisit[i]=visitTime[i];if(dt<=0)continue;
-                if(visitTime[i]>VisitDuration*.80f&&visitorLeg[i]<3){visitorLeg[i]=3;a.CancelGesture();}
+                if(visitTime[i]>VisitDuration*.80f&&visitorLeg[i]<3){visitorLeg[i]=3;if(a.IsExercising)a.EndExercise();a.CancelGesture();}
                 int leg=visitorLeg[i];
                 if(leg==2)
                 {
-                    a.transform.rotation=Quaternion.Slerp(a.transform.rotation,s.rotation,dt*7);
+                    a.transform.rotation=s.rotation;
+                    if(!a.IsExercising){a.transform.position=s.position;a.BeginExercise(empire.trainingSpots[station]);}
                     a.Animate(0);
                     if(Time.time>=nextVisitorGesture[i])
                     {
-                        nextVisitorGesture[i]=Time.time+3.8f;
-                        a.Gesture(station%4==0?"Weights":station%4==1?"Pullups":station%4==2?"Bag":"Rope");
+                        nextVisitorGesture[i]=Time.time+a.RepetitionDuration+.55f;
+                        a.Exercise();
                     }
                     continue;
                 }
