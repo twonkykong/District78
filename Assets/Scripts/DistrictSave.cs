@@ -12,6 +12,11 @@ namespace District78
         public bool claimedDaily;
         public string dailyDate = "";
         public long lastSeen;
+        public int[] questState, questProgress;
+        public int crew, crewTrust, clubTrust, neighborhoodTrust, storyTracked=-1;
+        public int races, memoryWins, dominoWins, reactionWins, collections, contracts, bestRaceMs;
+        public int dailyContractMask;
+        public string contractDate="";
         public int Level => 1 + xp / 100;
         public static DistrictSave Load()
         {

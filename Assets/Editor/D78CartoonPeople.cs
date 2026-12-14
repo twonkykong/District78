@@ -108,7 +108,7 @@ namespace District78.Editor
             {
                 bool left=i==0;Transform arm=left?a.leftArm:a.rightArm,fore=left?a.leftForearm:a.rightForearm,hand=left?a.leftHand:a.rightHand;
                 Transform thigh=left?a.leftLeg:a.rightLeg,shin=left?a.leftShin:a.rightShin,foot=left?a.leftFoot:a.rightFoot;
-                bool bare=rival||(!hero&&!coach&&!female&&id==2);
+                bool bare=rival||(!hero&&!coach&&!female&&(id==2||seed%4==0));
                 Limb(arm,fore,"Upper sleeve "+i,.17f,.20f,bare?skin:outfit,true,!bare,!bare);
                 Limb(fore,hand,"Forearm "+i,.155f,.18f,bare?skin:outfit,true,!bare,!bare);
                 g=new Geometry();g.Box(Vector3.zero,V(.145f,.16f,.14f),skin,.48f);g.Box(V(left ? .061f : -.061f,-.014f,.035f),V(.055f,.095f,.06f),skin,.42f);
@@ -120,20 +120,20 @@ namespace District78.Editor
                 Segment("Sneaker "+i,foot,foot.position,root.rotation,g);
             }
             Vector3 faceCenter=head.position+root.up*.025f;
-            g=new Geometry();g.Box(Vector3.zero,V(.43f,.43f,.37f),skin,.5f);g.Box(V(0,-.15f,.012f),V(.34f,.18f,.35f),skin,.45f);
+            g=new Geometry();g.Box(Vector3.zero,V(.43f,.43f,.37f),skin,.5f);g.Box(V(0,-.15f,.012f),V(.34f,.14f,.34f),skin,.55f);
             foreach(int s in new[]{-1,1})
             {
                 g.Box(V(s*.224f,-.016f,-.01f),V(.075f,.125f,.10f),skin,.55f);
-                g.Box(V(s*.089f,.032f,.181f),V(.091f,.123f,.032f),Color.white,.68f);
-                g.Box(V(s*.083f,.028f,.203f),V(.046f,.079f,.023f),C(0x352f35),.52f);
+                g.Box(V(s*.089f,.032f,.181f),V(.091f,.109f,.032f),Color.white,.92f);
+                g.Box(V(s*.083f,.028f,.203f),V(.049f,.073f,.023f),C(0x352f35),.85f);
                 g.Box(V(s*.083f-.009f,.052f,.217f),V(.016f,.020f,.010f),Color.white,.45f);
                 g.Box(V(s*.091f,.118f,.182f),V(.115f,.028f,.025f),hair,.40f,s*7);
             }
             g.Box(V(0,-.027f,.204f),V(.066f,.067f,.054f),skin,.55f);
-            g.Box(V(0,-.115f,.189f),V(.114f,.028f,.025f),C(0x844b3a),.45f);
+            g.Box(V(0,-.105f,.189f),V(seed%3==0 ? .09f:.114f,.024f,.025f),C(0x844b3a),.65f);
             g.Box(V(0,-.105f,.205f),V(.071f,.015f,.009f),white,.3f);
             g.Box(V(0,.142f,-.017f),V(.46f,.21f,.40f),hair,.46f);g.Box(V(0,.031f,-.135f),V(.44f,.24f,.18f),hair,.32f);
-            if(coach||(!hero&&!rival&&seed%5==0))
+            if(coach||(!hero&&!rival&&seed%4==0))
             {
                 g.Box(V(0,.216f,0),V(.48f,.12f,.40f),coach?navy:C(0x775345),.34f);g.Box(V(0,.179f,.19f),V(.34f,.045f,.19f),navy);
                 if(coach){g.Box(V(-.045f,-.081f,.196f),V(.09f,.036f,.028f),hair,.4f,-7);g.Box(V(.045f,-.081f,.196f),V(.09f,.036f,.028f),hair,.4f,7);}

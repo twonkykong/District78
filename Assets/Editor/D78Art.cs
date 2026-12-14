@@ -25,9 +25,9 @@ namespace District78.Editor
             surfaceShader=Shader.Find("District78/Courtyard");
             if(!surfaceShader||!surfaceShader.isSupported||ShaderUtil.ShaderHasError(surfaceShader)){surfaceShader=Shader.Find("District78/SafeTint");Debug.LogWarning("[District78] Using SafeTint shader fallback.");}
             if(!surfaceShader||!surfaceShader.isSupported||ShaderUtil.ShaderHasError(surfaceShader))throw new InvalidOperationException("No supported tinted world shader.");
-            Wall=M("plaster",0xf0d4ae,true); Brick=M("brick",0xc96749,true); Roof=M("roof",0x394b59,true);
-            Glass=M("glass",0x69acd4,false); Frame=M("frame",0xe4cfaa,true); Asphalt=M("asphalt",0x78838a,true); Path=M("path",0xe0c7a6,true);
-            Grass=M("grass",0x8bc34a,true); Metal=M("metal",0x31789c,false); Wood=M("wood",0xac7345,true); Skin=M("skin",0xc58c67,false);
+            Wall=M("plaster",0xe6c6a2,true); Brick=M("brick",0xc96749,true); Roof=M("roof",0x394b59,true);
+            Glass=M("glass",0x69acd4,false); Frame=M("frame",0xe4cfaa,true); Asphalt=M("asphalt",0x78838a,true); Path=M("path",0xd6c0a3,true);
+            Grass=M("grass",0x77ae46,true); Metal=M("metal",0x31789c,false); Wood=M("wood",0xac7345,true); Skin=M("skin",0xc58c67,false);
             Hair=M("hair",0x45332a,false); Pants=M("pants",0x303d48,false); Shoes=M("shoes",0xd3cbb6,false);
             Red=M("red",0xe34f3c,false); Blue=M("blue",0x347bd0,false); Cream=M("cream",0xe9d9b8,false); Green=M("green",0x65ae4a,false);
             Gold=M("gold",0xffc33c,false); White=M("white",0xf2e5ce,false);

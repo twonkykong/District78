@@ -1,0 +1,6 @@
+# District78 v0.11 — Living District
+Research basis: START official series page https://start.ru/watch/ayda and season overview https://start.ru/watch/ayda/season-1; setting and themes of a newcomer, territorial peer pressure, sport and civic patrol. All game characters, crews, dialogue and quests are original, not licensed TV characters or reenactments.
+
+Content: 9 linked story quests and 9 side quests, 12 named quest NPCs; three fictional affiliations with activity bonuses; persistent quest journal, tracking and once-only claim; 4 quest collectibles; eight-checkpoint race with record; domino matching, memory sequence, reaction challenge; 3 daily contracts; 3 additional visible gym upgrade tiers; gym annex, equipment, trophies, parked cars, corrected palette and character resting poses. Existing four jobs, sports, sparring, localization and save key are preserved.
+
+Manual QA not run: Unity compile, force rebuild scene revision 11, verify quest markers, acceptance, events and claim once, save/reload midquest, crew choice, all activity wins/losses/cancel, race route and timer, daily date reset, NPC crowd escape, gym upgrades at every level, Android touch and WebGL FPS. Check actual quest duration and tune economy after playtesting. No promise of a measured retention or playtime.

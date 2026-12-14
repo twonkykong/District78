@@ -111,6 +111,7 @@ namespace District78.Editor
             game.toast.gameObject.AddComponent<Shadow>().effectColor=Color.black;
             game.interact=MakeButton("Interact",hud,new Vector2(1,0),new Vector2(1,0),new Vector2(-42,52),new Vector2(320,120),"ДЕЙСТВИЕ",out game.interactLabel,Accent);
             game.menuButton=MakeButton("Menu",hud,new Vector2(1,1),new Vector2(1,1),new Vector2(-28,-160),new Vector2(210,68),"МЕНЮ",out game.menuLabel,Ink);
+            var journal=MakeButton("Journal",hud,new Vector2(1,1),new Vector2(1,1),new Vector2(-250,-160),new Vector2(250,68),"ЗАДАНИЯ",out game.journalLabel,Ink);game.journalButton=journal;
             game.interactLabel.fontSize=42;game.interactLabel.resizeTextMaxSize=42;
             var combat=Stretch("Combat controls",safe,Vector2.zero,Vector2.one);game.combatControls=combat;
             game.attackButton=MakeButton("Punch",combat,new Vector2(1,0),new Vector2(1,0),new Vector2(-45,65),new Vector2(160,160),"УДАР",out game.attackLabel,Accent,true);

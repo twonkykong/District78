@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace District78
 {
-    public sealed class DistrictGame : MonoBehaviour
+    public sealed partial class DistrictGame : MonoBehaviour
     {
         public int sceneRevision;
         public DistrictMotor motor;
@@ -65,17 +65,17 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=10 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=11 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
             Application.targetFrameRate = 60;
-            save = DistrictSave.Load(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
+            save = DistrictSave.Load(); InitializeStories(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
             audioBus.Mix(save.music, save.effects); motor.actor.Shape(save.strength);
             touch = Application.isMobilePlatform || Input.touchSupported;
             ads.Initialized += SDKReady;
             interact.onClick.AddListener(Interact); attackButton.onClick.AddListener(Attack); guardButton.onClick.AddListener(ToggleGuard);
-            dodgeButton.onClick.AddListener(Dodge); menuButton.onClick.AddListener(Menu);
+            dodgeButton.onClick.AddListener(Dodge); menuButton.onClick.AddListener(Menu);if(journalButton)journalButton.onClick.AddListener(OpenJournalButton);
             rival.gameObject.SetActive(false); RefreshGym();
             started=false; OpenWelcome(); RefreshHud();
         }
@@ -103,12 +103,13 @@ namespace District78
             if(started && mode==Mode.Menu && Input.GetKeyDown(KeyCode.Escape)){World();return;}
             if (touch == false && Input.touchCount > 0) { touch = true; ApplyControls(); }
             if (Time.unscaledTime > toastUntil && toast) toast.text = "";
+            TickDistrictActivities();
             if (mode == Mode.World)
             {
                 save.energy = Mathf.Min(100, save.energy + Time.deltaTime * .15f);
                 if(jobSpot)UpdateJob();else FindSpot();
                 if (Input.GetKeyDown(KeyCode.E)) Interact();
-                if (Input.GetKeyDown(KeyCode.Escape)){if(jobSpot)CancelJob();else Menu();}
+                if (Input.GetKeyDown(KeyCode.Escape)){if(jobSpot)CancelJob();else if(raceRunning)CancelRace();else Menu();}
                 if (motor.Velocity.magnitude > .8f && Time.time >= stepAt) { stepAt = Time.time + .4f; audioBus.Play(audioBus.step); }
                 if (motor.transform.position.y < -8) motor.Teleport(spawn.position);
             }
@@ -137,19 +138,22 @@ namespace District78
             nearest = null; float best = 3.2f * 3.2f;
             foreach (var s in spots)
             {
-                if(!s)continue;
+                if(!s||!s.gameObject.activeInHierarchy)continue;
                 s.markerVisible=false;
                 if(s.requiredStory>save.story)continue;
                 float dist = (s.transform.position - motor.transform.position).sqrMagnitude;
                 if (dist < best && ClearInteraction(s.transform.position)) { best = dist; nearest = s; }
             }
             if(nearest)nearest.markerVisible=true;
+            UpdateStoryMarkers();
             prompt.text = nearest ? nearest.Name(en) + L("  •  E","  •  E") : "";
             interact.gameObject.SetActive(nearest != null);
             interactLabel.text = L("ДЕЙСТВИЕ","INTERACT");
             DistrictSpot goal=null;
             if(save.story<3){SpotKind kind=save.story==0?SpotKind.Trainer:save.story==1?SpotKind.Pullups:SpotKind.Arena;foreach(var s in spots)if(s&&s.kind==kind){goal=s;break;}}
+            if(save.story>=3){var storyGoal=StoryGoal();if(storyGoal)goal=storyGoal;}
             if(!goal)goal=nearest;
+            if(raceRunning&&RaceGoal())goal=RaceGoal();
             if(objectivePointer)objectivePointer.gameObject.SetActive(goal!=null);
             if(goal){Vector3 delta=goal.transform.position-motor.transform.position;float distance=delta.magnitude;if(!nearest)prompt.text=goal.Name(en)+"  •  "+Mathf.CeilToInt(distance)+" m";
                 if(objectiveDistance)objectiveDistance.text=goal.Name(en)+"  ·  "+Mathf.CeilToInt(distance)+" m";
@@ -177,11 +181,12 @@ namespace District78
             combatControls.gameObject.SetActive(mode == Mode.Fight);
             interact.gameObject.SetActive(mode == Mode.World && nearest != null);
             menuButton.gameObject.SetActive(mode == Mode.World);
+            if(journalButton){journalButton.gameObject.SetActive(mode==Mode.World);journalLabel.text=L("ЗАДАНИЯ","QUESTS");}
             menuLabel.text = L("МЕНЮ","MENU"); attackLabel.text = L("УДАР","PUNCH"); guardLabel.text = L("БЛОК","BLOCK"); dodgeLabel.text = L("УХОД","DODGE");
         }
         void World()
         {
-            EndTrainingPose();
+            EndTrainingPose(); CancelTableActivity();
             mode = Mode.World; motor.preview=false;motor.trainingView=false; motor.workView=false; LayoutMenu(false); hud.gameObject.SetActive(true); modal.gameObject.SetActive(false); aimBar.gameObject.SetActive(false); fightStats.gameObject.SetActive(false);
             playerHp.gameObject.SetActive(false); enemyHp.gameObject.SetActive(false);
             motor.canMove = true; motor.combat = motor.guarding = guardHeld = false;motor.actor.inFight=false;rival.inFight=false;
@@ -232,9 +237,11 @@ namespace District78
         void Menu()
         {
             if(jobSpot){CancelJob();return;}
+            if(raceRunning){CancelRace();return;}
             if(!started){OpenWelcome();return;}
             Window(L("ПАУЗА","PAUSED"),L("Двор ждёт. Весь прогресс сохранён.","Your progress is saved."),
                 (L("ПРОДОЛЖИТЬ","RESUME"),World), (L("НАСТРОЙКИ","SETTINGS"),Settings), (L("СТАТИСТИКА","STATS"),Statistics),
+                (L("ЖУРНАЛ ЗАДАНИЙ","QUEST JOURNAL"),StoryJournal),
                 (L("МОБИЛЬНОЕ УПРАВЛЕНИЕ: ","TOUCH CONTROLS: ")+(touch?"ON":"OFF"),()=>{touch=!touch;Menu();}));
         }
         void Settings()
@@ -260,8 +267,10 @@ namespace District78
         {
             if(mode!=Mode.World)return;
             if(jobSpot){JobInteract();return;}
+            if(raceRunning){Notify(L("Беги к следующей отметке","Run to the next checkpoint"));return;}
             if(!nearest || !ClearInteraction(nearest.transform.position))return;
             activeSpot=nearest;
+            if(InteractDistrictContent(nearest))return;
             switch(nearest.kind)
             {
                 case SpotKind.Trainer: Trainer(); break;
@@ -328,7 +337,7 @@ namespace District78
         }
         void FinishSet()
         {
-            save.training++;if(save.story==1&&activeSpot.kind==SpotKind.Pullups)save.story=2;
+            save.training++; StoryEvent("train"); StoryEvent("sport_"+activeSpot.kind); if(perfect>=3)StoryEvent("perfect"); if(save.story==1&&activeSpot.kind==SpotKind.Pullups)save.story=2;
             Result(10+perfect*3,20+perfect*2,5,L("ПОДХОД ЗАВЕРШЁН","SET COMPLETE"),true);
         }
         void EndTrainingPose()
@@ -363,7 +372,7 @@ namespace District78
             fightStats.text=(en?foeEn[foe]:foeRu[foe])+"  •  "+(nextEnemy-Time.time<.35f?L("АТАКА!","INCOMING!"):L("СПАРРИНГ","SPARRING"));
             playerHp.value=Mathf.Clamp01(health/100);enemyHp.value=Mathf.Clamp01(enemyHealth/maxEnemy);
             if(health<=0){motor.Teleport(returnPoint);rival.gameObject.SetActive(false);playerHp.gameObject.SetActive(false);enemyHp.gameObject.SetActive(false);fightStats.gameObject.SetActive(false);Window(L("НЕ В ЭТОТ РАЗ","NOT THIS TIME"),L("Потренируйся и попробуй снова. За участие получено 10 опыта.","Train and try again. Participation earns 10 XP."),(L("ПОВТОРИТЬ","RETRY"),()=>ads.Interstitial(BeginFight)),(L("ВО ДВОР","BACK TO YARD"),()=>ads.Interstitial(World)));save.xp+=10;save.Store();}
-            else if(enemyHealth<=0){save.wins++;save.story=Mathf.Max(save.story,3);motor.Teleport(returnPoint);rival.gameObject.SetActive(false);playerHp.gameObject.SetActive(false);enemyHp.gameObject.SetActive(false);fightStats.gameObject.SetActive(false);Result(55+foe*30,40+foe*15,20+foe*8,L("ПОБЕДА!","VICTORY!"),true);}
+            else if(enemyHealth<=0){save.wins++;StoryEvent("win");save.story=Mathf.Max(save.story,3);motor.Teleport(returnPoint);rival.gameObject.SetActive(false);playerHp.gameObject.SetActive(false);enemyHp.gameObject.SetActive(false);fightStats.gameObject.SetActive(false);Result(55+foe*30,40+foe*15,20+foe*8,L("ПОБЕДА!","VICTORY!"),true);}
         }
         void Attack()
         {
@@ -375,7 +384,7 @@ namespace District78
         void Shop()
         {
             Window(L("МАГАЗИН","SHOP"),L("Рубли: ","Rubles: ")+save.money+"\n"+L("Еда восстановит энергию. Спортивная одежда открывает новый образ.","Food restores energy. Sportswear changes your look."),
-                (L("ПЕРЕКУС · 20 ₽","SNACK · 20 RUB"),()=>{if(Spend(20)){save.energy=Mathf.Min(100,save.energy+45);save.Store();}Shop();}),
+                (L("ПЕРЕКУС · 20 ₽","SNACK · 20 RUB"),()=>{if(Spend(20)){save.energy=Mathf.Min(100,save.energy+45);StoryEvent("snack");save.Store();}Shop();}),
                 (L("ОЛИМПИЙКА · 120 ₽","TRACK JACKET · 120 RUB"),()=>{if(save.outfit>0){Notify(L("Уже куплено","Already owned"));}else if(Spend(120)){save.outfit=1;save.Store();}Shop();}),
                 (L("▶  +50 ₽ · РЕКЛАМА","▶  +50 RUB · AD"),()=>ads.Rewarded(ok=>{if(ok){save.money+=50;save.Store();}else Notify(L("Реклама недоступна","Ad unavailable"));Shop();})),
                 (L("НАЗАД","BACK"),World));
@@ -527,6 +536,7 @@ namespace District78
         void FinishJob()
         {
             int amount=workKind==0?80:workKind==1?60:workKind==2?100:70;
+            StoryEvent("job");StoryEvent("job_"+workKind);DailyProgress(2);
             ResetJobCargo();save.energy=Mathf.Max(0,save.energy-6);Result(amount,35,18,L("РАБОТА ВЫПОЛНЕНА","JOB COMPLETE"),true);
         }
         void ResetJobCargo()
@@ -540,7 +550,7 @@ namespace District78
         {
             int cost=100+save.gym*150;
             Window(L("ВОССТАНОВЛЕНИЕ ЗАЛА","GYM RESTORATION"),L("Уровень зала: ","Gym level: ")+save.gym+"/"+gymUpgrades.Length+"\n"+L("Новый инвентарь и ремонт.","New equipment and renovations."),
-                (save.gym<gymUpgrades.Length?L("УЛУЧШИТЬ · ","UPGRADE · ")+cost+" ₽":L("ВСЁ УЛУЧШЕНО","FULLY UPGRADED"),()=>{if(save.gym<gymUpgrades.Length&&Spend(cost)){save.gym++;save.reputation+=25;save.Store();RefreshGym();ads.Interstitial(World);}else Upgrade();}),
+                (save.gym<gymUpgrades.Length?L("УЛУЧШИТЬ · ","UPGRADE · ")+cost+" ₽":L("ВСЁ УЛУЧШЕНО","FULLY UPGRADED"),()=>{if(save.gym<gymUpgrades.Length&&Spend(cost)){save.gym++;StoryEvent("gym");save.reputation+=25;save.Store();RefreshGym();ads.Interstitial(World);}else Upgrade();}),
                 (L("НАЗАД","BACK"),World));
         }
         bool Spend(int n){if(save.money<n){Notify(L("Недостаточно денег","Not enough money"));return false;}save.money-=n;return true;}
@@ -564,6 +574,8 @@ namespace District78
             if(energyStats)energyStats.text=L("ЭНЕРГИЯ ","ENERGY ")+Mathf.FloorToInt(save.energy)+"%";
             if(questHeading)questHeading.text=L("ЗАДАНИЕ","OBJECTIVE");
             objective.text=jobSpot?L("Подработка: ","Job: ")+delivered+"/"+workItems.Length:save.story==0?L("Найди тренера Михалыча","Find coach Mikhalych"):save.story==1?L("Сделай подход на турнике","Complete a pull-up set"):save.story==2?L("Выиграй первый спарринг","Win your first sparring match"):L("Тренируйся · побеждай · развивай зал","Train · win · restore the gym");
+            if(save.story>=3&&!jobSpot){string next=StoryHud();if(!string.IsNullOrEmpty(next))objective.text=next;}
+            if(raceRunning)objective.text=RaceHud();
             energyFill.anchorMax=new Vector2(Mathf.Clamp01(save.energy/100),1);
             if(promptPlate)promptPlate.SetActive(mode==Mode.World&&!string.IsNullOrEmpty(prompt.text));
             if(save.outfit>0&&outfitBlock==null){outfitBlock=new MaterialPropertyBlock();motor.actor.SetCartoonOutfit(true);}

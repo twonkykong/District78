@@ -49,7 +49,7 @@ namespace District78.Editor
             if(action=="Drop"){action="Pickup";t=1-t;}
             float wave=Mathf.Sin(Mathf.PI*t),cycle=Mathf.Sin(2*Mathf.PI*t);
             Vector3 lf=V(-.13f,.095f,.015f),rf=V(.13f,.095f,.015f);
-            Vector3 lh=V(-.39f,.85f,.04f),rh=V(.39f,.85f,.04f);
+            Vector3 lh=V(-.37f,.825f,.025f),rh=V(.37f,.825f,.025f);
             float lift=-.025f,lean=0,twist=0;
             bool walk=action=="Walk"||action=="Run"||action=="CarryWalk";
             if(walk)
@@ -65,7 +65,7 @@ namespace District78.Editor
                     return V(side,.095f+Mathf.Sin(u*Mathf.PI)*(run ? .20f:.11f),Mathf.Lerp(-stride*.5f,stride*.5f,Mathf.SmoothStep(0,1,u)));
                 }
                 lf=Foot(t,-.13f);rf=Foot(t+.5f,.13f);
-                lh=V(-.39f,.87f,-cycle*(run ? .32f:.22f));rh=V(.39f,.87f,cycle*(run ? .32f:.22f));
+                lh=V(-.37f,.85f,-cycle*(run ? .32f:.22f));rh=V(.37f,.85f,cycle*(run ? .32f:.22f));
             }
             if(action=="Idle")
             {

@@ -29,7 +29,10 @@ namespace District78.Editor
             }
             foreach(var actor in world.GetComponentsInChildren<DistrictActor>(true))
             {
-                var capsule=actor.gameObject.AddComponent<CapsuleCollider>();capsule.center=Vector3.up*.89f;capsule.height=2.02f;capsule.center=Vector3.up*1.01f;capsule.radius=.37f;
+                var capsule=actor.gameObject.AddComponent<CapsuleCollider>();capsule.height=2.02f;capsule.center=Vector3.up*1.01f;capsule.radius=.37f;
+                // Noncombat pedestrians are soft obstacles only. Keep static world and arena collisions solid.
+                capsule.isTrigger=true;
+                foreach(var t in actor.GetComponentsInChildren<Transform>(true))t.gameObject.layer=2;
                 var resident=actor.GetComponent<DistrictResident>();
                 if(resident)
                 {

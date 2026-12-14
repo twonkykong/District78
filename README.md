@@ -38,3 +38,6 @@ Close Unity, pull main in the actual Unity project root, reopen. Console should 
 
 ## v0.10 — animation and collision revision
 Install via Tools > District 78 > INSTALL LATEST (force rebuild). Original unit-scale joint hierarchy for cartoon characters, newly baked locomotion and action clips, side/front activity camera, larger collision envelope and prop colliders. See Docs/V010_ACCEPTANCE.md.
+
+## v0.11 District Stories
+Original branching neighborhood story, persistent quests, faction trust, daily contracts, four repeatable activities and expanded gym. Noncombat residents are nonblocking and yield on NavMesh. Install with INSTALL LATEST (force rebuild). See Docs/V011_CONTENT.md.
