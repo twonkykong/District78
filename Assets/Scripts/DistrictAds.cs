@@ -12,6 +12,7 @@ namespace District78
         [DllImport("__Internal")] static extern void D78Gameplay(int active);
         [DllImport("__Internal")] static extern void D78Ad(int reward, int requestId);
 #endif
+        public bool NoInterstitial {get;set;}
         public bool Busy { get; private set; }
         public bool Ready { get; private set; }
         public string Language { get; private set; } = "";
@@ -49,7 +50,7 @@ namespace District78
         }
         public void Interstitial(Action continuation = null)
         {
-            if (!Ready || Busy || Time.realtimeSinceStartup < nextInterstitial) { continuation?.Invoke(); return; }
+            if (NoInterstitial || !Ready || Busy || Time.realtimeSinceStartup < nextInterstitial) { continuation?.Invoke(); return; }
             nextInterstitial = Time.realtimeSinceStartup + 180;
             Request(false, _ => continuation?.Invoke());
         }

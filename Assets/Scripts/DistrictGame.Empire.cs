@@ -146,7 +146,7 @@ namespace District78
         {
             if(!ClubOwned){ClubOffice();return;}
             Window(L("КАССА","CASHIER"),save.clubCash+" ₽\n"+L("Заработано за всё время: ","Lifetime revenue: ")+save.clubLifetime+" ₽\n"+L("Клуб работает, пока ты играешь в районе.","The club operates while you play in the district."),
-            (L("ЗАБРАТЬ ДЕНЬГИ","COLLECT CASH"),()=>{int cash=save.clubCash;if(cash>0){save.clubCash=0;save.money+=cash;save.Store();audioBus.At(DistrictAudio.Sound.Coin,motor.transform.position);Notify("+"+cash+" ₽");}Cashier();}),(L("НАЗАД","BACK"),ClubOffice));
+            (L("ЗАБРАТЬ ДЕНЬГИ","COLLECT CASH"),()=>{int cash=save.clubCash;if(cash>0){save.clubCash=0;save.money+=cash;save.Store();audioBus.At(DistrictAudio.Sound.Coin,motor.transform.position);Notify("+"+cash+" ₽");}Cashier();}),(L("▶ УДВОИТЬ КАССУ · РЕКЛАМА","▶ DOUBLE CASH · AD"),()=>{int cash=save.clubCash;if(cash<=0){Cashier();return;}ads.Rewarded(ok=>{if(ok){int amount=Mathf.Min(cash,save.clubCash);save.clubCash-=amount;save.money+=amount*2;save.Store();}Cashier();});}),(L("НАЗАД","BACK"),ClubOffice));
         }
         void EnterApartment()
         {

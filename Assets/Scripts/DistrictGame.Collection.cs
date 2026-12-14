@@ -51,7 +51,7 @@ namespace District78
             int wait=AdCoinWait();
             Window(L("МОНЕТЫ","COINS"),L("Смотри рекламу добровольно и получай 150 ₽. Покупки не нужны для прохождения.","Watch an optional ad for 150 RUB. No purchases are needed to play.")+"\n"+save.money+" ₽",
                 (wait>0?L("СЛЕДУЮЩАЯ НАГРАДА: ","NEXT REWARD: ")+wait+" s":L("▶ +150 ₽ · РЕКЛАМА","▶ +150 RUB · AD"),()=>{if(AdCoinWait()>0){CoinMenu();return;}ads.Rewarded(ok=>{if(ok){save.money+=150;save.lastCoinAd=DateTime.UtcNow.Ticks;save.Store();audioBus.UI(DistrictAudio.Sound.Reward);}CoinMenu();});}),
-                (L("НАЗАД","BACK"),World));
+                (L("МАГАЗИН МОНЕТ","COIN SHOP"),PaidShop),(L("НАЗАД","BACK"),World));
         }
         int AdCoinWait(){if(save.lastCoinAd<=0)return 0;return Mathf.Clamp(Mathf.CeilToInt(90-(float)((DateTime.UtcNow.Ticks-save.lastCoinAd)/(double)TimeSpan.TicksPerSecond)),0,90);}
     }

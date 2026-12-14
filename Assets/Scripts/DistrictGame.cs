@@ -67,12 +67,12 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=21 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=22 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
             Application.targetFrameRate = 60;
-            save = DistrictSave.Load(); InitializeStories(); InitializeEmpire(); InitializeCollection(); InitializeFinalFeatures(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
+            save = DistrictSave.Load(); ads.NoInterstitial=save.noInterstitial; InitializeStories(); InitializeEmpire(); InitializeCollection(); InitializeFinalFeatures(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
             audioBus.Mix(save.music, save.effects); motor.actor.Shape(save.strength);save.speedTraining=Mathf.Clamp(save.speedTraining,0,DistrictMotor.MaxSpeedTraining);motor.SetSpeedTraining(save.speedTraining);
             touch = Application.isMobilePlatform || Input.touchSupported;
             if(touch){Application.targetFrameRate=30;QualitySettings.antiAliasing=0;QualitySettings.shadowDistance=26;QualitySettings.shadowResolution=ShadowResolution.Low;QualitySettings.shadows=ShadowQuality.HardOnly;}
@@ -272,12 +272,12 @@ namespace District78
             if(modalBackdrop)modalBackdrop.color=main?new Color(.045f,.075f,.085f,.24f):new Color(.035f,.055f,.065f,.74f);
             if(modalCard){bool wide=main&&Screen.width>Screen.height*1.35f;modalCard.anchorMin=modalCard.anchorMax=new Vector2(wide ? .30f : .5f,.5f);modalCard.anchoredPosition=Vector2.zero;}
             if(menuBrand)menuBrand.gameObject.SetActive(main && Screen.width>Screen.height*1.35f);
-            if(brandCaption)brandCaption.text=L("ДВОР • 1978 • СПОРТ","YARD • 1978 • SPORT");
+            if(brandCaption)brandCaption.text=L("Айда на район!","District 78: Life Simulator");
             motor.preview=main;
         }
         void OpenWelcome()
         {
-            Window(L("РАЙОН 78","STREET LEGENDS"),L("ОСЕНЬ 1978  /  ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ\n\nТренируйся. Найди друзей. Стань чемпионом района.","AUTUMN 1978  /  YOUR STORY STARTS HERE\n\nTrain. Meet friends. Become the neighborhood champion."),
+            Window(L("Айда на район!","District 78: Life Simulator"),L("ОСЕНЬ 1978  /  ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ\n\nТренируйся. Найди друзей. Стань чемпионом района.","AUTUMN 1978  /  YOUR STORY STARTS HERE\n\nTrain. Meet friends. Become the neighborhood champion."),
                 (save.story>0?L("ПРОДОЛЖИТЬ","CONTINUE"):L("ИГРАТЬ","PLAY"),()=>{started=true;World();}), (L("НАСТРОЙКИ","SETTINGS"),Settings), (L("СТАТИСТИКА","STATS"),Statistics),("RU / EN",()=>{en=!en;save.language=en?"en":"ru";save.Store();OpenWelcome();}));
             hud.gameObject.SetActive(false);
         }
@@ -615,7 +615,7 @@ namespace District78
             save.money+=money;save.xp+=xp;save.reputation+=rep;save.Store(); rewardMoney=money;rewardXP=xp;rewardRep=rep;
             Window(heading,"+"+money+" ₽    +"+xp+" XP    +"+rep+" "+L("репутации","rep"),
                 (L("▶  УДВОИТЬ ДЕНЬГИ · РЕКЛАМА","▶  DOUBLE CASH · AD"),()=>ads.Rewarded(ok=>{if(ok&&rewardMoney>0){save.money+=rewardMoney;rewardMoney=0;save.Store();World();}else Notify(L("Реклама недоступна","Ad unavailable"));})),
-                (L("ЗАБРАТЬ","COLLECT"),()=>{rewardMoney=0;if(inter)ads.Interstitial(World);else World();}));
+                (L("ЗАБРАТЬ","COLLECT"),()=>{rewardMoney=0;ads.Interstitial(World);}));
             mode=Mode.Result; audioBus.UI(DistrictAudio.Sound.Reward);if(rewardFlash&&money>0)rewardFlash.Show("+"+money+" ₽",true);
         }
         void Notify(string message){toast.text=message;toastUntil=Time.unscaledTime+3;}

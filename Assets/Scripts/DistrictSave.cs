@@ -26,7 +26,8 @@ namespace District78
         public long lastCoinAd;
         public bool bikeOwned,entranceParcel,entranceLetter,entranceAtticFound;
         public int dailyStreak;
-        public string cacheDate="";
+        public string cacheDate="",dailyAdDate="";
+        public bool noInterstitial;
         public int Level => 1 + xp / 100;
         public static DistrictSave Load()
         {

@@ -134,13 +134,13 @@ namespace District78.Editor
             var brand=Rect("Menu identity",modal,new Vector2(.76f,.5f),new Vector2(.5f,.5f),new Vector2(0,75),new Vector2(500,500));game.menuBrand=brand;
             var plate=Rect("Logo plate",brand,new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(0,20),new Vector2(340,300));ImageOn(plate,D78CommercialArt.RedButton,Color.white,false,true);
             var num=Label("Hero number",plate,new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(0,-12),new Vector2(300,205),"78",180,Paper,TextAnchor.MiddleCenter,true);
-            Label("District wordmark",plate,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-20),new Vector2(290,52),"DISTRICT",43,Paper,TextAnchor.MiddleCenter,true);
+            Label("District wordmark",plate,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-20),new Vector2(290,52),"АЙДА",43,Paper,TextAnchor.MiddleCenter,true);
             var line=Rect("Logo line",plate,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,25),new Vector2(235,6));ImageOn(line,null,GoldColor);
             game.brandCaption=Label("Brand caption",brand,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,22),new Vector2(475,55),"ДВОР • 1978 • СПОРТ",30,Paper,TextAnchor.MiddleCenter,true);game.brandCaption.gameObject.AddComponent<Shadow>().effectColor=Ink;
             brand.gameObject.SetActive(false);
             var card=Rect("Paper modal",modal,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(950,820));game.cardBackground=ImageOn(card,D78CommercialArt.CreamPanel,Color.white,true,true);game.darkCardSprite=D78CommercialArt.DarkPanel;game.lightCardSprite=D78CommercialArt.CreamPanel;game.modalCard=card;
             var stripe=Rect("Header accent",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-14),new Vector2(860,10));ImageOn(stripe,D78Art.ButtonSprite,Accent,false,true);
-            game.modalHeader=Label("Brand",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-25),new Vector2(700,32),"DISTRICT  /  1978",22,Accent,TextAnchor.MiddleCenter,true).gameObject;
+            game.modalHeader=Label("Brand",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-25),new Vector2(700,32),"1978",22,Accent,TextAnchor.MiddleCenter,true).gameObject;
             game.title=Label("Window title",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-83),new Vector2(845,96),"",76,Ink,TextAnchor.MiddleCenter,true);
             game.description=Label("Description",card,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-183),new Vector2(800,180),"",32,Ink);
             game.options=new Button[5];game.optionLabels=new Text[5];game.optionIcons=new Image[5];game.activityIcons=D78CommercialArt.Activities;
