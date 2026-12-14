@@ -44,7 +44,7 @@ namespace District78
             Window(L("НАГРАДЫ ДНЯ","DAILY REWARDS"),L("Серия: ","Streak: ")+NextStreak()+"/7 · "+DailyAmount()+" ₽\n"+L("Тайник меняет место каждый день. Найди его и получи ещё 200 ₽.","The cache moves every day. Find it for another 200 RUB."),
                 (claimed?L("ПОЛУЧЕНО","CLAIMED"):L("ЗАБРАТЬ ","CLAIM ")+DailyAmount()+" ₽",()=>{if(save.dailyDate!=Day()){int amount=DailyAmount();save.dailyStreak=NextStreak();save.dailyDate=Day();save.money+=amount;save.Store();audioBus.UI(DistrictAudio.Sound.Reward);}DailyRewards();}),
                 (save.cacheDate==Day()?L("ТАЙНИК НАЙДЕН","CACHE FOUND"):L("НАЙТИ ТАЙНИК","FIND CACHE"),()=>{RefreshDailyCache();if(save.cacheDate!=Day()&&dailySlot>=0){mapWaypoint=finalFeatures.caches[dailySlot];World();}}),
-                (L("▶ УДВОИТЬ НАГРАДУ · РЕКЛАМА","▶ DOUBLE GIFT · AD"),()=>{if(save.dailyDate!=Day()||save.dailyAdDate==Day()){DailyRewards();return;}ads.Rewarded(ok=>{if(ok&&save.dailyAdDate!=Day()){save.dailyAdDate=Day();save.money+=DailyAmount();save.Store();}DailyRewards();});}),(L("НАЗАД","BACK"),World));
+                (L("▶ УДВОИТЬ НАГРАДУ · РЕКЛАМА","▶ DOUBLE GIFT · AD"),()=>{if(save.dailyDate!=Day()||save.dailyAdDate==Day()){Debug.Log("[D78 ADS] Daily gift requires base claim and unused daily bonus");DailyRewards();return;}ads.Rewarded(ok=>{if(ok&&save.dailyAdDate!=Day()){save.dailyAdDate=Day();save.money+=DailyAmount();save.Store();}else if(!ok)Notify(L("Реклама недоступна","Ad unavailable"));DailyRewards();});}),(L("НАЗАД","BACK"),World));
         }
         void TickFinalFeatures()
         {
