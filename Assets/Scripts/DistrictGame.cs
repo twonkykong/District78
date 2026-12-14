@@ -67,14 +67,8 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-#if YandexGamesPlatform_yg && Storage_yg && Payments_yg && Authorization_yg && InterstitialAdv_yg && RewardedAdv_yg
-            if(!YG.YG2.isSDKEnabled){YG.YG2.onGetSDKData+=DeferredAwake;enabled=false;return;}
-#endif
             InitializeGame();
         }
-#if YandexGamesPlatform_yg && Storage_yg && Payments_yg && Authorization_yg && InterstitialAdv_yg && RewardedAdv_yg
-        void DeferredAwake(){YG.YG2.onGetSDKData-=DeferredAwake;InitializeGame();enabled=true;}
-#endif
         void InitializeGame()
         {
             if(sceneRevision!=22 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
