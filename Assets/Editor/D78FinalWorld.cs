@@ -32,23 +32,11 @@ namespace District78.Editor
             Part("Entrance door",door,V(0,1.10f,.11f),V(1.60f,2.19f,.14f),Blue);
             Part("Door handle",door,V(.53f,1.1f,.21f),V(.16f,.07f,.06f),Gold);
             Part("Entrance canopy",door,V(0,2.46f,.40f),V(2.4f,.16f,1.1f),Metal);
+            Part("Entrance stoop",door,V(0,.06f,.55f),V(2.5f,.12f,1.2f),Concrete,true);
             D78World.Sign(door,"ПОДЪЕЗД 1",V(0,2.75f,.19f),Cream,.025f,180);
             data.entranceOutside=Node("Entrance outside",root,V(-14.8f,.12f,-13)).transform;
             Add("ПОДЪЕЗД 1","ENTRANCE 1",SpotKind.Entrance,data.entranceOutside.position);
-            // Separate enclosed interior avoids cutting the existing solid building geometry.
-            var inside=Node("Entrance interior",root,V(-31,16,-13)).transform;
-            Part("Entrance floor",inside,V(0,0,0),V(7,.20f,6),Concrete,true);
-            Part("Entrance back wall",inside,V(0,1.55f,3),V(7,3.1f,.20f),Wall,true);
-            foreach(float x in new[]{-3.5f,3.5f})Part("Entrance side wall",inside,V(x,1.55f,0),V(.2f,3.1f,6),Wall,true);
-            Part("Entrance front wall",inside,V(0,1.55f,-3),V(7,3.1f,.2f),Wall,true);
-            Part("Exit door",inside,V(0,1.10f,-2.87f),V(1.50f,2.20f,.1f),Blue);
-            for(int i=0;i<6;i++){float x=-2.4f+(i%3)*.65f,y=1.05f+(i/3)*.42f;Part("Mailbox",inside,V(x,y,2.80f),V(.59f,.38f,.25f),Teal);Part("Slot",inside,V(x,y+.06f,2.65f),V(.38f,.055f,.03f),Roof);}
-            Part("Notice board",inside,V(1.8f,1.65f,2.83f),V(1.8f,1.1f,.14f),Wood);for(int i=0;i<3;i++)Part("Notice",inside,V(1.25f+i*.55f,1.65f,2.73f),V(.42f,.66f,.02f),Cream);
-            for(int i=0;i<5;i++)Part("Stair step",inside,V(2.4f,.10f+i*.17f,.5f+i*.32f),V(1.35f,.2f+i*.34f,.33f),Concrete,true);
-            D78World.Sign(inside,"ПОЧТА",V(-1.75f,2.05f,2.62f),Blue,.023f);
-            data.entranceInside=Node("Entry landing",inside,V(0,.13f,-1.7f)).transform;
-            Add("ВЫХОД","EXIT",SpotKind.EntranceExit,inside.position+V(0,.12f,-2.15f));
-            Add("ПОЧТОВЫЕ ЯЩИКИ","MAILBOXES",SpotKind.Mailboxes,inside.position+V(-1.75f,.12f,1.55f));
+            D78EntranceInterior.Build(root,data,list);
             var caches=new List<DistrictSpot>();
             foreach(var s in original)
             {

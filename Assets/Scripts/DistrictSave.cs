@@ -24,7 +24,7 @@ namespace District78
         public int courierTarget,courierRuns,speedTraining;
         public int albumMask,albumRewards;
         public long lastCoinAd;
-        public bool bikeOwned,entranceParcel;
+        public bool bikeOwned,entranceParcel,entranceLetter,entranceAtticFound;
         public int dailyStreak;
         public string cacheDate="";
         public int Level => 1 + xp / 100;

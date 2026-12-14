@@ -67,7 +67,7 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=20 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=21 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
@@ -115,7 +115,7 @@ namespace District78
                 if (Input.GetKeyDown(KeyCode.E)) Interact();
                 if (Input.GetKeyDown(KeyCode.Escape)){if(jobSpot)CancelJob();else if(raceRunning)CancelRace();else Menu();}
                 if (motor.Velocity.magnitude > .8f && Time.time >= stepAt) { stepAt = Time.time + Mathf.Clamp(1.7f/motor.Velocity.magnitude,.18f,.45f); audioBus.Footstep(motor.transform.position); }
-                if (motor.transform.position.y < -8){if(motor.riding)DismountBike();motor.Teleport(spawn.position);}
+                if (motor.transform.position.y < -8){if(motor.interior)LeaveStairwell();else{if(motor.riding)DismountBike();motor.Teleport(spawn.position);}}
             }
             else if (mode == Mode.Training)
             {
@@ -144,7 +144,8 @@ namespace District78
             {
                 if(!s||!s.gameObject.activeInHierarchy)continue;
                 s.markerVisible=false;
-                if(s.requiredStory>save.story||s.kind==SpotKind.Checkpoint)continue;
+                if(s.requiredStory>save.story||s.kind==SpotKind.Checkpoint||s.kind==SpotKind.EntranceStair)continue;
+                if(motor.interior&&Mathf.Abs(s.transform.position.y-motor.transform.position.y)>.85f)continue;
                 float dist = (s.transform.position - motor.transform.position).sqrMagnitude;
                 if (dist < best && ClearInteraction(s.transform.position)) { best = dist; nearest = s; }
             }
@@ -160,10 +161,11 @@ namespace District78
             if(!goal)goal=nearest;
             if(mapWaypoint&&mapWaypoint.gameObject.activeInHierarchy){goal=mapWaypoint;if(Vector3.Distance(motor.transform.position,mapWaypoint.transform.position)<3.2f)mapWaypoint=null;}
             if(raceRunning&&RaceGoal())goal=RaceGoal();
+            if(motor.interior)goal=StairwellGoal();
             if(objectivePointer)objectivePointer.gameObject.SetActive(goal!=null);
             if(goal){goal.markerVisible=true;Vector3 delta=goal.transform.position-motor.transform.position;float distance=delta.magnitude;if(!nearest&&!nearResident)prompt.text=goal.Name(en)+"  •  "+Mathf.CeilToInt(distance)+" m";
                 if(objectiveDistance)objectiveDistance.text=goal.Name(en)+"  ·  "+Mathf.CeilToInt(distance)+" m";
-                SetNavigation(goal.transform,RouteDirection(goal,delta));}
+                SetNavigation(goal.transform,motor.interior?delta:RouteDirection(goal,delta));}
             else SetNavigation(null,Vector3.zero);
             UpdateRadar(goal);
         }
@@ -636,6 +638,7 @@ namespace District78
             RefreshAppearance();
             if(tycoonLabel){tycoonLabel.gameObject.SetActive(ClubOwned);tycoonLabel.text=L("КАССА ","CASH ")+save.clubCash.ToString("N0")+" ₽";}
             if(mapWaypoint&&!jobSpot&&!raceRunning)objective.text=L("Маршрут: ","Route: ")+mapWaypoint.Name(en);
+            if(motor.interior)objective.text=StairwellObjective();
         }
     }
 }

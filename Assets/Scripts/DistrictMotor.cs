@@ -22,7 +22,7 @@ namespace District78
         public bool workView;
         bool actionCamera;float chosenAngle;
         public float speed = 4.8f;
-        public bool mobileSprint,riding;
+        public bool mobileSprint,riding,interior;
         public Transform bikeModel,bikeFront,bikeBack,bikeCrank;
         float wheelAngle;
         public bool Sprinting=>!combat&&!carrying&&(mobileSprint||Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift));
@@ -42,7 +42,7 @@ namespace District78
             if (look) { Vector2 v = look.ConsumeLook(); yaw += v.x * .16f; pitch -= v.y * .12f; }
             pitch = Mathf.Clamp(pitch, 5, 58);
             Vector3 direction = Quaternion.Euler(0, yaw, 0) * new Vector3(input.x,0,input.y);
-            float run = riding?Mathf.Max(12.5f,speed*1.72f):combat ? 2.7f : carrying ? 2.7f : speed * (Sprinting ? 1.45f : 1);
+            float run = interior?Mathf.Min(4.2f,speed):riding?Mathf.Max(12.5f,speed*1.72f):combat ? 2.7f : carrying ? 2.7f : speed * (Sprinting ? 1.45f : 1);
             Velocity = Vector3.Lerp(Velocity, direction * run, 1 - Mathf.Exp(-Time.deltaTime * 12));
             if (controller.isGrounded && vertical < 0) vertical = -2;
             vertical -= 19 * Time.deltaTime;
@@ -91,13 +91,13 @@ namespace District78
             }
             actionCamera=false;
             Vector3 target=transform.position+Vector3.up*1.22f;
-            Quaternion angle=Quaternion.Euler(pitch,yaw,0);
-            float wanted=riding?5.8f:combat?4.15f:carrying?4.35f:4.55f+Mathf.InverseLerp(8,24,groundSpeed)*.95f;
+            Quaternion angle=Quaternion.Euler(interior?Mathf.Min(pitch,19):pitch,yaw,0);
+            float wanted=interior?2.65f:riding?5.8f:combat?4.15f:carrying?4.35f:4.55f+Mathf.InverseLerp(8,24,groundSpeed)*.95f;
             cameraDistance=Mathf.Lerp(cameraDistance,wanted,1-Mathf.Exp(-Time.unscaledDeltaTime*6));
             Vector3 offset=angle * (Vector3.back * cameraDistance + Vector3.right * .42f) + Vector3.up * .48f;
             Vector3 desired=target+offset.normalized*ClearCameraDistance(target,offset);
             PlaceCamera(target,desired,12);
-            float fov=58+Mathf.InverseLerp(4.8f,23.78f,groundSpeed)*14;
+            float fov=interior?66:58+Mathf.InverseLerp(4.8f,23.78f,groundSpeed)*14;
             view.fieldOfView=Mathf.Lerp(view.fieldOfView,fov,1-Mathf.Exp(-Time.unscaledDeltaTime*5));
         }
         float ClearCameraDistance(Vector3 focus,Vector3 offset)
@@ -139,6 +139,11 @@ namespace District78
             return true;
         }
         public void StartDodge(){if(dodgeTime>0)return;dodgeTime=.38f;dodgeDirection=-transform.forward*.6f+transform.right*(Random.value>.5f ? .8f : -.8f);actor.Dodge();}
+        public void TeleportInterior(Vector3 p,float heading)
+        {
+            Teleport(p);yaw=heading;pitch=interior?17:25;transform.rotation=Quaternion.Euler(0,heading,0);cameraDistance=interior?2.65f:4.55f;
+            if(view){Vector3 focus=p+Vector3.up*1.22f;Vector3 off=Quaternion.Euler(pitch,yaw,0)*Vector3.back*cameraDistance+Vector3.up*.25f;view.transform.position=focus+off.normalized*ClearCameraDistance(focus,off);view.transform.rotation=Quaternion.LookRotation(focus-view.transform.position);}
+        }
         public void Teleport(Vector3 p) { controller.enabled = false; transform.position = p; controller.enabled = true; vertical = 0; dodgeTime=0; Velocity = Vector3.zero;groundSpeed=0; }
     }
 }

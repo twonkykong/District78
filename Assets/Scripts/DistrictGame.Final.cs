@@ -17,7 +17,7 @@ namespace District78
         DistrictResident[] chatResidents;
         DistrictResident nearResident;
         float nextResidentCheck;
-        void InitializeFinalFeatures(){chatResidents=FindObjectsOfType<DistrictResident>();RefreshDailyCache();var presentation=gameObject.AddComponent<DistrictNavigationPresentation>();presentation.game=this;}
+        void InitializeFinalFeatures(){chatResidents=FindObjectsOfType<DistrictResident>();if(finalFeatures&&finalFeatures.entranceInterior)finalFeatures.entranceInterior.SetActive(false);RefreshDailyCache();var presentation=gameObject.AddComponent<DistrictNavigationPresentation>();presentation.game=this;}
         void FindNearbyResident()
         {
             if(nearest||motor.riding){nearResident=null;nextResidentCheck=0;return;}
@@ -57,17 +57,50 @@ namespace District78
                 case SpotKind.Bicycle:
                     Window(L("ВЕЛОСИПЕД","BICYCLE"),save.bikeOwned?L("Садись и езжай. Нажми действие, чтобы слезть.","Ride with the usual controls. Press interact to dismount."):L("Купи велосипед за 350 ₽ и быстрее перемещайся по району.","Buy a bicycle for 350 RUB and travel faster."),
                     (save.bikeOwned?L("ПОЕХАЛИ","RIDE"):L("КУПИТЬ · 350 ₽","BUY · 350 RUB"),()=>{if(!save.bikeOwned){if(!Spend(350))return;save.bikeOwned=true;save.Store();}MountBike();}),(L("НАЗАД","BACK"),World));return true;
-                case SpotKind.Entrance:
-                    World();motor.Teleport(finalFeatures.entranceInside.position);audioBus.At(DistrictAudio.Sound.Door,motor.transform.position);return true;
-                case SpotKind.EntranceExit:
-                    World();motor.Teleport(finalFeatures.entranceOutside.position);audioBus.At(DistrictAudio.Sound.Door,motor.transform.position);return true;
+                case SpotKind.Entrance:EnterStairwell();return true;
+                case SpotKind.EntranceExit:LeaveStairwell();return true;
                 case SpotKind.Mailboxes:
-                    Window(L("ПОЧТОВЫЕ ЯЩИКИ","MAILBOXES"),save.entranceParcel?L("Ты уже передал письмо. Соседи благодарны.","You delivered the letter. The neighbors thank you."):L("На ящике записка: «Передайте письмо соседке». Поможешь?","A note asks you to leave a letter for a neighbor. Help?"),
-                    (save.entranceParcel?L("ГОТОВО","DONE"):L("ПЕРЕДАТЬ ПИСЬМО","DELIVER LETTER"),()=>{if(!save.entranceParcel){save.entranceParcel=true;Result(85,55,8,L("ПИСЬМО ДОСТАВЛЕНО","LETTER DELIVERED"),false);}else World();}),(L("НАЗАД","BACK"),World));return true;
+                    Window(L("ПОЧТОВЫЕ ЯЩИКИ","MAILBOXES"),save.entranceParcel?L("Письмо уже доставлено. Спасибо!","The letter has been delivered. Thank you!"):save.entranceLetter?L("Квартира 7, третий этаж. Поднимись по лестнице.","Apartment 7, floor 3. Take the stairs."):L("Соседка из квартиры 7 ждёт письмо. Отнеси его на третий этаж.","The neighbor in apartment 7 is waiting for a letter. Take it to floor 3."),
+                        (save.entranceParcel?L("ГОТОВО","DONE"):save.entranceLetter?L("ПОДНЯТЬСЯ","GO UP"):L("ВЗЯТЬ ПИСЬМО","TAKE LETTER"),()=>{if(!save.entranceParcel){save.entranceLetter=true;save.Store();}World();}),(L("НАЗАД","BACK"),World));return true;
+                case SpotKind.EntranceNeighbor:
+                    Window(L("КВАРТИРА 7","APARTMENT 7"),save.entranceParcel?L("Спасибо, что помог с письмом!","Thanks for helping with the letter!"):save.entranceLetter?L("О, наконец-то письмо! Спасибо, сосед.","Oh, my letter! Thank you, neighbor."):L("Почта обычно в ящиках на первом этаже.","The mail is usually downstairs in the mailboxes."),
+                        (save.entranceLetter&&!save.entranceParcel?L("ОТДАТЬ ПИСЬМО","DELIVER LETTER"):L("УЙТИ","LEAVE"),()=>{if(save.entranceLetter&&!save.entranceParcel){save.entranceParcel=true;save.entranceLetter=false;Result(85,55,8,L("ПИСЬМО ДОСТАВЛЕНО","LETTER DELIVERED"),false);}else World();}),(L("НАЗАД","BACK"),World));return true;
+                case SpotKind.EntranceAttic:
+                    Window(L("ТАЙНИК СОСЕДЕЙ","NEIGHBORS' CACHE"),save.entranceAtticFound?L("Здесь больше ничего нет.","Nothing else here."):L("На верхней площадке лежит коробка с запиской от соседей. Подарок за помощь району.","A box with a note from the neighbors. A gift for helping the district."),
+                        (save.entranceAtticFound?L("УЙТИ","LEAVE"):L("ЗАБРАТЬ 120 ₽","CLAIM 120 RUB"),()=>{if(!save.entranceAtticFound){save.entranceAtticFound=true;Result(120,40,5,L("НАХОДКА","FOUND"),false);}else World();}),(L("НАЗАД","BACK"),World));return true;
                 case SpotKind.DailyCache:
                     if(save.cacheDate!=Day()){save.cacheDate=Day();save.money+=200;save.xp+=35;save.Store();RefreshDailyCache();mapWaypoint=null;audioBus.UI(DistrictAudio.Sound.Found);Notify(L("Тайник! +200 ₽","Cache! +200 RUB"));}return true;
                 default:return false;
             }
+        }
+        int StairwellFloor=>Mathf.Clamp(Mathf.RoundToInt((motor.transform.position.y-finalFeatures.entranceInterior.transform.position.y)/3.4f),0,3);
+        void EnterStairwell()
+        {
+            if(!finalFeatures||!finalFeatures.entranceInterior)return;
+            World();finalFeatures.entranceInterior.SetActive(true);motor.interior=true;motor.TeleportInterior(finalFeatures.entranceInside.position,0);SetNavigation(null,Vector3.zero);audioBus.At(DistrictAudio.Sound.Door,motor.transform.position);
+        }
+        void LeaveStairwell()
+        {
+            if(!finalFeatures||!finalFeatures.entranceInterior)return;
+            World();motor.interior=false;motor.TeleportInterior(finalFeatures.entranceOutside.position,90);finalFeatures.entranceInterior.SetActive(false);SetNavigation(null,Vector3.zero);audioBus.At(DistrictAudio.Sound.Door,motor.transform.position);
+        }
+        DistrictSpot StairwellGoal()
+        {
+            if(!motor.interior||!finalFeatures)return null;
+            int floor=StairwellFloor;
+            if(save.entranceLetter&&!save.entranceParcel)
+            {
+                if(floor==2)return finalFeatures.entranceNeighbor;
+                int index=floor<2?floor*2:5;
+                return finalFeatures.entranceStairs[index];
+            }
+            if(floor>0)return finalFeatures.entranceStairs[(floor-1)*2+1];
+            return save.entranceParcel?finalFeatures.entranceExit:finalFeatures.entranceMail;
+        }
+        string StairwellObjective()
+        {
+            if(save.entranceLetter&&!save.entranceParcel)return L("Отнеси письмо · кв. 7, этаж 3","Deliver letter · apt. 7, floor 3");
+            return L("Подъезд 1 · этаж ","Entrance 1 · floor ")+(StairwellFloor+1)+"/4";
         }
         void MountBike()
         {
@@ -112,7 +145,8 @@ namespace District78
                 case SpotKind.Bicycle:return 24;
                 case SpotKind.Quest:case SpotKind.Trainer:case SpotKind.Crew:return 21;
                 case SpotKind.Home:case SpotKind.ApartmentEntry:case SpotKind.Entrance:case SpotKind.EntranceExit:case SpotKind.Furniture:return 22;
-                case SpotKind.Courier:case SpotKind.Mailboxes:return 13;
+                case SpotKind.Courier:case SpotKind.Mailboxes:case SpotKind.EntranceNeighbor:return 13;
+                case SpotKind.EntranceAttic:return 25;
                 case SpotKind.Memory:case SpotKind.Reaction:return 30;
                 case SpotKind.Domino:return 31;
                 case SpotKind.Shop:case SpotKind.Market:case SpotKind.ClubCashier:return 26;
