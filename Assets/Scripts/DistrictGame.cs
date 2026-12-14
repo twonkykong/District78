@@ -318,7 +318,7 @@ namespace District78
             save.energy=Mathf.Max(0,save.energy-2); reps++; motor.actor.Exercise(); motor.actor.Shape(save.strength);
             audioBus.Play(d<.12f?audioBus.success:audioBus.hit);Notify(d<.06f?L("ИДЕАЛЬНО!","PERFECT!"):d<.12f?L("ОТЛИЧНО!","GREAT!"):L("ЕЩЁ РАЗ","KEEP GOING"));
             for(int i=0;i<8;i++){target=UnityEngine.Random.Range(.20f,.80f);if(Mathf.Abs(target-phase)>.24f)break;}
-            if(Mathf.Abs(target-phase)<.22f)target=phase<.5f?.80f:.20f;
+            if(Mathf.Abs(target-phase)<.22f)target=phase<.5f ? .80f : .20f;
             greenZone.anchorMin=new Vector2(target-.12f,0);greenZone.anchorMax=new Vector2(target+.12f,1);greenZone.offsetMin=greenZone.offsetMax=Vector2.zero;
             if(reps>=5)repDoneAt=Time.time+motor.actor.RepetitionDuration;
         }
@@ -435,7 +435,7 @@ namespace District78
                 if(workMotion==WorkMotion.ApproachPickup||workMotion==WorkMotion.ApproachDrop)
                 {
                     bool pickup=workMotion==WorkMotion.ApproachPickup;
-                    if(motor.StepToJob(workTarget.position,pickup?.63f:.95f))
+                    if(motor.StepToJob(workTarget.position,pickup ? .63f : .95f))
                     {
                         workMotion=pickup?WorkMotion.Pickup:WorkMotion.Drop;
                         workStart=Time.time;workFrom=pickup?workTarget.position:CarryPosition();workFromRotation=pickup?workTarget.rotation:motor.transform.rotation;
@@ -492,7 +492,7 @@ namespace District78
             }
             workBusy=true;motor.canMove=false;workTarget=target;workFinish=Time.time+2.2f;
             workMotion=carried?WorkMotion.ApproachDrop:WorkMotion.ApproachPickup;
-            if(carried)workTo=workDestination.position+new Vector3((delivered%2==0?-.44f:.44f),workKind==3?.20f:.31f,(delivered/2==0?-.3f:.3f));
+            if(carried)workTo=workDestination.position+new Vector3((delivered%2==0?-.44f:.44f),workKind==3 ? .20f : .31f,(delivered/2==0?-.3f:.3f));
             audioBus.Play(audioBus.click);UpdateJob();
         }
         Vector3 CarryPosition()

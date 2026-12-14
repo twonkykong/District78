@@ -69,9 +69,13 @@ namespace District78.Editor
             var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if(!mesh){mesh=new Mesh{name="Wind leaf"};AssetDatabase.CreateAsset(mesh,path);}
             mesh.Clear();
-            mesh.vertices=new[]{V(0,0,-.55f),V(-.34f,0,0),V(0,.10f,.55f),V(.34f,0,0),V(0,.13f,0)};
-            mesh.uv=new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right,new Vector2(.5f,.5f)};
-            mesh.triangles=new[]{0,1,4,1,2,4,2,3,4,3,0,4,4,1,0,4,2,1,4,3,2,4,0,3};
+            var points=new[]{V(0,0,-.55f),V(-.34f,0,0),V(0,.10f,.55f),V(.34f,0,0),V(0,.13f,0)};
+            var uv=new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right,new Vector2(.5f,.5f)};
+            var vertices=new Vector3[10];var uvBoth=new Vector2[10];
+            for(int i=0;i<5;i++){vertices[i]=vertices[i+5]=points[i];uvBoth[i]=uvBoth[i+5]=uv[i];}
+            mesh.vertices=vertices;mesh.uv=uvBoth;
+            // Separate back-face vertices so opposite normals do not cancel.
+            mesh.triangles=new[]{0,1,4,1,2,4,2,3,4,3,0,4,9,6,5,9,7,6,9,8,7,9,5,8};
             mesh.RecalculateNormals();mesh.RecalculateBounds();EditorUtility.SetDirty(mesh);
             Wind(root,mesh,V(-6,2.8f,-12),Gold);
             Wind(root,mesh,V(5,2.8f,4),Brick);

@@ -23,7 +23,7 @@ namespace District78.Editor
                 positions[i]=bones[i].localPosition;rotations[i]=bones[i].localRotation;scales[i]=bones[i].localScale;
                 for(int j=0;j<7;j++)curves[i,j]=new AnimationCurve();
             }
-            float duration=action=="CarryWalk"&&walk?walk.length:action=="Pullups"?1.25f:action=="Weights"?1.10f:action=="Bag"?.85f:action=="Rope"?.72f:action=="Pickup"||action=="Drop"?1.10f:action=="Clean"||action=="Repair"?1.3f:.8f;
+            float duration=action=="CarryWalk"&&walk?walk.length:action=="Pullups"?1.25f:action=="Weights"?1.10f:action=="Bag" ? .85f:action=="Rope" ? .72f:action=="Pickup"||action=="Drop"?1.10f:action=="Clean"||action=="Repair"?1.3f:.8f;
             int samples=Mathf.CeilToInt(duration*30);
             var clip=new AnimationClip{name=action,frameRate=30,legacy=false};
             try
@@ -35,7 +35,7 @@ namespace District78.Editor
                     model.localPosition=modelPosition;model.localRotation=modelRotation;model.localScale=modelScale;
                     if(action=="CarryWalk"&&walk)
                     {
-                        walk.SampleAnimation(model.gameObject,Mathf.Min(t*duration,Mathf.Max(0,walk.length-.0001f)));
+                        walk.SampleAnimation(model.gameObject,frame==samples?0:Mathf.Min(t*duration,Mathf.Max(0,walk.length-.0001f)));
                         model.localPosition=modelPosition;model.localRotation=modelRotation;model.localScale=modelScale;
                     }
                     for(int i=0;i<toes.Length;i++)if(toeFeet[i])

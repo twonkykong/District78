@@ -12,6 +12,8 @@ namespace District78
         public LayerMask obstruction = ~0;
         public bool canMove = true, combat, guarding, preview, trainingView, carrying;
         float dodgeTime;
+        int jobStepFrame=-100;
+        float jobStepSpeed;
         Vector3 dodgeDirection;
         public Vector3 Velocity { get; private set; }
         CharacterController controller;
@@ -20,7 +22,7 @@ namespace District78
         void Awake() { controller = GetComponent<CharacterController>(); yaw = transform.eulerAngles.y; }
         void Update()
         {
-            if (!canMove) { Velocity = Vector3.zero; actor.Animate(0, guarding); return; }
+            if (!canMove) { Velocity = Vector3.zero; actor.Animate(Time.frameCount-jobStepFrame<=1?jobStepSpeed:0, guarding); return; }
             Vector2 input = new Vector2((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0), (Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0));
             if (stick) input += stick.Value;
             input = Vector2.ClampMagnitude(input, 1);
@@ -67,6 +69,7 @@ namespace District78
         // Short collision-aware approach so the hands meet the cargo instead of lifting it from a distance.
         public bool StepToJob(Vector3 target,float stopDistance)
         {
+            jobStepFrame=Time.frameCount;jobStepSpeed=0;
             Vector3 delta=target-transform.position;delta.y=0;
             float distance=delta.magnitude;
             if(distance>.001f)
@@ -77,7 +80,7 @@ namespace District78
                 {
                     float step=Mathf.Min(distance-stopDistance,2.1f*Time.deltaTime);
                     controller.Move(delta.normalized*step+Vector3.down*.5f*Time.deltaTime);
-                    actor.Animate(2.1f);return false;
+                    jobStepSpeed=2.1f;return false;
                 }
                 if(Quaternion.Angle(transform.rotation,facing)>5)return false;
             }
