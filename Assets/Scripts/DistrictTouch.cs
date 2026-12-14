@@ -32,6 +32,7 @@ namespace District78
         }
         public void OnPointerUp(PointerEventData e) { if (finger == e.pointerId) ResetPad(); }
         public void OnEndDrag(PointerEventData e) { if (finger == e.pointerId) ResetPad(); }
+        public void ClearInput() => ResetPad();
         void OnDisable() => ResetPad();
         void ResetPad() { finger = int.MinValue; Value = delta = Vector2.zero; if (knob) knob.anchoredPosition = Vector2.zero; }
     }

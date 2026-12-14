@@ -39,6 +39,7 @@ namespace District78
         enum Mode { World, Menu, Training, Fight, Result }
         Mode mode;
         bool en, touch, started, guardHeld;
+        bool controlsOverride, adWasBusy;
         int reps, perfect, stage, foe, rewardMoney, rewardXP, rewardRep;
         float trainingClock, target, phase, health, enemyHealth, maxEnemy, nextEnemy, nextPunch, evadeUntil, stepAt, toastUntil, boostUntil;
         Vector3 returnPoint;
@@ -84,7 +85,7 @@ namespace District78
             Application.targetFrameRate = 60;
             save = DistrictSave.Load(); InitializePaid(); ads.NoInterstitial=save.noInterstitial; InitializeStories(); InitializeEmpire(); InitializeCollection(); InitializeFinalFeatures(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
             audioBus.Mix(save.music, save.effects); motor.actor.Shape(save.strength);save.speedTraining=Mathf.Clamp(save.speedTraining,0,DistrictMotor.MaxSpeedTraining);motor.SetSpeedTraining(save.speedTraining);
-            touch = Application.isMobilePlatform || Input.touchSupported;
+            touch = Application.isMobilePlatform && !Application.isEditor;
             if(touch) ApplyMobilePerformance();
             ads.Initialized += SDKReady;
             interact.onClick.AddListener(Interact); attackButton.onClick.AddListener(Attack); guardButton.onClick.AddListener(ToggleGuard);
@@ -105,6 +106,7 @@ namespace District78
                 en = ads.Language != "ru";
                 if (!started && mode == Mode.Menu) { if(settingsPanel && settingsPanel.gameObject.activeSelf) Settings(); else OpenWelcome(); }
             }
+            if (!controlsOverride && ads.HasDeviceInfo) { touch=ads.TouchDevice; if(touch)ApplyMobilePerformance(); ApplyControls(); }
             PaidReady();
             ads.MarkReady();
             if (mode == Mode.World && started) ads.Gameplay(true);
@@ -114,15 +116,16 @@ namespace District78
             YG.YG2.onGetSDKData-=DeferredInit;
 #endif
             DisposePaid(); ReleaseLanguageArt(); if (ads) ads.Initialized -= SDKReady; }
-        void OnApplicationPause(bool paused) { if(save==null)return; if (paused) { save.Store(); ads.Gameplay(false); } else if (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight) ads.Gameplay(true); }
-        void OnApplicationFocus(bool focus) { if(save==null)return; if (!focus) { if (save != null) save.Store(); if (ads) ads.Gameplay(false); } else if (ads && !ads.Busy && (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight)) ads.Gameplay(true); }
+        void OnApplicationPause(bool paused) { if(motor)ResetPlayerInput(); if(save==null)return; if (paused) { save.Store(); ads.Gameplay(false); } else if (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight) ads.Gameplay(true); }
+        void OnApplicationFocus(bool focus) { if(motor)ResetPlayerInput(); if(save==null)return; if (!focus) { if (save != null) save.Store(); if (ads) ads.Gameplay(false); } else if (ads && !ads.Busy && (mode == Mode.World || mode == Mode.Training || mode == Mode.Fight)) ads.Gameplay(true); }
         void Update()
         {
             TickPaid();
+            if (ads.Busy != adWasBusy) { adWasBusy=ads.Busy; motor.SetInputBlocked(adWasBusy); ResetPlayerInput(); }
             if (ads.Busy || !started && mode != Mode.Menu) return;
             if(!started && mode==Mode.Menu && settingsPanel && !settingsPanel.gameObject.activeSelf && (layoutWidth!=Screen.width||layoutHeight!=Screen.height))LayoutMenu(true);
             if(started && mode==Mode.Menu && Input.GetKeyDown(KeyCode.Escape)){World();return;}
-            if (!touch && Input.touchCount > 0) { touch = true; ApplyMobilePerformance(); ApplyControls(); }
+            if (!controlsOverride && !ads.HasDeviceInfo && !Application.isEditor && !touch && Input.touchCount > 0) { touch = true; ApplyMobilePerformance(); ApplyControls(); }
             if (Time.unscaledTime > toastUntil && toast) toast.text = "";
             TickDistrictActivities(); TickEmpire(); TickCollection(); TickFinalFeatures();
             if (mode == Mode.World)
@@ -239,8 +242,11 @@ namespace District78
             QualitySettings.realtimeReflectionProbes = false;
             QualitySettings.lodBias = .65f;
         }
+        void ResetPlayerInput() { guardHeld=false; motor.ResetInput(); }
         void ApplyControls()
         {
+            ResetPlayerInput();
+            motor.touchMode=touch;
             mobile.gameObject.SetActive(touch && (mode == Mode.World || mode == Mode.Fight));
             if(mode!=Mode.World||!touch)motor.mobileSprint=false;
             if(sprintButton)sprintButton.gameObject.SetActive(touch&&mode==Mode.World);UpdateSprintButton();
@@ -281,7 +287,7 @@ namespace District78
             for (int i=0;i<options.Length;i++)
             {
                 options[i].onClick.RemoveAllListeners(); options[i].interactable=true;if(options[i].targetGraphic)options[i].targetGraphic.color=Color.white; bool show = i < actions.Length; options[i].gameObject.SetActive(show);
-                if (show) { optionLabels[i].text = actions[i].Item1; ApplyChoiceIcon(i,actions[i].Item1); Action a=actions[i].Item2; options[i].onClick.AddListener(()=>{audioBus.UI(DistrictAudio.Sound.MenuSelect);a();}); }
+                if (show) { optionLabels[i].text = actions[i].Item1; ApplyChoiceIcon(i,actions[i].Item1); Action a=actions[i].Item2; options[i].onClick.AddListener(()=>{if(ads.Busy)return;audioBus.UI(DistrictAudio.Sound.MenuSelect);a();}); }
             }
             float panelHeight=Mathf.Clamp(425+actions.Length*75,570,820);
             modalCard.sizeDelta=new Vector2(950,panelHeight);
@@ -322,7 +328,7 @@ namespace District78
             Window(L("ПАУЗА","PAUSED"),L("Двор ждёт. Весь прогресс сохранён.","Your progress is saved."),
                 (L("ПРОДОЛЖИТЬ","RESUME"),World), (L("НАСТРОЙКИ","SETTINGS"),Settings), (L("ЕЩЁ","MORE"),ExtrasMenu),
                 (L("ЖУРНАЛ ЗАДАНИЙ","QUEST JOURNAL"),StoryJournal),
-                (L("МОБИЛЬНОЕ УПРАВЛЕНИЕ: ","TOUCH CONTROLS: ")+(touch?"ON":"OFF"),()=>{touch=!touch;Menu();}));
+                (L("МОБИЛЬНОЕ УПРАВЛЕНИЕ: ","TOUCH CONTROLS: ")+(touch?"ON":"OFF"),()=>{controlsOverride=true;touch=!touch;Menu();}));
         }
         void Settings()
         {

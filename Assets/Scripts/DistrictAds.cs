@@ -13,6 +13,11 @@ namespace District78
         public bool NoInterstitial {get;set;}
         public bool Busy {get;private set;}
         public bool Ready {get;private set;}
+        public bool HasDeviceInfo {get;private set;}
+        public bool TouchDevice {get;private set;}
+        float nextInterstitial, nextRewarded;
+        bool opened;
+        const float InterstitialCooldown=60f, RewardedCooldown=5f;
         public string Language {get;private set;}="";
         public event Action Initialized;
         public bool testRewardInEditor=true;
@@ -35,25 +40,26 @@ namespace District78
         void SdkReady()
         {
             if(Ready)return;
-            YG2.infoYG.InterstitialAdv.interAdvInterval=0;
+            YG2.infoYG.InterstitialAdv.interAdvInterval=60;
             YG2.infoYG.InterstitialAdv.showFirstAdv=true;
 #if UNITY_EDITOR
-            YG2.infoYG.Simulation.advIntervalSimulation=0;
+            YG2.infoYG.Simulation.advIntervalSimulation=60;
 #endif
 #if EnvirData_yg
             Language=YG2.envir.language;
+            HasDeviceInfo=true; TouchDevice=YG2.envir.isMobile||YG2.envir.isTablet;
 #endif
             Ready=true;
             YG2.onOpenAnyAdv+=Opened;
             YG2.onCloseAnyAdv+=Closed;
             YG2.onErrorAnyAdv+=Failed;
             YG2.onRewardAdv+=Reward;
-            Debug.Log("[D78 YG2] SDK ready; interval=0; first request enabled");
+            Debug.Log("[D78 YG2] SDK ready; interval=60");
             Initialized?.Invoke();
         }
-        void Opened(){Debug.Log("[D78 YG2] Open "+placement);}
+        void Opened(){if(!Busy)return;opened=true;deadline=Time.realtimeSinceStartup+180;Debug.Log("[D78 YG2] Open "+placement);}
         void Closed(){Debug.Log("[D78 YG2] Close "+placement);Finish(earned);}
-        void Failed(){Debug.LogWarning("[D78 YG2] Error "+placement);Finish(false);}
+        void Failed(){Debug.LogWarning("[D78 YG2] Error "+placement);if(!opened)Finish(false);}
         void Reward(string id){Debug.Log("[D78 YG2] Reward "+id);if(Busy&&rewarded&&id==rewardId)earned=true;}
         void OnDestroy(){YG2.onGetSDKData-=SdkReady;YG2.onOpenAnyAdv-=Opened;YG2.onCloseAnyAdv-=Closed;YG2.onErrorAnyAdv-=Failed;YG2.onRewardAdv-=Reward;}
 #endif
@@ -73,7 +79,8 @@ namespace District78
         public void Interstitial(Action continuation=null,[CallerMemberName] string source="")
         {
 #if YandexGamesPlatform_yg && InterstitialAdv_yg && RewardedAdv_yg
-            if(Ready&&!Busy&&!NoInterstitial&&!YG2.nowAdsShow&&YG2.isTimerAdvCompleted)
+            if(Busy)return;
+            if(Ready&&!NoInterstitial&&!YG2.nowAdsShow&&YG2.isTimerAdvCompleted&&Time.realtimeSinceStartup>=nextInterstitial)
             {
                 Begin(false,_=>continuation?.Invoke(),source);
                 try{YG2.InterstitialAdvShow();}catch(Exception e){Debug.LogException(e);Finish(false);}
@@ -85,7 +92,8 @@ namespace District78
         public void Rewarded(Action<bool> callback,[CallerMemberName] string source="")
         {
 #if YandexGamesPlatform_yg && InterstitialAdv_yg && RewardedAdv_yg
-            if(Ready&&!Busy&&!YG2.nowAdsShow)
+            if(Busy)return;
+            if(Ready&&!YG2.nowAdsShow&&Time.realtimeSinceStartup>=nextRewarded)
             {
                 Begin(true,callback,source);
                 try{YG2.RewardedAdvShow(rewardId);}catch(Exception e){Debug.LogException(e);Finish(false);}
@@ -96,8 +104,8 @@ namespace District78
         }
         void Begin(bool reward,Action<bool> callback,string source)
         {
-            Busy=true;rewarded=reward;earned=false;completion=callback;placement=source;
-            rewardId="d78_"+(++serial);deadline=Time.realtimeSinceStartup+90;
+            Busy=true;opened=false;rewarded=reward;earned=false;completion=callback;placement=source;
+            rewardId="d78_"+(++serial);deadline=Time.realtimeSinceStartup+8;
             Gameplay(false);Debug.Log("[D78 YG2] Request "+source+" reward="+reward+" id="+rewardId);
         }
         void Update()
@@ -111,6 +119,8 @@ namespace District78
         void Finish(bool ok)
         {
             if(!Busy)return;Busy=false;
+            if(rewarded)nextRewarded=Time.realtimeSinceStartup+RewardedCooldown;
+            nextInterstitial=Time.realtimeSinceStartup+InterstitialCooldown;
             var cb=completion;completion=null;
             Debug.Log("[D78 YG2] Finished "+placement+" reward="+(rewarded&&ok));
             cb?.Invoke(rewarded&&ok);

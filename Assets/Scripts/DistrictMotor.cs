@@ -25,17 +25,28 @@ namespace District78
         public bool mobileSprint,riding,interior;
         public Transform bikeModel,bikeFront,bikeBack,bikeCrank;
         float wheelAngle;
-        public bool Sprinting=>!combat&&!carrying&&(mobileSprint||Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift));
+        public bool Sprinting=>!combat&&!carrying&&(mobileSprint||(!touchMode&&!waitForRelease&&(Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift))));
         public const int MaxSpeedTraining=200;
         public static float TrainedSpeed(int points){points=Mathf.Clamp(points,0,MaxSpeedTraining);return 4.8f+Mathf.Min(points,100)*.034f+Mathf.Max(0,points-100)*.082f;}
         public void SetSpeedTraining(int points){speed=TrainedSpeed(points);}
         float groundSpeed;
+        public bool touchMode;
+        bool inputBlocked, waitForRelease;
+        public void SetInputBlocked(bool value) { inputBlocked=value; ResetInput(); }
+        public void ResetInput()
+        {
+            Input.ResetInputAxes(); Velocity=Vector3.zero; groundSpeed=0; dodgeTime=0; guarding=false; mobileSprint=false; waitForRelease=true;
+            if(stick)stick.ClearInput(); if(look)look.ClearInput();
+        }
+        void OnApplicationFocus(bool focus) { ResetInput(); }
+        void OnApplicationPause(bool paused) { ResetInput(); }
         void Awake() { controller = GetComponent<CharacterController>(); yaw = transform.eulerAngles.y; }
         void Update()
         {
-            if (!canMove) { Velocity = Vector3.zero;groundSpeed=0; actor.Animate(Time.frameCount-jobStepFrame<=1?jobStepSpeed:0, guarding); return; }
+            if (!canMove || inputBlocked) { Velocity = Vector3.zero;groundSpeed=0; actor.Animate(Time.frameCount-jobStepFrame<=1?jobStepSpeed:0, guarding); return; }
             Vector2 input = new Vector2((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0), (Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0));
-            if (stick) input += stick.Value;
+            if(touchMode) input=stick ? stick.Value : Vector2.zero;
+            else if(waitForRelease) { if(input.sqrMagnitude<.01f)waitForRelease=false; input=Vector2.zero; }
             input = Vector2.ClampMagnitude(input, 1);
             bool mouseLook = !(look && look.isActiveAndEnabled) && Input.GetMouseButton(1) && !combat && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject());
             if (mouseLook) { yaw += Input.GetAxisRaw("Mouse X") * 3; pitch -= Input.GetAxisRaw("Mouse Y") * 2; }
