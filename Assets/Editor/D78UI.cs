@@ -118,6 +118,7 @@ namespace District78.Editor
             game.menuButton=MakeButton("Menu",hud,new Vector2(1,1),new Vector2(1,1),new Vector2(-28,-160),new Vector2(210,68),"МЕНЮ",out game.menuLabel,Ink);
             var journal=MakeButton("Journal",hud,new Vector2(1,1),new Vector2(1,1),new Vector2(-250,-160),new Vector2(250,68),"ЗАДАНИЯ",out game.journalLabel,Ink);game.journalButton=journal;
             game.mapButton=MakeButton("District map",hud,new Vector2(0,1),new Vector2(0,1),new Vector2(28,-260),new Vector2(235,68),"РАЙОН",out game.mapLabel,Ink);
+            game.collectionButton=MakeButton("Album",hud,new Vector2(0,1),new Vector2(0,1),new Vector2(28,-338),new Vector2(300,68),"КОЛЛЕКЦИЯ",out game.collectionLabel,Ink);
             game.tycoonLabel=Label("Club income",hud,new Vector2(0,1),new Vector2(0,1),new Vector2(28,-216),new Vector2(330,45),"",28,GoldColor,TextAnchor.MiddleLeft,true);OutlineLabel(game.tycoonLabel,2);
             game.dominoDot=Circle;game.dominoTileSprite=D78CommercialArt.CreamPanel;
             game.interactLabel.fontSize=42;game.interactLabel.resizeTextMaxSize=42;

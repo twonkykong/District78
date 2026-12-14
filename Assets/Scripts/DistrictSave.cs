@@ -22,6 +22,8 @@ namespace District78
         public int deliveryCount;
         public bool appearanceMigrated,homeVisited,homeExpanded,clubFloor2;
         public int courierTarget,courierRuns,speedTraining;
+        public int albumMask,albumRewards;
+        public long lastCoinAd;
         public int Level => 1 + xp / 100;
         public static DistrictSave Load()
         {

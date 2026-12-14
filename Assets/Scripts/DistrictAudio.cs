@@ -5,14 +5,14 @@ namespace District78
     {
         public AudioSource music, ambience, sfx;
         public AudioClip step, success, hit, click;
-        public enum Sound { Grass, Asphalt, Tile, Iron, Bag, Rope, Box, Broom, Hammer, Door, Ball, Coin, Paper, Bird, Traffic, Radio, Crowd, Bell, Domino, Purchase, Whistle, Cloth }
+        public enum Sound { Grass, Asphalt, Tile, Iron, Bag, Rope, Box, Broom, Hammer, Door, Ball, Coin, Paper, Bird, Traffic, Radio, Crowd, Bell, Domino, Purchase, Whistle, Cloth, MenuOpen, MenuSelect, Dialogue, QuestStart, QuestDone, Use, RopeLanding, Reward, Confirm, Timing, Found, AlbumComplete }
         public AudioClip[] recorded;
         AudioSource[] emitters; AudioClip[] clips;int cursor;float volume=.8f;
         void Awake(){Prepare();}
         void Prepare()
         {
             if(emitters!=null)return;
-            emitters=new AudioSource[6];clips=new AudioClip[22];
+            emitters=new AudioSource[6];clips=new AudioClip[34];
             for(int i=0;i<emitters.Length;i++){var go=new GameObject("Spatial SFX "+i);go.transform.SetParent(transform,false);var a=go.AddComponent<AudioSource>();a.playOnAwake=false;a.spatialBlend=1;a.rolloffMode=AudioRolloffMode.Linear;a.minDistance=1.6f;a.maxDistance=19;a.dopplerLevel=0;emitters[i]=a;}
         }
         public void Play(AudioClip clip){if(clip&&sfx)sfx.PlayOneShot(clip);}
@@ -31,12 +31,17 @@ namespace District78
             if(!chosen){if(gain<.5f)return;chosen=emitters[cursor];chosen.Stop();}
             cursor=(cursor+1)%emitters.Length;chosen.transform.position=position;chosen.volume=volume*gain;chosen.pitch=Random.Range(.94f,1.06f);chosen.clip=clips[id];chosen.Play();
         }
+        public void UI(Sound sound,float gain=.7f)
+        {
+            Prepare();int id=(int)sound;if(!clips[id])clips[id]=recorded!=null&&id<recorded.Length&&recorded[id]?recorded[id]:Generate(sound);
+            if(sfx)sfx.PlayOneShot(clips[id],gain);
+        }
         static AudioClip Generate(Sound kind)
         {
             int id=(int)kind,rate=16000;
-            float[] length={.15f,.12f,.10f,.42f,.18f,.22f,.24f,.55f,.34f,.45f,.24f,.32f,.24f,.80f,1.6f,1.1f,1.2f,.45f,.12f,.48f,.65f,.24f};
+            float[] length={.15f,.12f,.10f,.42f,.18f,.22f,.24f,.55f,.34f,.45f,.24f,.32f,.24f,.80f,1.6f,1.1f,1.2f,.45f,.12f,.48f,.65f,.24f,.20f,.09f,.26f,.34f,.45f,.13f,.16f,.48f,.17f,.11f,.35f,.60f};
             int n=Mathf.CeilToInt(rate*length[id]);var data=new float[n];var rng=new System.Random(789+id);float low=0;
-            float[] freq={90,140,235,780,70,260,110,55,430,100,95,1240,260,1800,75,440,120,680,550,880,1400,130};
+            float[] freq={90,140,235,780,70,260,110,55,430,100,95,1240,260,1800,75,440,120,680,550,880,1400,130,440,680,320,780,1040,380,95,880,990,300,1200,1560};
             for(int i=0;i<n;i++)
             {
                 float t=i/(float)rate,u=i/(float)n,noise=(float)rng.NextDouble()*2-1;low=Mathf.Lerp(low,noise,.08f);

@@ -11,11 +11,11 @@ namespace District78.Editor
     public static class DistrictProjectBuilder
     {
         public const string ScenePath=Root+"/Scenes/Yard.unity";
-        public const int Revision=17;
+        public const int Revision=18;
         public static bool CurrentSceneExists()=>File.Exists(ScenePath)&&System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(ScenePath),@"(?m)^\s*sceneRevision:\s*"+Revision+@"\s*$");
         [MenuItem("Tools/District 78/Setup Full Project",false,10)]
         public static void Setup()=>BuildYard(false);
-        [MenuItem("Tools/District 78/INSTALL UPDATE v0.15",false,0)]
+        [MenuItem("Tools/District 78/INSTALL UPDATE v0.16",false,0)]
         public static void InstallUpdate()=>BuildYard(false);
         public static void ForceInstallCurrent()=>BuildYard(true);
         public static void OpenOrInstall()=>BuildYard(false);
@@ -103,15 +103,15 @@ namespace District78.Editor
                 if(!EditorSceneManager.SaveScene(scene,ScenePath))throw new IOException("Failed to save "+ScenePath);
                 EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
                 AssetDatabase.SaveAssets();AssetDatabase.Refresh();
-                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.15 revision marker.");
+                if(!CurrentSceneExists())throw new IOException("Saved scene has no v0.16 revision marker.");
                 step="archive legacy folder";
                 DistrictLegacyCleanup.Archive();
                 Selection.activeObject=AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
-                Debug.Log("[District78 v0.15] INSTALL SUCCESS: "+ScenePath+". Press Play.");
+                Debug.Log("[District78 v0.16] INSTALL SUCCESS: "+ScenePath+". Press Play.");
             }
             catch(Exception e)
             {
-                Debug.LogError("[District78 v0.15] INSTALL FAILED at "+step+"\n"+e);
+                Debug.LogError("[District78 v0.16] INSTALL FAILED at "+step+"\n"+e);
                 EditorUtility.ClearProgressBar();
                 if(!string.IsNullOrEmpty(previousScene)&&File.Exists(previousScene))EditorSceneManager.OpenScene(previousScene);
                 EditorUtility.DisplayDialog("District78 installation failed",step+"\n"+e.Message+"\nSee Console for the full exception. Old local assets have not been intentionally deleted.","OK");

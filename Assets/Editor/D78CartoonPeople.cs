@@ -62,7 +62,7 @@ namespace District78.Editor
             var root=a.transform;int seed=Hash(name);bool hero=name=="Player",coach=name.Contains("Coach"),rival=name=="Rival",female=id>=4;
             Color navy=C(0x23334e),white=C(0xfff1d7),skin=C(new[]{0xf5bd85,0xe8a776,0xf3c397,0xd99868}[seed%4]);
             Color hair=C(new[]{0x49302a,0x714527,0x2d292b,0xb47d38}[seed%4]);
-            Color outfit=hero?C(0x245fc4):coach?C(0x38647b):rival?C(0xa73536):requested.color;
+            Color outfit=hero?new Color(1,1,1,0):coach?C(0x38647b):rival?C(0xa73536):requested.color;
             if(!hero&&!coach&&!rival)outfit=C(new[]{0x387fb6,0xc45c35,0x669944,0xa43f48,0xb88a43,0x458c84}[seed%6]);
             Color lower=female?C(0x445174):rival?C(0x702d42):navy;
             var growth=new List<Transform>();var rest=new List<Vector3>();var clothes=new List<Renderer>();

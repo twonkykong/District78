@@ -16,7 +16,8 @@ namespace District78.Editor
             "impact-sounds/impactMetal_medium_000.ogg","impact-sounds/impactSoft_heavy_000.ogg","rpg-audio/cloth1.ogg",
             "impact-sounds/impactWood_heavy_000.ogg","rpg-audio/cloth2.ogg","impact-sounds/impactMetal_heavy_001.ogg","rpg-audio/doorOpen_1.ogg",
             "impact-sounds/impactSoft_medium_001.ogg","rpg-audio/handleCoins2.ogg","rpg-audio/cloth3.ogg",null,null,null,null,
-            "impact-sounds/impactBell_heavy_002.ogg","impact-sounds/impactWood_light_000.ogg","rpg-audio/handleCoins.ogg",null,"rpg-audio/cloth4.ogg"
+            "impact-sounds/impactBell_heavy_002.ogg","impact-sounds/impactWood_light_000.ogg","rpg-audio/handleCoins.ogg",null,"rpg-audio/cloth4.ogg",
+            "interface-sounds/open_002.ogg","interface-sounds/select_001.ogg","interface-sounds/question_001.ogg","interface-sounds/confirmation_001.ogg","interface-sounds/confirmation_004.ogg","interface-sounds/click_003.ogg","impact-sounds/footstep_concrete_001.ogg","interface-sounds/bong_001.ogg","interface-sounds/confirmation_002.ogg","interface-sounds/tick_001.ogg","interface-sounds/pluck_001.ogg","interface-sounds/confirmation_003.ogg"
         };
         internal static AudioClip[] Load()
         {

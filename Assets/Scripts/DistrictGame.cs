@@ -67,19 +67,19 @@ namespace District78
         string L(string ru,string eng) => en ? eng : ru;
         void Awake()
         {
-            if(sceneRevision!=17 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
+            if(sceneRevision!=18 || !modalCard || !settingsPanel || !musicSlider || !sfxSlider)
             {
                 Debug.LogError("[District78] Scene data is outdated. Run Setup Full Project in the Editor.");enabled=false;return;
             }
             Application.targetFrameRate = 60;
-            save = DistrictSave.Load(); InitializeStories(); InitializeEmpire(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
+            save = DistrictSave.Load(); InitializeStories(); InitializeEmpire(); InitializeCollection(); en = save.language == "en" || (save.language == "" && Application.systemLanguage != SystemLanguage.Russian);
             audioBus.Mix(save.music, save.effects); motor.actor.Shape(save.strength);save.speedTraining=Mathf.Clamp(save.speedTraining,0,100);motor.SetSpeedTraining(save.speedTraining);
             touch = Application.isMobilePlatform || Input.touchSupported;
             if(touch){Application.targetFrameRate=30;QualitySettings.antiAliasing=0;QualitySettings.shadowDistance=26;QualitySettings.shadowResolution=ShadowResolution.Low;QualitySettings.shadows=ShadowQuality.HardOnly;}
             ads.Initialized += SDKReady;
             interact.onClick.AddListener(Interact); attackButton.onClick.AddListener(Attack); guardButton.onClick.AddListener(ToggleGuard);
             if(sprintButton)sprintButton.onClick.AddListener(()=>{motor.mobileSprint=!motor.mobileSprint;UpdateSprintButton();});
-            dodgeButton.onClick.AddListener(Dodge); menuButton.onClick.AddListener(Menu);if(journalButton)journalButton.onClick.AddListener(OpenJournalButton);if(mapButton)mapButton.onClick.AddListener(OpenDistrictMap);
+            dodgeButton.onClick.AddListener(Dodge); menuButton.onClick.AddListener(Menu);if(journalButton)journalButton.onClick.AddListener(OpenJournalButton);if(mapButton)mapButton.onClick.AddListener(OpenDistrictMap);if(collectionButton)collectionButton.onClick.AddListener(OpenCollection);
             rival.gameObject.SetActive(false); RefreshGym();
             started=false; OpenWelcome(); RefreshHud();
         }
@@ -107,7 +107,7 @@ namespace District78
             if(started && mode==Mode.Menu && Input.GetKeyDown(KeyCode.Escape)){World();return;}
             if (touch == false && Input.touchCount > 0) { touch = true; ApplyControls(); }
             if (Time.unscaledTime > toastUntil && toast) toast.text = "";
-            TickDistrictActivities(); TickEmpire();
+            TickDistrictActivities(); TickEmpire(); TickCollection();
             if (mode == Mode.World)
             {
                 save.energy = Mathf.Min(100, save.energy + Time.deltaTime * .15f);
@@ -238,11 +238,11 @@ namespace District78
             mode = Mode.Menu; motor.canMove = false; motor.trainingView=false;motor.workView=false;motor.actor.inFight=false;
             foreach(var s in spots)if(s)s.markerVisible=false; LayoutMenu(!started);
             if(settingsPanel)settingsPanel.gameObject.SetActive(false); ads.Gameplay(false); modal.gameObject.SetActive(true);
-            aimBar.gameObject.SetActive(false); title.text = heading; description.text = body; audioBus.Play(audioBus.click);
+            aimBar.gameObject.SetActive(false); title.text = heading; description.text = body; audioBus.UI(DistrictAudio.Sound.MenuOpen);
             for (int i=0;i<options.Length;i++)
             {
                 options[i].onClick.RemoveAllListeners(); options[i].interactable=true;if(options[i].targetGraphic)options[i].targetGraphic.color=Color.white; bool show = i < actions.Length; options[i].gameObject.SetActive(show);
-                if (show) { optionLabels[i].text = actions[i].Item1; ApplyChoiceIcon(i,actions[i].Item1); Action a=actions[i].Item2; options[i].onClick.AddListener(()=>a()); }
+                if (show) { optionLabels[i].text = actions[i].Item1; ApplyChoiceIcon(i,actions[i].Item1); Action a=actions[i].Item2; options[i].onClick.AddListener(()=>{audioBus.UI(DistrictAudio.Sound.MenuSelect);a();}); }
             }
             float panelHeight=Mathf.Clamp(425+actions.Length*75,570,820);
             modalCard.sizeDelta=new Vector2(950,panelHeight);
@@ -309,7 +309,7 @@ namespace District78
             if(raceRunning){Notify(L("Беги к следующей отметке","Run to the next checkpoint"));return;}
             if(!nearest || !ClearInteraction(nearest.transform.position))return;
             activeSpot=nearest;
-            if(InteractEmpire(nearest)||InteractDistrictContent(nearest))return;
+            audioBus.UI(DistrictAudio.Sound.Use);if(InteractCollection(nearest)||InteractEmpire(nearest)||InteractDistrictContent(nearest))return;
             switch(nearest.kind)
             {
                 case SpotKind.Trainer: Trainer(); break;
@@ -369,7 +369,7 @@ namespace District78
             else if(activeSpot.kind==SpotKind.Rope || activeSpot.kind==SpotKind.Bag)save.stamina+=gain;else save.strength+=gain;
             save.energy=Mathf.Max(0,save.energy-2); reps++; motor.actor.Exercise(); motor.actor.Shape(save.strength);
             if(rewardFlash)rewardFlash.Show("+"+gain+" "+(activeSpot.kind==SpotKind.Speed?L("СКОРОСТЬ","SPEED"):activeSpot.kind==SpotKind.Rope||activeSpot.kind==SpotKind.Bag?L("ВЫНОСЛИВОСТЬ","STAMINA"):L("СИЛА","STRENGTH")),d<.12f);
-            audioBus.At(activeSpot.kind==SpotKind.Speed?DistrictAudio.Sound.Asphalt:activeSpot.kind==SpotKind.Bag?DistrictAudio.Sound.Bag:activeSpot.kind==SpotKind.Rope?DistrictAudio.Sound.Rope:DistrictAudio.Sound.Iron,motor.transform.position+motor.transform.forward*.45f);audioBus.Play(d<.12f?audioBus.success:audioBus.hit);Notify(d<.06f?L("ИДЕАЛЬНО!","PERFECT!"):d<.12f?L("ОТЛИЧНО!","GREAT!"):L("ЕЩЁ РАЗ","KEEP GOING"));
+            audioBus.At(activeSpot.kind==SpotKind.Speed?DistrictAudio.Sound.Asphalt:activeSpot.kind==SpotKind.Bag?DistrictAudio.Sound.Bag:activeSpot.kind==SpotKind.Rope?DistrictAudio.Sound.Rope:DistrictAudio.Sound.Iron,motor.transform.position+motor.transform.forward*.45f);if(activeSpot.kind==SpotKind.Rope)ropeLandingAt=Time.time+.35f;audioBus.UI(d<.12f?DistrictAudio.Sound.Confirm:DistrictAudio.Sound.Timing);Notify(d<.06f?L("ИДЕАЛЬНО!","PERFECT!"):d<.12f?L("ОТЛИЧНО!","GREAT!"):L("ЕЩЁ РАЗ","KEEP GOING"));
             for(int i=0;i<8;i++){target=UnityEngine.Random.Range(.20f,.80f);if(Mathf.Abs(target-phase)>.24f)break;}
             if(Mathf.Abs(target-phase)<.22f)target=phase<.5f ? .80f : .20f;
             greenZone.anchorMin=new Vector2(target-.12f,0);greenZone.anchorMax=new Vector2(target+.12f,1);greenZone.offsetMin=greenZone.offsetMax=Vector2.zero;
@@ -426,7 +426,7 @@ namespace District78
             Window(L("МАГАЗИН","SHOP"),L("Рубли: ","Rubles: ")+save.money+"\n"+L("Еда восстановит энергию. Спортивная одежда открывает новый образ.","Food restores energy. Sportswear changes your look."),
                 (L("ПЕРЕКУС · 20 ₽","SNACK · 20 RUB"),()=>{if(Spend(20)){save.energy=Mathf.Min(100,save.energy+45);StoryEvent("snack");save.Store();}Shop();}),
                 (L("ОЛИМПИЙКА · 120 ₽","TRACK JACKET · 120 RUB"),()=>{if(save.outfit>0){Notify(L("Уже куплено","Already owned"));}else if(Spend(120)){save.outfit=1;save.ownedClothes|=2;save.clothesStyle=1;save.Store();RefreshAppearance();}Shop();}),
-                (L("▶  +50 ₽ · РЕКЛАМА","▶  +50 RUB · AD"),()=>ads.Rewarded(ok=>{if(ok){save.money+=50;save.Store();}else Notify(L("Реклама недоступна","Ad unavailable"));Shop();})),
+                (L("МОНЕТЫ И НАГРАДЫ","COINS & REWARDS"),CoinMenu),
                 (L("НАЗАД","BACK"),World));
         }
         void Home()
@@ -602,7 +602,7 @@ namespace District78
             Window(heading,"+"+money+" ₽    +"+xp+" XP    +"+rep+" "+L("репутации","rep"),
                 (L("▶  УДВОИТЬ ДЕНЬГИ · РЕКЛАМА","▶  DOUBLE CASH · AD"),()=>ads.Rewarded(ok=>{if(ok&&rewardMoney>0){save.money+=rewardMoney;rewardMoney=0;save.Store();World();}else Notify(L("Реклама недоступна","Ad unavailable"));})),
                 (L("ЗАБРАТЬ","COLLECT"),()=>{rewardMoney=0;if(inter)ads.Interstitial(World);else World();}));
-            mode=Mode.Result; audioBus.Play(audioBus.success);if(rewardFlash&&money>0)rewardFlash.Show("+"+money+" ₽",true);
+            mode=Mode.Result; audioBus.UI(DistrictAudio.Sound.Reward);if(rewardFlash&&money>0)rewardFlash.Show("+"+money+" ₽",true);
         }
         void Notify(string message){toast.text=message;toastUntil=Time.unscaledTime+3;}
         MaterialPropertyBlock outfitBlock;
@@ -612,6 +612,7 @@ namespace District78
             if(levelBadge)levelBadge.text=save.Level.ToString();
             if(powerStats)powerStats.text=L("СИЛА ","STR ")+save.strength+"  ·  "+L("ВЫН. ","STA ")+save.stamina;
             if(speedLabel)speedLabel.text=L("СКОРОСТЬ ","SPEED ")+save.speedTraining+"/100";
+            if(collectionLabel)collectionLabel.text=L("КОЛЛЕКЦИЯ ","ALBUM ")+CollectionCount()+"/20";
             if(reputationStats)reputationStats.text=L("РЕП. ","REP ")+save.reputation;
             if(energyStats)energyStats.text=L("ЭНЕРГИЯ ","ENERGY ")+Mathf.FloorToInt(save.energy)+"%";
             if(questHeading)questHeading.text=L("ЗАДАНИЕ","OBJECTIVE");

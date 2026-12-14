@@ -114,7 +114,7 @@ namespace District78
         }
         public void ApplyAppearance(int clothes,int hair)
         {
-            Color[] colors={Color.white,new Color(.72f,1f,.88f),new Color(1f,.63f,.44f),new Color(.82f,.83f,1f),new Color(1f,.88f,.53f)};
+            Color[] colors={new Color32(36,95,196,255),new Color32(32,176,158,255),new Color32(219,51,43,255),new Color32(160,105,211,255),new Color32(226,168,39,255)};
             if(cartoonClothing!=null){var block=new MaterialPropertyBlock();foreach(var part in cartoonClothing){if(!part)continue;part.GetPropertyBlock(block);block.SetColor("_Color",colors[Mathf.Clamp(clothes,0,colors.Length-1)]);part.SetPropertyBlock(block);}}
             if(hairStyles!=null)for(int i=0;i<hairStyles.Length;i++)if(hairStyles[i])hairStyles[i].SetActive(i==Mathf.Clamp(hair,0,hairStyles.Length-1));
         }
@@ -125,7 +125,7 @@ namespace District78
             foreach(var part in cartoonClothing)
             {
                 if(!part)continue;
-                part.GetPropertyBlock(block);block.SetColor("_Color",purchased?new Color(.72f,1f,.88f):Color.white);part.SetPropertyBlock(block);
+                part.GetPropertyBlock(block);block.SetColor("_Color",purchased?new Color32(32,176,158,255):new Color32(36,95,196,255));part.SetPropertyBlock(block);
             }
         }
         void Update()

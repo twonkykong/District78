@@ -156,6 +156,7 @@ namespace District78.Editor
                 if(!Fits(actual,blocked)){UnityEngine.Object.DestroyImmediate(t.gameObject);continue;}
                 blocked.Add(actual);planted++;
             }
+            D78CollectibleWorld.Build(root,spots,(position)=>Find(Flat(position,1.6f,1.6f),position,blocked,16,out Vector3 found)?(Vector3?)found:null,(position)=>blocked.Add(Flat(position,2.4f,2.4f)));
             original=spots.ToArray();
             Debug.Log("[District78] Landscape placement: "+moved+" trees relocated, "+removed+" removed, "+planted+" new trees, "+pockets+" local plazas. No additional runtime placement.");
         }

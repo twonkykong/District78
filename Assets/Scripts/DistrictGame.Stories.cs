@@ -116,7 +116,7 @@ namespace District78
             save.questState[q.id]=1;save.questProgress[q.id]=0;save.storyTracked=q.id;
             if(q.eventKey=="choose"&&save.crew>0)save.questProgress[q.id]=1;
             if(q.eventKey=="gym"&&save.gym>=gymUpgrades.Length)save.questProgress[q.id]=1;
-            save.Store();RefreshCollectibles();Notify(L("Новое задание: ","New quest: ")+QName(q));World();
+            save.Store();RefreshCollectibles();audioBus.UI(DistrictAudio.Sound.QuestStart);Notify(L("Новое задание: ","New quest: ")+QName(q));World();
         }
         void CompleteQuest(Quest q)
         {
@@ -125,10 +125,11 @@ namespace District78
             if(save.storyTracked==q.id)save.storyTracked=-1;
             if(q.side==1)save.crewTrust+=q.trust;else if(q.side==2)save.neighborhoodTrust+=q.trust;else if(q.side==3)save.clubTrust+=q.trust;
             else save.neighborhoodTrust+=q.trust;
-            RefreshCollectibles();Result(q.money,q.xp,q.trust,QName(q),false);
+            RefreshCollectibles();Result(q.money,q.xp,q.trust,QName(q),false);audioBus.UI(DistrictAudio.Sound.QuestDone);
         }
         void Talk(int npc)
         {
+            audioBus.At(DistrictAudio.Sound.Dialogue,motor.transform.position,.65f);
             StoryEvent("meet_"+npc);
             var choices=new List<(string,Action)>();
             var available=new List<Quest>();

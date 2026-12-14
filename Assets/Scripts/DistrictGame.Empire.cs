@@ -249,23 +249,52 @@ namespace District78
             }
             UpdateVisitors();
         }
+        readonly int[] displayedStation={-1,-1,-1,-1,-1,-1};
+        readonly float[] previousVisit=new float[6],nextVisitorGesture=new float[6];
+        readonly int[] visitorLeg=new int[6];
         void UpdateVisitors()
         {
             if(!empire.clubEntry)return;bool near=(empire.clubEntry.position-motor.transform.position).sqrMagnitude<1600;
+            float dt=Time.deltaTime;
             for(int i=0;i<empire.visitors.Length;i++)
             {
                 var a=empire.visitors[i];if(!a)continue;int station=visitorStation[i];
                 bool occupied=mode==Mode.Training&&activeSpot&&empire.trainingSpots!=null&&station>=0&&station<empire.trainingSpots.Length&&activeSpot==empire.trainingSpots[station];
                 bool visible=near&&ClubOwned&&!occupied&&station>=0&&station<empire.stations.Length&&visitTime[i]>=0&&Mathf.Abs(empire.stations[station].position.y-motor.transform.position.y)<2.6f;
-                if(a.gameObject.activeSelf!=visible)a.gameObject.SetActive(visible);if(!visible)continue;
-                Transform s=empire.stations[station];float phase=Mathf.Clamp01(visitTime[i]/VisitDuration);
-                Vector3 entry=station>=12?empire.clubUpper.position:empire.clubEntry.position;
-                Vector3 aisle=new Vector3(entry.x+(i%2==0?-.75f:.75f), s.position.y,s.position.z);
-                Vector3 stand=s.position;Vector3 target=phase<.20f?Vector3.Lerp(entry,aisle,phase/.20f):phase<.34f?Vector3.Lerp(aisle,stand,(phase-.20f)/.14f):phase<.80f?stand:Vector3.Lerp(stand,aisle,(phase-.80f)/.20f);
-                Vector3 delta=target-a.transform.position;delta.y=0;
-                if(delta.sqrMagnitude>16||Mathf.Abs(a.transform.position.y-target.y)>1f){a.transform.position=target;a.Animate(0);}
-                else if(delta.sqrMagnitude>.015f){a.transform.position=Vector3.MoveTowards(a.transform.position,target,2.1f*Time.deltaTime);a.transform.rotation=Quaternion.Slerp(a.transform.rotation,Quaternion.LookRotation(delta),Time.deltaTime*8);a.Animate(1.7f);}
-                else {a.Animate(0);if(phase>.35f&&phase<.78f){a.transform.rotation=Quaternion.Slerp(a.transform.rotation,s.rotation,Time.deltaTime*8);if(Mathf.Repeat(visitTime[i]+i,3.8f)<Time.deltaTime)a.Gesture(station%4==0?"Weights":station%4==1?"Pullups":station%4==2?"Bag":"Rope");}}
+                if(!visible){if(a.gameObject.activeSelf){a.CancelGesture();a.gameObject.SetActive(false);}displayedStation[i]=-1;continue;}
+                Transform s=empire.stations[station];Vector3 entry=station>=12?empire.clubUpper.position:empire.clubEntry.position;
+                Vector3 aisle=new Vector3(entry.x+(i%2==0?-.75f:.75f),s.position.y,s.position.z);
+                Vector3 stand=s.position;
+                bool reset=!a.gameObject.activeSelf||displayedStation[i]!=station||visitTime[i]<previousVisit[i];
+                if(reset)
+                {
+                    a.gameObject.SetActive(true);a.CancelGesture();a.transform.position=entry;displayedStation[i]=station;visitorLeg[i]=0;nextVisitorGesture[i]=0;
+                }
+                previousVisit[i]=visitTime[i];if(dt<=0)continue;
+                if(visitTime[i]>VisitDuration*.80f&&visitorLeg[i]<3){visitorLeg[i]=3;a.CancelGesture();}
+                int leg=visitorLeg[i];
+                if(leg==2)
+                {
+                    a.transform.rotation=Quaternion.Slerp(a.transform.rotation,s.rotation,dt*7);
+                    a.Animate(0);
+                    if(Time.time>=nextVisitorGesture[i])
+                    {
+                        nextVisitorGesture[i]=Time.time+3.8f;
+                        a.Gesture(station%4==0?"Weights":station%4==1?"Pullups":station%4==2?"Bag":"Rope");
+                    }
+                    continue;
+                }
+                Vector3 target=leg==0||leg==3?aisle:leg==1?stand:entry;
+                Vector3 before=a.transform.position,delta=target-before;delta.y=0;
+                if(delta.sqrMagnitude<.025f)
+                {
+                    a.transform.position=target;
+                    if(leg<4)visitorLeg[i]++;else a.Animate(0);
+                    continue;
+                }
+                a.transform.position=Vector3.MoveTowards(before,target,2.25f*dt);
+                a.transform.rotation=Quaternion.Slerp(a.transform.rotation,Quaternion.LookRotation(delta),dt*8);
+                a.Animate((a.transform.position-before).magnitude/Mathf.Max(.001f,dt));
             }
         }
     }

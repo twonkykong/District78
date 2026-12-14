@@ -27,7 +27,7 @@ Shader "District78/CartoonAvatar"
                 half3 n=normalize(i.n),l=normalize(UnityWorldSpaceLightDir(i.world)),v=normalize(UnityWorldSpaceViewDir(i.world));
                 half shadow=SHADOW_ATTENUATION(i);half diffuse=smoothstep(-.2h,.85h,dot(n,l));
                 half3 ambient=lerp(half3(.48,.54,.65),half3(.76,.80,.85),saturate(n.y*.5h+.5h));
-                half3 lit=i.color.rgb*_Color.rgb*(ambient+half3(.55,.45,.32)*diffuse*lerp(.2h,1,shadow));
+                half3 lit=i.color.rgb*lerp(half3(1,1,1),_Color.rgb,1-i.color.a)*(ambient+half3(.55,.45,.32)*diffuse*lerp(.2h,1,shadow));
                 half rim=pow(1-saturate(dot(n,v)),3)*saturate(n.y*.55h+.45h);
                 lit+=half3(.17,.18,.20)*rim;
                 fixed4 col=fixed4(saturate(lit),1);UNITY_APPLY_FOG(i.fogCoord,col);return col;
