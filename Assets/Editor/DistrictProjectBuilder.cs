@@ -130,7 +130,7 @@ namespace District78.Editor
             PlayerSettings.runInBackground=false; // WebGL uses Unity 2022.3 platform defaults; do not override the graphics API list.
             PlayerSettings.stripEngineCode=true;PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.WebGL,ManagedStrippingLevel.Medium);
             PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;PlayerSettings.WebGL.decompressionFallback=true;
-            PlayerSettings.WebGL.template="PROJECT:District78";
+            PlayerSettings.WebGL.template="PROJECT:YandexGames";
             QualitySettings.vSyncCount=0;QualitySettings.antiAliasing=2;QualitySettings.shadows=ShadowQuality.All;QualitySettings.shadowDistance=34;QualitySettings.shadowCascades=0;QualitySettings.pixelLightCount=1;
         }
         [MenuItem("Tools/District 78/Validate Project",false,20)]
@@ -149,13 +149,14 @@ namespace District78.Editor
             if(colored<10)Debug.LogError("[District78] Expected colored materials are missing.");else Debug.Log("[District78] "+colored+" colored material slots; scene revision "+game.sceneRevision);
         }
         [MenuItem("Tools/District 78/Build Yandex WebGL",false,30)]
-        public static void Yandex()=>Build("District78","Builds/Yandex");
+        public static void Yandex()=>Build("YandexGames","Builds/Yandex");
         [MenuItem("Tools/District 78/Build CrazyGames WebGL",false,31)]
-        public static void Crazy()=>Build("District78Crazy","Builds/CrazyGames");
+        public static void Crazy()=>Debug.LogWarning("Select a supported CrazyGames integration before building. Native SDK removed.");
         static void Build(string template,string destination)
         {
             if(!CurrentSceneExists()){Debug.LogError("Run Tools > District 78 > Setup Full Project to update Yard.");return;}
             if(!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL,BuildTarget.WebGL)){Debug.LogError("Install the WebGL build module.");return;}
+            if(!Directory.Exists("Assets/WebGLTemplates/"+template)){Debug.LogError("Install and configure PluginYG2 YandexGames template first.");return;}
             PlayerSettings.WebGL.template="PROJECT:"+template;
             Directory.CreateDirectory(destination);
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{ScenePath},locationPathName=destination,target=BuildTarget.WebGL,options=BuildOptions.None});

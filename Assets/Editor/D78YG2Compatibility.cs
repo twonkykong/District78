@@ -1,4 +1,3 @@
-using System.IO;
 using UnityEditor;
 using UnityEngine;
 namespace District78.EditorTools
@@ -6,27 +5,24 @@ namespace District78.EditorTools
     [InitializeOnLoad]
     public static class D78YG2Compatibility
     {
-        static D78YG2Compatibility(){EditorApplication.delayCall+=Check;}
-        [MenuItem("Tools/District 78/Check YG2 compatibility")]
-        public static void Check()
+        static D78YG2Compatibility(){EditorApplication.delayCall+=Configure;}
+        [MenuItem("Tools/District 78/Configure YG2 ads")]
+        public static void Configure()
         {
-            // The root asmdef disables legacy source without moving user files.
-            // Disable separately imported native plugins as well.
-            bool changed=false;
-            foreach(var path in AssetDatabase.GetAllAssetPaths())
-            {
-                if(!path.StartsWith("Assets/PluginYourGames/"))continue;
-                var importer=AssetImporter.GetAtPath(path) as PluginImporter;
-                if(importer==null)continue;
-                bool dirty=importer.GetCompatibleWithAnyPlatform()||importer.GetCompatibleWithEditor()||importer.GetCompatibleWithPlatform(BuildTarget.WebGL);
-                if(!dirty)continue;
-                importer.SetCompatibleWithAnyPlatform(false);
-                importer.SetCompatibleWithEditor(false);
-                importer.SetCompatibleWithPlatform(BuildTarget.WebGL,false);
-                importer.SaveAndReimport();changed=true;
-            }
-            if(PlayerSettings.WebGL.template=="PROJECT:YandexGames"||PlayerSettings.WebGL.template=="PROJECT:EmptyWebGL")PlayerSettings.WebGL.template="PROJECT:District78";
-            if(changed)Debug.Log("[District78] Legacy YG2 native plugins disabled; original files retained.");
+#if YandexGamesPlatform_yg && InterstitialAdv_yg && RewardedAdv_yg
+            var info=YG.YG2.infoYG;
+            if(info==null)return;
+            info.InterstitialAdv.interAdvInterval=0;
+            info.InterstitialAdv.showFirstAdv=true;
+            info.Basic.logInEditor=true;
+            info.Simulation.advIntervalSimulation=0;
+            info.Simulation.enableInterAdv=true;
+            EditorUtility.SetDirty(info);AssetDatabase.SaveAssets();
+            PlayerSettings.WebGL.template="PROJECT:YandexGames";
+            Debug.Log("[D78] YG2 ads configured: interval 0, first ad enabled, editor logs enabled.");
+#else
+            Debug.LogWarning("[D78] YG2 YandexGames, InterstitialAdv and RewardedAdv must be active.");
+#endif
         }
     }
 }
